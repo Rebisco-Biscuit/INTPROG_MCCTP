@@ -13,6 +13,7 @@ import AdminBatchConfiguration from '../pages/users/admin/batches/AdminBatchConf
 import AdminAnnouncementsPage from '../pages/users/admin/announcements/AdminAnnouncementsPage'
 import AdminEnrollmentPage from '../pages/users/admin/enrollment/AdminEnrollmentPage'
 import AdminInventoryPage from '../pages/users/admin/inventory/AdminInventoryPage'
+import RegistrarInventoryPage from '../pages/users/registrar/inventory/RegistrarInventoryPage'
 import AdminReportsPage from '../pages/users/admin/reports/AdminReportsPage'
 import AdminImportDataPage from '../pages/users/admin/import-data/AdminImportDataPage'
 
@@ -20,6 +21,7 @@ import TrainerDashboard from '../pages/users/trainer/TrainerDashboard'
 import TrainerAnnouncementsPage from '../pages/users/trainer/announcements/TrainerAnnouncementsPage'
 
 import TraineeDashboard from '../pages/users/trainee/dashboard/TraineeDashboard'
+import TraineeAnnouncementsPage from '../pages/users/trainee/announcements/TraineeAnnouncementsPage'
 import EncoderDashboard from '../pages/users/encoder/EncoderDashboard'
 import EncoderAnnouncementsPage from '../pages/users/encoder/announcements/EncoderAnnouncementsPage'
 
@@ -34,6 +36,10 @@ import AdminTraineesPage from '../pages/users/admin/trainee-information/AdminTra
 import AdminTraineeProfilePage from '../pages/users/admin/trainee-information/AdminTraineeProfilePage'
 import RegistrarTraineesPage from '../pages/users/registrar/trainee-information/RegistrarTraineesPage'
 import RegistrarTraineeProfilePage from '../pages/users/registrar/trainee-information/RegistrarTraineeProfilePage'
+import TrainerTraineesPage from '../pages/users/trainer/trainee-information/TrainerTraineesPage'
+import TrainerTraineeProfilePage from '../pages/users/trainer/trainee-information/TrainerTraineeProfilePage'
+import EncoderTraineesPage from '../pages/users/encoder/trainee-information/EncoderTraineesPage'
+import EncoderTraineeProfilePage from '../pages/users/encoder/trainee-information/EncoderTraineeProfilePage'
 
 function AppRouter() {
 return ( <Routes>
@@ -206,6 +212,15 @@ return ( <Routes>
   />
 
   <Route
+  path="/registrar/inventory"
+  element={
+    <ProtectedRoute allowedRoles={['REGISTRAR']}>
+      <RegistrarInventoryPage />
+    </ProtectedRoute>
+  }
+/>
+
+  <Route
     path="/registrar/payments"
     element={
       <ProtectedRoute allowedRoles={['REGISTRAR']}>
@@ -271,6 +286,42 @@ return ( <Routes>
     }
   />
 
+  {/* Trainee Information: encoder sees all trainees, view-only */}
+  <Route
+    path="/encoder/trainees"
+    element={
+      <ProtectedRoute allowedRoles={['ENCODER']}>
+        <EncoderTraineesPage />
+      </ProtectedRoute>
+    }
+  />
+  <Route
+    path="/encoder/trainees/:id"
+    element={
+      <ProtectedRoute allowedRoles={['ENCODER']}>
+        <EncoderTraineeProfilePage />
+      </ProtectedRoute>
+    }
+  />
+
+  {/* Trainee Information (MP-24): trainer sees only their own batches' trainees */}
+  <Route
+    path="/trainer/trainees"
+    element={
+      <ProtectedRoute allowedRoles={['TRAINER']}>
+        <TrainerTraineesPage />
+      </ProtectedRoute>
+    }
+  />
+  <Route
+    path="/trainer/trainees/:id"
+    element={
+      <ProtectedRoute allowedRoles={['TRAINER']}>
+        <TrainerTraineeProfilePage />
+      </ProtectedRoute>
+    }
+  />
+
   {/* ==========================================================
       TRAINEE
   ========================================================== */}
@@ -280,6 +331,15 @@ return ( <Routes>
     element={
       <ProtectedRoute allowedRoles={['TRAINEE']}>
         <TraineeDashboard />
+      </ProtectedRoute>
+    }
+  />
+
+  <Route
+    path="/trainee/announcements"
+    element={
+      <ProtectedRoute allowedRoles={['TRAINEE']}>
+        <TraineeAnnouncementsPage />
       </ProtectedRoute>
     }
   />
