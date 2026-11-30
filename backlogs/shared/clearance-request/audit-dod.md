@@ -9,16 +9,16 @@
 | **How it was run** | A throwaway local PostgreSQL 17 with the `anon` and `authenticated` roles created. All 17 migrations applied from nothing, seeded with test accounts, and the built backend run against it. 68 API checks, 18 checks in headless Edge, statement logging for the query counts, and a break-it check. Supabase was read in read-only transactions. Docker was not used |
 | **Not audited** | The deployed site. Any browser other than Edge. A real printer (print was checked as a one-page PDF). Screen readers. The pages against the shared database (the migration is not there). Timing on Supabase. The Trainer, Registrar and Encoder steps (not built). The UAT scenarios (not run) |
 | **Definition of Done used** | The Jira ticket has **no Acceptance Criteria and no Definition of Done section**. Used: the 40 criteria and 14 test cases in `acceptance.md`, the Sprint 5 migration safety comment on the ticket, and the project's usual checks |
-| **Third pass** | 2026-11-30: Jira read again, engineering checks rerun on the working tree with the F-14 fix (not committed), the migration rehearsed on a structure copy of Supabase, and the stored data checked (sections 2a, 2b and 4b). The API and browser scripts of section 7 were not rerun, because the only code change since is the one line layout fix on two pages |
+| **Third pass** | 2026-11-30: Jira read again, engineering checks rerun on the working tree with the F-14 fix (not committed), the migration rehearsed on a structure copy of Supabase, and the stored data checked (sections 2a, 2b and 4b). The migration was applied to Supabase later the same day (section 2c). The API and browser scripts of section 7 were not rerun, because the only code change since is the one line layout fix on two pages |
 
 ## Verdict
 
-**The MP-60 part (trainee form, progress, cancel, claim stub, shared module and migration) is ready for review into `dev`. It is not ready for `main`, and the ticket is not finished until it is merged and the migration is on the shared database.**
+**The MP-60 part (trainee form, progress, cancel, claim stub, shared module and migration) is ready for review into `dev`. It is not ready for `main`, and the ticket is not finished until it is merged and the open items below are closed.**
 
 1. **It still works after the merge with `dev`.** 15 criteria pass, 12 are partial and 13 belong to MP-61 to MP-63. No criterion assigned to the trainee side failed outright.
 2. **Engineering checks are clean.** Lint, type-check and build pass in both projects, 202 of 202 tests pass, `prisma validate` is clean and a trial merge into `dev` has no conflicts.
 3. **A security gap from the merge was fixed (F-15).** On a database that already has row level security (Supabase), the new history table would have been created without it.
-4. **The migration is not on Supabase (F-1).** The clearance pages cannot work against it until it is applied.
+4. **The migration is on Supabase** (applied 2026-11-30, section 2c). Saving a request there has not been tried.
 5. **Three rules should be decided before MP-61 starts (F-2, F-3, F-16):** a request stays open after its enrollment is withdrawn, a submitted form changes when the trainee's record changes, and "Date completed" stays empty after the trainer closes a batch.
 6. **Not merged.** There is no pull request and no one else has reviewed the code.
 
@@ -96,9 +96,22 @@ Rows were created through the API on the rehearsed database: submit with three c
 | A pipeline request has a control number | **No** | Yes (F-17) |
 | History is not edited or deleted | **No** | No endpoint (F-7) |
 
+## 2c. Applied to Supabase
+
+Applied with `prisma migrate deploy` on 2026-11-30 at 20:46 (Philippine time), before the pull request was reviewed.
+
+| # | Check | Result |
+|---|-------|--------|
+| S-1 | Before | The only pending migration. None of its new objects present, clearance tables empty, no unfinished migration |
+| S-2 | Status and difference from `schema.prisma` | Up to date, no difference |
+| S-3 | Row counts of users, enrollments, batches, certificate types | The same before and after (31, 15, 7, 4). New tables empty |
+| S-4 | Row level security and API roles | 43 of 43 tables on, no table grants for `anon` or `authenticated`, no right on the new sequence |
+| S-5 | Application queries, read only | Clearance list and form options, batch list and trainee dashboard ran without errors |
+| S-6 | Not checked | Submitting or cancelling a request on Supabase |
+
 ## 3. Evidence from real use
 
-None. The shared database has no clearance request, and cannot have one until the migration is applied.
+None. The shared database had no clearance request when the migration was applied (section 2c).
 
 ## 4. Acceptance Criteria
 
@@ -132,7 +145,7 @@ Numbered as in `acceptance.md` (CL-1 to CL-40). "NOT MET (D-1)" means the criter
 | 33 | History is append-only | PASS | PUT and DELETE give 404. Convention only (F-7) |
 | 34 | Each role reads the history with name and role | PARTIAL | Trainee only |
 | 35 | Two actors at once: one wins | PARTIAL | Two trainee cancels. Needs a second role |
-| 36 | One additive migration, fresh and existing data | PASS | Section 2. Not applied to Supabase |
+| 36 | One additive migration, fresh and existing data | PASS | Section 2. Applied to Supabase 2026-11-30 (section 2c) |
 | 37 | Control numbers unique under load | PASS | 40 trainees at once: 40 saved, 40 different numbers |
 | 38 | No `password_hash`, only needed fields | PARTIAL | Trainee responses contain no password, parent, beneficiary, insurance, birth date or email data |
 | 39 | Loading, empty, error states; URL state | PARTIAL | All seen for the trainee pages. The phone width scroll of the list page was fixed after the audit run (F-14) |
@@ -231,7 +244,7 @@ The ticket has no list of its own. The usual items:
 | Unit tests pass and cover the new code | PARTIAL (F-6) |
 | Lint, type-check and build clean | DONE |
 | Migration tested only on a throwaway database (Sprint 5 rule) | DONE |
-| Migration applied to the shared database | NOT DONE (F-1) |
+| Migration applied to the shared database | DONE 2026-11-30 |
 | Browser check | DONE for the trainee pages in headless Edge. Owner check not done |
 | Code reviewed and merged | NOT DONE. No pull request yet |
 | UAT | NOT DONE |
@@ -254,7 +267,7 @@ D-2 to D-4 were made while building and need the product owner's agreement.
 
 | ID | Finding | Severity | Suggested action |
 |----|---------|----------|------------------|
-| F-1 | The migration is not on Supabase. The clearance endpoints fail there until it is applied | Medium | Apply it with the project leader's approval before or with the release |
+| F-1 | The migration was not on Supabase | Closed 2026-11-30 (section 2c) | Check a submit on the deployed system |
 | F-2 | A request stays open when its enrollment is withdrawn or dropped, and no rule stops the later steps | Medium | Decide before MP-61 (`to-be-discussed.md` item 18) |
 | F-3 | The form is read from the current records. A profile edit or a batch change changes what a submitted request shows (checked in the running application). A program change does not, because the request stays on the old enrollment | Medium | Decide whether to keep a copy at submit (item 19) |
 | F-4 | At PROCESSED the page says "Waiting for release" and does not say the Encoder will release it | Low | Change the wording |
@@ -283,7 +296,7 @@ D-2 to D-4 were made while building and need the product owner's agreement.
 
 ## 12. Release steps still open
 
-1. Push `feature/MP-60`, open a pull request into `dev` and have it reviewed.
-2. Apply `20261127_clearance_request_pipeline` to Supabase (`prisma migrate deploy`), with the project leader's approval.
+1. Have PR #128 into `dev` reviewed.
+2. ~~Apply the migration to Supabase~~ Done 2026-11-30.
 3. Run the UAT scenarios.
 4. Update the Jira ticket.

@@ -260,7 +260,7 @@ The criteria in this file for the Trainer (CL-19 to CL-22), the Registrar (CL-23
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
-| CL-36 | One additive migration (enum, new columns, `clearance_status_history`). It runs on a fresh database and on one that already has data, and changes no existing row | PASS | The clearance tables are empty on 2026-11-23. Applied to a fresh database and to one with an existing request row, which kept its values (status NULL). Not applied to Supabase |
+| CL-36 | One additive migration (enum, new columns, `clearance_status_history`). It runs on a fresh database and on one that already has data, and changes no existing row | PASS | The clearance tables are empty on 2026-11-23. Applied to a fresh database and to one with an existing request row, which kept its values (status NULL). Applied to Supabase 2026-11-30 |
 | CL-37 | Control numbers are unique and stay unique when many requests are submitted at the same moment | PASS | `ctrl_num_seq` |
 | CL-38 | Responses never include `password_hash`. Each role sees only the fields it needs (no parents, beneficiary or insurance data) | PARTIAL | Trainee responses checked |
 | CL-39 | Every page has loading, empty and error states, and keeps its filter, search and page in the URL | PARTIAL | Trainee pages done. The phone width scroll of the list page was fixed 2026-11-30 (audit F-14) |
