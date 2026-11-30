@@ -4,8 +4,8 @@
 |-------|-------|
 | **Jira** | MP-66 |
 | **Type** | Feature (new Trainer page, new endpoints, one migration) |
-| **Status** | BUILT, not merged. The PM applies the migration to Supabase |
-| **Assignee** | Chelsea Cllj (Jira default, reassign if needed) |
+| **Status** | BUILT, in review (PR #118 into `dev`), not merged. The PM applies the migration to Supabase (not applied as of 2026-11-30) |
+| **Assignee** | Aubrien Fuentes (as in Jira, 2026-11-30) |
 | **Route** | `/trainer/classes` (the sidebar link "Class Records" becomes "Class Management") |
 | **Backend** | `/api/trainer/classes` (new) |
 | **Depends on** | Batches (MP-22 Admin, Registrar batches), the enrollment overlap rule (`enrollments.service`), announcements, the Trainer Dashboard (MP-65) |
@@ -100,7 +100,7 @@ The page lists the trainer's own batches. From a batch the trainer can:
 | 2 | Can the start date be set in the past? | **Answered 2026-11-23:** yes |
 | 3 | Is there a minimum or a maximum number of trainees? | **Answered 2026-11-23:** no minimum. The maximum is **dynamic**: the Registrar configures `capacity` per batch, so there is no fixed number in this ticket. The fixed `@Max(25)` in the Registrar DTOs is a follow-up |
 | 4 | How far can the end date be extended? | **Answered 2026-11-23:** no limit, except that the end is after the start |
-| 5 | What does closing do to the trainees' enrollments (for example set `ENROLLED` to `COMPLETED`)? | **TBA.** Until decided, closing changes only the batch (status and history). Completion stays with clearance and graduation |
+| 5 | What does closing do to the trainees' enrollments (for example set `ENROLLED` to `COMPLETED`)? | **TBA.** Until decided, closing changes only the batch (status and history). Completion stays with clearance and graduation. **Effect seen 2026-11-30:** after a close the enrollments stay `ENROLLED`, so a trainee of the closed batch is refused another batch of the same program. By the same rule an accredited program should also block other accredited programs (read in the code, not tested). Closing frees only the schedule overlap |
 | 6 | Who starts and closes a batch? | **Answered 2026-11-23:** only the trainer. The Admin and the Registrar cannot start or close. **Assumed:** they keep cancelling a batch |
 | 7 | What is the page called, and what happens to My Batches (`/trainer/batches`)? | **Assumed:** Class Management at `/trainer/classes`. My Batches stays a separate, later page |
 | 8 | Is the announcement to the trainees on by default? | **Assumed:** yes, and the trainer can untick it |
@@ -195,7 +195,7 @@ Creating and cancelling batches (Admin, Registrar), attendance and sessions (FUN
 | CM-33 | Two changes at the same moment give one winner, also a trainer and a Registrar at once | PASS | Conditional update or row lock |
 | CM-34 | The batch change, the history row and the announcement are saved together or not at all. A failure in the announcement leaves the batch unchanged | PASS | One transaction |
 | CM-35 | History is append-only. The application has no update or delete for it | PASS | By convention, noted in the audit |
-| CM-36 | The list runs a fixed number of queries, whatever the number of batches | NOT TESTED | Statement logging. Not measured. The list is 2 queries by design (page and count), whatever the number of batches |
+| CM-36 | The list runs a fixed number of queries, whatever the number of batches | PASS | Measured 2026-11-30 with statement logging on a local database: 8 statements per list request for a trainer with 1 batch and for a trainer with 20 batches |
 | CM-37 | The migration applies on a fresh database and `prisma migrate diff` shows no drift for the new objects. Existing batches keep their dates and show Planned | PASS | TECH-02 and TECH-03 known. On a throwaway database. The PM applies the migration to Supabase |
 | CM-38 | Constants (reason length, status names) are in one place on each side, and the date rules are shared by the trainer, Registrar and Admin endpoints | PASS | Config duplication check |
 
@@ -315,6 +315,16 @@ On a throwaway Postgres 17 outside the repository, then shut down. Nothing was r
 - 28 checks on the real pages in headless Edge as Trainer, Admin and Registrar, all passed.
 - No unit test files were added, the same choice as MP-43 and MP-47 (D-11). The 102 existing tests pass.
 
+## Re-check 2026-11-30
+
+On a local throwaway Postgres 17. Nothing was written to Supabase.
+
+- All 16 test cases passed (78 checks): API requests, database checks and headless Edge, including the trainer forms. The 164 backend tests passed, both type checks passed, lint on the changed files passed and the frontend built.
+- Differences from the written steps: TC-03 used fewer trainees. In TC-13 the loading and error states were made by delaying and blocking the requests. In TC-14 the migrations were applied with `psql`, with the byte-order mark removed (TECH-02). TC-09 did not cover the Trainer Dashboard, which does not show batch dates yet.
+- This was a run of the test cases, not a new check of every criterion. Enrolling past capacity (CM-24, CM-43) and the shared constants review (CM-38) were not repeated.
+- A read-only comparison of Supabase with `schema.prisma` showed only the objects of `20261128_trainer_class_management` as missing.
+- The check scripts are not in the repository.
+
 ## Decisions Made While Building
 
 | # | Decision | Why |
@@ -324,4 +334,12 @@ On a throwaway Postgres 17 outside the repository, then shut down. Nothing was r
 | 3 | The Registrar and Admin batch lists show the label; only the Admin batch panel shows the history | CM-28 |
 | 4 | A staff save that sends the dates unchanged (the edit form always sends them) does not count as a date change | So the capacity or name of a confirmed batch can still be edited |
 
-## Summary: 43 PASS, 1 NOT TESTED (CM-36, query count not measured), 16 test cases
+## Follow-ups After the Merge
+
+| # | Follow-up | Status |
+|---|-----------|--------|
+| 1 | Unit tests for the new batch date and status rules | Open |
+| 2 | Remove the capacity limit of 25 (`@Max(25)`) in the Registrar `create-batch.dto.ts` and `update-batch.dto.ts` | Open |
+| 3 | Update CM-36 (8 queries for both 1 and 20 batches) and the assignee | Done 2026-11-30 |
+
+## Summary: 44 PASS, 16 test cases
