@@ -6,11 +6,11 @@ import {
 } from '@nestjs/common';
 import {
   attendance_status_enum,
-  competency_category_enum,
   enrollment_status_enum,
   outcome_status_enum,
   Prisma,
 } from '../../../generated/prisma/client';
+import { CATEGORY_ORDER } from '../../../competency/competency-progress';
 import { PrismaService } from '../../../prisma/prisma.service';
 import type {
   DashboardAttendance,
@@ -25,12 +25,6 @@ import type {
 const ACTIVE_STATUSES: enrollment_status_enum[] = [
   enrollment_status_enum.ENROLLED,
   enrollment_status_enum.PENDING,
-];
-
-const CATEGORY_ORDER: competency_category_enum[] = [
-  competency_category_enum.BASIC,
-  competency_category_enum.COMMON,
-  competency_category_enum.CORE,
 ];
 
 const RECENT_ATTENDANCE_LIMIT = 10;
@@ -253,10 +247,12 @@ export class DashboardService {
     enrollment: EnrollmentWithBatch,
   ): Promise<DashboardCompetencyGroup[]> {
     const competencies = await this.prisma.competency.findMany({
-      where: { program_id: enrollment.batch.program_id },
+      // Retired competencies and outcomes are not part of the progress.
+      where: { program_id: enrollment.batch.program_id, is_active: true },
       include: {
         competency_category: { select: { category_name: true } },
         learning_outcome: {
+          where: { is_active: true },
           include: {
             trainee_outcome_status: {
               where: { enrollment_id: enrollment.id },

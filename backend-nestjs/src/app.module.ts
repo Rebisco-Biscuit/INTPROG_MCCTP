@@ -25,6 +25,8 @@ import { InventoryModule } from './inventory/inventory.module';
 import { TraineeModule } from './users/trainee/trainee.module';
 import { TrainerTraineesModule } from './users/trainer/trainee-information/trainees.module';
 import { TrainerClassesModule } from './users/trainer/classes/trainer-classes.module';
+import { TrainerCompetenciesModule } from './users/trainer/competencies/trainer-competencies.module';
+import { TrainerGradesModule } from './users/trainer/grades/trainer-grades.module';
 import { TrainerWithdrawalModule } from './users/trainer/withdrawal/trainer-withdrawal.module';
 import { RegistrarWithdrawalModule } from './users/registrar/withdrawal/registrar-withdrawal.module';
 import { AdminWithdrawalModule } from './users/admin/withdrawal/admin-withdrawal.module';
@@ -63,6 +65,8 @@ import { EncoderTraineesModule } from './users/encoder/trainee-information/train
     TraineeModule,
     TrainerTraineesModule,
     TrainerClassesModule,
+    TrainerCompetenciesModule,
+    TrainerGradesModule,
     TrainerWithdrawalModule,
     RegistrarWithdrawalModule,
     AdminWithdrawalModule,
