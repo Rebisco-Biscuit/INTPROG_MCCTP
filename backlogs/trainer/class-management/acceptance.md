@@ -4,7 +4,7 @@
 |-------|-------|
 | **Jira** | MP-66 |
 | **Type** | Feature (new Trainer page, new endpoints, one migration) |
-| **Status** | BUILT, on `dev` (PR #118) and `staging` (PR #120), not on `main`. Migration applied to Supabase 2026-11-30 |
+| **Status** | DONE. On `dev` (PR #118), `staging` (PR #120) and `main` (PR #124, 2026-11-30). Migration applied to Supabase 2026-11-30 |
 | **Assignee** | Aubrien Fuentes (as in Jira, 2026-11-30) |
 | **Route** | `/trainer/classes` (the sidebar link "Class Records" becomes "Class Management") |
 | **Backend** | `/api/trainer/classes` (new) |
