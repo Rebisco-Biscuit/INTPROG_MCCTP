@@ -73,3 +73,8 @@ INSERT INTO "certificate_type" ("type", "description") VALUES
   ('COT', 'Certificate of Training'),
   ('OTHER', 'Other')
 ON CONFLICT ("type") DO NOTHING;
+
+-- Row level security, as for every table in "public" (SEC-03). Needed here because
+-- a database that already ran 20261130_enable_row_level_security applies this
+-- migration after it.
+ALTER TABLE "clearance_status_history" ENABLE ROW LEVEL SECURITY;
