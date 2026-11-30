@@ -4,7 +4,7 @@
 |-------|-------|
 | **Jira** | MP-69 |
 | **Type** | Feature (new Trainer page, new endpoints, one migration) |
-| **Status** | BUILT on `feature/MP-69`, not committed. Audit 2026-11-30 (`audit-dod.md`): 50 PASS, 2 PARTIAL after the fixes of F-1 to F-7. Migration not applied to Supabase |
+| **Status** | BUILT, in review (PR #138 into `dev`), not merged. Audit 2026-11-30 (`audit-dod.md`): 50 PASS, 2 PARTIAL after the fixes of F-1 to F-7. Migration not applied to Supabase |
 | **Assignee** | Chelsea Cllj (Jira default, reassign if needed) |
 | **Route** | `/trainer/grades` (the sidebar link "Grades" exists, the page does not) |
 | **Backend** | `/api/trainer/competencies` (setup) and `/api/trainer/grades` (grading), both new |
