@@ -190,6 +190,8 @@ export class DashboardService {
         batchStatus: batch.batch_status,
         startDate: toDateOnly(batch.start_date),
         endDate: toDateOnly(batch.end_date),
+        startDateConfirmedAt:
+          batch.start_date_confirmed_at?.toISOString() ?? null,
       },
       trainer: trainerUser ? { name: fullName(trainerUser) } : null,
     };
