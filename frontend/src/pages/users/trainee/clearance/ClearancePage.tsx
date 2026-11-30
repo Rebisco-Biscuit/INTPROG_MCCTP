@@ -149,7 +149,7 @@ export default function ClearancePage() {
 
             {result && result.data.length > 0 && (
               <>
-                <div className="overflow-x-auto border border-slate-200 bg-white">
+                <div className="relative overflow-x-auto border border-slate-200 bg-white">
                   <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
                     <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
                       <tr>
