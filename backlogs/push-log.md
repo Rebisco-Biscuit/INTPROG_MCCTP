@@ -77,7 +77,7 @@
 | 2026-11-30 | MP-66 | Planned or Confirmed by trainer label on the Trainee Dashboard (no new migration), and the UAT results: 4 scenarios PASS in a local browser run, user sign-off pending | PR #118 `feature/MP66-trainer-class-management` → `dev` | Sprint 5 |
 | 2026-11-30 | SEC-03 | Row level security on every table in `public` and no rights for the Supabase API roles. One migration (`20261130_enable_row_level_security`), tested locally, applied to Supabase 2026-11-30 | PR #119 `fix/enable-row-level-security` → `dev` | Sprint 5 |
 | 2026-11-30 | MP-66, SEC-03 | `dev` → `staging`: Trainer Class Management and row level security. Checked on `dev` before the merge: 164 backend tests, type check, lint, build and the 16 MP-66 test cases on a local database. The `staging` application was not checked | PR #120 `dev` → `staging` (19:23) | Sprint 5 |
-| 2026-11-30 | MP-66, SEC-03 | Both migrations applied to Supabase (`20261128_trainer_class_management`, `20261130_enable_row_level_security`). Decision D-12 (closed batches stay `ENROLLED`), MP-66 UAT accepted, backlog update. Docs only | `fix/enable-row-level-security` → `dev` | Sprint 5 |
+| 2026-11-30 | MP-66, SEC-03 | Both migrations applied to Supabase (`20261128_trainer_class_management`, `20261130_enable_row_level_security`). Decision D-12 (closed batches stay `ENROLLED`), MP-66 UAT accepted, backlog update. Docs only | PR #121 `fix/enable-row-level-security` → `dev` | Sprint 5 |
 
 ---
 
