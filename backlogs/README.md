@@ -51,7 +51,7 @@ backlogs/
     trainee-information/acceptance.md            - Trainee Information (own batches only, view-only)
     notifications/acceptance.md                  — MP-56: Notification Bell, Trainer Events (NOT STARTED)
     clearance/acceptance.md                      — MP-61: Clearance and Certificate Request, Trainer validates (first step) (NOT STARTED). 24 criteria, 10 test cases
-    class-management/acceptance.md               — MP-66: Class Management, the trainer confirms the real start date of a batch and marks it started (NOT STARTED). 44 criteria, 16 test cases
+    class-management/acceptance.md               — MP-66: Class Management, the trainer confirms the real start date of a batch and marks it started (DONE, on main). 44 criteria, 16 test cases
     attendance/acceptance.md                     — MP-67: Attendance Tracking, sessions, hours and attendance per trainee with a correction history (NOT STARTED). 52 criteria, 17 test cases
     trainee-records/acceptance.md                — MP-68: Trainee Records, programs and batches covered, roster search and PDF export per batch or program (NOT STARTED). 38 criteria, 15 test cases
     grades-competencies/acceptance.md            — MP-69: Grades and Competencies, the trainer defines competencies per program and grades Competent or Not Yet Competent with method and attempt history (NOT STARTED). 52 criteria, 17 test cases
@@ -69,6 +69,7 @@ backlogs/
   technical/
     announcements-password-hash-exposure/acceptance.md — SEC-01: password hash exposed by announcements API (FIXED, on dev and staging; main pending)
     multer-dos-advisory/acceptance.md            — SEC-02: multer denial-of-service advisory (LOGGED, not fixed)
+    row-level-security/acceptance.md             — SEC-03: row level security on the Supabase tables (APPLIED to Supabase 2026-11-30)
     e2e-test-config/acceptance.md                — TECH-01: Jest ESM config fix for e2e tests
     migration-bom-fresh-database/acceptance.md   — TECH-02: 0_init migration cannot be applied to a new database (byte-order mark) (LOGGED, not fixed)
     enrollment-base-fee-500/acceptance.md        — TECH-04: base fee is 500 without insurance coverage, should always be 450 (LOGGED, not fixed)
@@ -153,7 +154,7 @@ backlogs/
 | MP-63 | Clearance and Certificate Request, Encoder: process the request, set the release schedule, release and keep the release log (last step) | Chelsea Cllj (Jira default, reassign if needed) | Not Started | Created 2026-11-23. Depends on MP-60 and MP-62. The Encoder does not reject. See `encoder/clearance` |
 | MP-64 | Certificate Generation, Encoder: generate the certificate from a template with the student's name filled in, then print or export to PDF | Chelsea Cllj (Jira default, reassign if needed) | Not Started | Created 2026-11-23. Depends on MP-60, MP-62, MP-63 and the real template from MCCTEST. The button turns on after the Trainer and the Registrar validate. See `encoder/certificate-generation` |
 | MP-65 | Trainer Dashboard: batches, trainees, today's classes, attendance, progress and items that need the trainer's action | Chelsea Cllj (Jira default, reassign if needed) | Not Started | Created 2026-11-23. Read-only, own batches only. Attendance and progress fill in when FUNC-006 and FUNC-007 are built. See `trainer/dashboard` |
-| MP-66 | Trainer Class Management: confirm the real start date of a batch, mark it started and close it, reflected for trainees, Registrar and Admin | Chelsea Cllj (Jira default, reassign if needed) | Not Started | Created 2026-11-23. One migration (history table, two batch columns). Depends on MP-22 and the enrollment overlap rule. See `trainer/class-management` |
+| MP-66 | Trainer Class Management: confirm the real start date of a batch, mark it started and close it, reflected for trainees, Registrar and Admin | Aubrien Fuentes | Done, on `main` (PR #124) | 44 PASS. All 16 test cases passed on a local database (2026-11-30). Migration applied to Supabase 2026-11-30. Closing leaves enrollments `ENROLLED` (D-12). UAT accepted 2026-11-30. Open: unit tests, the capacity limit of 25. Created 2026-11-23. One migration (history table, two batch columns). Depends on MP-22 and the enrollment overlap rule. See `trainer/class-management` |
 | MP-67 | Trainer Attendance Tracking: record class sessions, hours and attendance per trainee, with a correction history | Chelsea Cllj (Jira default, reassign if needed) | Not Started | Created 2026-11-23. One migration (hours, unique keys, history). Depends on MP-66. Feeds MP-65, MP-61, MP-30. See `trainer/attendance` |
 | MP-68 | Trainer Trainee Records: programs and batches covered, trainee search and info, and PDF roster export per batch or program | Chelsea Cllj (Jira default, reassign if needed) | Not Started | Created 2026-11-23. New PDF library (PDFKit) and a small export log table. Depends on MP-50, MP-66, MP-67. See `trainer/trainee-records` |
 | MP-69 | Trainer Grades and Competencies: define competencies per program and grade trainees (Competent or Not Yet Competent) with assessment method and attempt history | Chelsea Cllj (Jira default, reassign if needed) | Not Started | Created 2026-11-23. One migration (unique keys, method, two history tables). Competency tables are empty today. Feeds MP-65, MP-30, MP-61. See `trainer/grades-competencies` |
@@ -172,6 +173,7 @@ backlogs/
 | TECH-07 | A NUL character in a text field gives a server error | Low | Logged, not fixed | Seen on the clearance and withdrawal submits (MP-60 audit, 2026-11-27). See `technical/nul-character-server-error/acceptance.md` |
 | SEC-01  | Announcements API exposed the poster's password hash | High | Fixed, on dev and staging. Main pending | `include: { users: true }` returned the whole user row to every role. See `technical/announcements-password-hash-exposure` |
 | SEC-02  | `multer` denial-of-service advisory (GHSA-q7qp-rjg7-q26m) in `backend-nestjs` | High | Logged, not fixed | Deferred by choice. `npm audit fix` is available. See `technical/multer-dos-advisory` |
+| SEC-03  | Row level security was off on every Supabase table | Medium | Applied to Supabase 2026-11-30, anon key check open | Migration `20261130_enable_row_level_security`. See `technical/row-level-security` |
 
 ---
 

@@ -188,7 +188,7 @@ Items that need a team decision before they become a ticket or a backlog.
 |-------|-------|
 | **Related** | Withdrawal pre-staging audit A-2 (`shared/withdrawal/audit-pre-staging.md`). Affects all 38 `public` tables, including `users` |
 | **Added** | 2026-11-04 |
-| **Status** | OPEN GAP, needs confirming |
+| **Status** | RESOLVED 2026-11-30: applied to Supabase (`technical/row-level-security`). The anon key check is still open |
 
 **Question:** Row level security (RLS) is off on all 38 tables in `public`. Is the Supabase REST API able to read or write them?
 

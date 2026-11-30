@@ -63,7 +63,7 @@ Closed since 2026-11-09: the migration `20261106_trainee_enrollment_transfers` w
 |----|------|------|--------|
 | O-27 | Do | TECH-01 to TECH-05 and SEC-02 | See `README.md` (Technical Debt). TECH-05 is the ID card number clash that returns a 500 |
 | O-36 | Do | Escape `%` and `_` in the search of the withdrawal lists (and check the other searches that use `contains`) | TECH-06, found in the audit of `dev` before staging |
-| O-28 | Decide | Supabase row level security is off on every table | Item 10 |
+| O-28 | Do | Supabase row level security: turned on 2026-11-30 (SEC-03). Still to do: call the REST API with the anon key and confirm it returns nothing | Item 10, `technical/row-level-security` |
 | O-29 | Do | Make sure the build and CI run `prisma generate` before `tsc` | The generated client is git-ignored, so `tsc` fails on a fresh checkout until it runs |
 | O-30 | Do | Update the dev tools that `npm audit` now flags | Audit F-17 (MP-42): backend 28 and frontend 10 advisories, none high or critical, all in test and lint tools. `npm audit --omit=dev` is 0. Most fixes are major upgrades, so test them first. Do not run `npm audit fix --force` |
 | O-31 | Check | If a separate staging or production database is ever used, run `npx prisma migrate deploy` there | Today there is one Supabase project and all 14 migrations are applied |
