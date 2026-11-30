@@ -45,6 +45,16 @@ describe('CreateClearanceRequestDto', () => {
       { purpose_of_request: 'a'.repeat(501) },
       'purpose_of_request',
     ],
+    [
+      'a NUL character in the purpose',
+      { purpose_of_request: 'Job\u0000' + 'application' },
+      'purpose_of_request',
+    ],
+    [
+      'a NUL character in the Other text',
+      { certificates: ['OTHER'], other_specify: 'Training\u0000' + 'record' },
+      'other_specify',
+    ],
     ['an unticked box', { certified: false }, 'certified'],
     ['the box sent as text', { certified: 'true' }, 'certified'],
   ])('refuses %s', async (_label, change, field) => {
