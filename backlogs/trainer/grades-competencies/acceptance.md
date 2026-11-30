@@ -4,7 +4,7 @@
 |-------|-------|
 | **Jira** | MP-69 |
 | **Type** | Feature (new Trainer page, new endpoints, one migration) |
-| **Status** | NOT STARTED |
+| **Status** | BUILT on `feature/MP-69`, not committed. Audit 2026-11-30 (`audit-dod.md`): 50 PASS, 2 PARTIAL after the fixes of F-1 to F-7. Migration not applied to Supabase |
 | **Assignee** | Chelsea Cllj (Jira default, reassign if needed) |
 | **Route** | `/trainer/grades` (the sidebar link "Grades" exists, the page does not) |
 | **Backend** | `/api/trainer/competencies` (setup) and `/api/trainer/grades` (grading), both new |
@@ -188,83 +188,83 @@ The spreadsheet import, suggestions and PDF reading (see "Later"), the Progress 
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
-| GC-1 | Only `TRAINER` can open `/trainer/grades`. Other roles go to `/403` | NOT STARTED | `ProtectedRoute` |
-| GC-2 | Every endpoint needs a login (401) and the `TRAINER` role (403 for Admin, Registrar, Encoder, Trainee) | NOT STARTED | Guards |
-| GC-3 | A trainer sets up only programs they teach or taught (a non-cancelled batch of it). Any other program returns 404 on every setup call | NOT STARTED | |
-| GC-4 | A trainer grades and reads results only for enrollments in their own batches. Another trainer's batch or enrollment returns 404 | NOT STARTED | Same rule as MP-48 and MP-50 |
-| GC-5 | The trainer comes from the login. No query, body or path value picks a trainer. `assessed_by`, `updated_by` and `changed_by` come from the login, never from the body | NOT STARTED | `@CurrentUser()` |
-| GC-6 | Responses have no password hash, email, contact number, address or birth date. Trainees appear by name and system ID only | NOT STARTED | Typed response |
-| GC-7 | Input is validated: bad ids, a category that does not exist, a code or title that is empty or too long, an outcome number outside range, a status or method outside the enums, a remark or reason too long, extra fields | NOT STARTED | DTOs, `whitelist` |
+| GC-1 | Only `TRAINER` can open `/trainer/grades`. Other roles go to `/403` | PASS | Audit 2026-11-30 |
+| GC-2 | Every endpoint needs a login (401) and the `TRAINER` role (403 for Admin, Registrar, Encoder, Trainee) | PASS | Audit 2026-11-30 |
+| GC-3 | A trainer sets up only programs they teach or taught (a non-cancelled batch of it). Any other program returns 404 on every setup call | PASS | Audit 2026-11-30 |
+| GC-4 | A trainer grades and reads results only for enrollments in their own batches. Another trainer's batch or enrollment returns 404 | PASS | Audit 2026-11-30 |
+| GC-5 | The trainer comes from the login. No query, body or path value picks a trainer. `assessed_by`, `updated_by` and `changed_by` come from the login, never from the body | PASS | Audit 2026-11-30 |
+| GC-6 | Responses have no password hash, email, contact number, address or birth date. Trainees appear by name and system ID only | PASS | Audit 2026-11-30 |
+| GC-7 | Input is validated: bad ids, a category that does not exist, a code or title that is empty or too long, an outcome number outside range, a status or method outside the enums, a remark or reason too long, extra fields | PASS | Audit 2026-11-30 |
 
 ### Setup: competencies and outcomes
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
-| GC-8 | The setup shows the program's structure by category in the order Basic, Common, Core, with competencies and outcomes in `sort_order`. A program with nothing set up shows an empty state with an Add button | NOT STARTED | |
-| GC-9 | The trainer can add a competency with category, code and title. Two competencies of one program with the same code are refused (409) | NOT STARTED | Unique key |
-| GC-10 | The trainer can add a learning outcome with a number and a description. Two outcomes of one competency with the same number are refused (409) | NOT STARTED | Unique key |
-| GC-11 | The trainer can edit a competency or an outcome. The edit carries the `updated_at` the trainer saw. A stale edit returns 409 and changes nothing | NOT STARTED | Two trainers of one program |
-| GC-12 | The trainer can reorder competencies and outcomes. The order is kept and shown everywhere (matrix, Trainee Dashboard) | NOT STARTED | |
-| GC-13 | A competency or outcome with no results can be deleted. One that has any result (current or history) returns 409 on delete and can only be retired | NOT STARTED | |
-| GC-14 | Retiring hides the item from the matrix and from new grading, keeps every old result and history visible, and removes it from the progress totals. It can be reactivated | NOT STARTED | |
-| GC-15 | Before adding or retiring in a program that is already being graded, the page shows how many trainees and batches are affected and asks to confirm | NOT STARTED | `GET .../impact` |
-| GC-16 | Every setup change writes one `competency_setup_history` row with who, when, the type and the old and new values. A save that changes nothing writes nothing | NOT STARTED | |
-| GC-17 | The setup history timeline of a program shows the changes newest first. The application has no update or delete for it | NOT STARTED | Append-only by convention, noted in the audit |
-| GC-18 | A change to the setup and its history row are saved in one transaction. A failure leaves neither | NOT STARTED | |
+| GC-8 | The setup shows the program's structure by category in the order Basic, Common, Core, with competencies and outcomes in `sort_order`. A program with nothing set up shows an empty state with an Add button | PASS | Audit 2026-11-30 |
+| GC-9 | The trainer can add a competency with category, code and title. Two competencies of one program with the same code are refused (409) | PASS | Audit 2026-11-30 |
+| GC-10 | The trainer can add a learning outcome with a number and a description. Two outcomes of one competency with the same number are refused (409) | PASS | Audit 2026-11-30 |
+| GC-11 | The trainer can edit a competency or an outcome. The edit carries the `updated_at` the trainer saw. A stale edit returns 409 and changes nothing | PASS | Audit 2026-11-30 |
+| GC-12 | The trainer can reorder competencies and outcomes. The order is kept and shown everywhere (matrix, Trainee Dashboard) | PASS | Audit 2026-11-30 |
+| GC-13 | A competency or outcome with no results can be deleted. One that has any result (current or history) returns 409 on delete and can only be retired | PASS | Refused, also in 20 races with a save (F-1 fixed) |
+| GC-14 | Retiring hides the item from the matrix and from new grading, keeps every old result and history visible, and removes it from the progress totals. It can be reactivated | PASS | The History button shows retired attempts (F-4 fixed) |
+| GC-15 | Before adding or retiring in a program that is already being graded, the page shows how many trainees and batches are affected and asks to confirm | PASS | Audit 2026-11-30 |
+| GC-16 | Every setup change writes one `competency_setup_history` row with who, when, the type and the old and new values. A save that changes nothing writes nothing | PASS | Audit 2026-11-30 |
+| GC-17 | The setup history timeline of a program shows the changes newest first. The application has no update or delete for it | PASS | Audit 2026-11-30 |
+| GC-18 | A change to the setup and its history row are saved in one transaction. A failure leaves neither | PASS | Audit 2026-11-30 |
 
 ### Grading
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
-| GC-19 | Choosing one of my `ONGOING` batches shows the matrix: enrolled trainees as rows, active outcomes as columns grouped by category and competency, with the current results | NOT STARTED | |
-| GC-20 | The trainer can set a result of Competent or Not Yet Competent with a method (written, practical, oral), a date checked and an optional remark. A result with no method returns 400 | NOT STARTED | Open question 3 |
-| GC-21 | The date checked is not in the future (Asia/Manila) and not before the batch start date. Otherwise 400 | NOT STARTED | |
-| GC-22 | Grading needs the batch to be `ONGOING`. A batch that is `OPEN`, `CLOSED` or `CANCELLED` returns 409 on save and the matrix is read-only | NOT STARTED | Open question 6 |
-| GC-23 | Only `ENROLLED` trainees can be graded. A trainee who withdrew keeps earlier results, read-only. A result for an enrollment in another batch returns 400 | NOT STARTED | |
-| GC-24 | A retired outcome cannot get a new result (409) | NOT STARTED | |
-| GC-25 | **Bulk grading.** One outcome for several trainees with one result, method and date. It is all or nothing: if one row is refused none is saved | NOT STARTED | |
-| GC-26 | A trainee has at most one current result per outcome. The unique key (`enrollment_id`, `learning_outcome_id`) holds, also when two saves arrive at the same moment | NOT STARTED | |
-| GC-27 | A Not Yet Competent result can be graded again at any time. The new attempt becomes the current result and the earlier one stays in the history | NOT STARTED | Decided |
-| GC-28 | Every save that changes a result writes one `outcome_assessment_history` row with the attempt number, status, method, date, remark, who and when. Attempt numbers go 1, 2, 3 without gaps for one trainee and outcome | NOT STARTED | |
-| GC-29 | Changing Competent to Not Yet Competent needs a reason of 5 to 500 characters. Without it the API returns 400 | NOT STARTED | Correction |
-| GC-30 | A save that changes nothing writes no history and does not change `updated_at` | NOT STARTED | No-op save |
-| GC-31 | The attempt history of a trainee and an outcome shows every attempt newest first with who, when, method, result, remark and reason | NOT STARTED | |
-| GC-32 | A stale save (the current result changed since it was loaded) returns 409 and changes nothing | NOT STARTED | |
-| GC-33 | No numeric score or percentage grade exists anywhere in the page, the API or the database | NOT STARTED | Decided |
+| GC-19 | Choosing one of my `ONGOING` batches shows the matrix: enrolled trainees as rows, active outcomes as columns grouped by category and competency, with the current results | PASS | Audit 2026-11-30 |
+| GC-20 | The trainer can set a result of Competent or Not Yet Competent with a method (written, practical, oral), a date checked and an optional remark. A result with no method returns 400 | PASS | Audit 2026-11-30 |
+| GC-21 | The date checked is not in the future (Asia/Manila) and not before the batch start date. Otherwise 400 | PASS | Audit 2026-11-30 |
+| GC-22 | Grading needs the batch to be `ONGOING`. A batch that is `OPEN`, `CLOSED` or `CANCELLED` returns 409 on save and the matrix is read-only | PASS | Audit 2026-11-30 |
+| GC-23 | Only `ENROLLED` trainees can be graded. A trainee who withdrew keeps earlier results, read-only. A result for an enrollment in another batch returns 400 | PASS | Audit 2026-11-30 |
+| GC-24 | A retired outcome cannot get a new result (409) | PASS | 409, and no result after a retire in 20 races (F-2 fixed) |
+| GC-25 | **Bulk grading.** One outcome for several trainees with one result, method and date. It is all or nothing: if one row is refused none is saved | PASS | Audit 2026-11-30 |
+| GC-26 | A trainee has at most one current result per outcome. The unique key (`enrollment_id`, `learning_outcome_id`) holds, also when two saves arrive at the same moment | PASS | Audit 2026-11-30 |
+| GC-27 | A Not Yet Competent result can be graded again at any time. The new attempt becomes the current result and the earlier one stays in the history | PASS | Audit 2026-11-30 |
+| GC-28 | Every save that changes a result writes one `outcome_assessment_history` row with the attempt number, status, method, date, remark, who and when. Attempt numbers go 1, 2, 3 without gaps for one trainee and outcome | PASS | Audit 2026-11-30 |
+| GC-29 | Changing Competent to Not Yet Competent needs a reason of 5 to 500 characters. Without it the API returns 400 | PASS | Audit 2026-11-30 |
+| GC-30 | A save that changes nothing writes no history and does not change `updated_at` | PASS | Audit 2026-11-30 |
+| GC-31 | The attempt history of a trainee and an outcome shows every attempt newest first with who, when, method, result, remark and reason | PASS | Audit 2026-11-30 |
+| GC-32 | A stale save (the current result changed since it was loaded) returns 409 and changes nothing | PASS | Audit 2026-11-30 |
+| GC-33 | No numeric score or percentage grade exists anywhere in the page, the API or the database | PASS | Audit 2026-11-30 |
 
 ### Competency result and progress
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
-| GC-34 | A competency is Competent when every active outcome has a current result of Competent. A competency with no active outcome is shown as "No outcomes set" and is not counted as Competent | NOT STARTED | |
-| GC-35 | A competency with at least one Not Yet Competent outcome (and not all Competent) is Not Yet Competent. With results but none Not Yet Competent it is In progress. With no result it is Not assessed | NOT STARTED | |
-| GC-36 | Retired outcomes and competencies are ignored in every result and total | NOT STARTED | |
-| GC-37 | Progress shows, per trainee and for the batch, outcomes and competencies done out of the total, by category and overall | NOT STARTED | |
-| GC-38 | The results and progress are worked out by **one shared function**. The Trainer Dashboard (MP-65), the Trainee Dashboard (MP-30) and the Trainer clearance (MP-61) use it and nowhere else is the rule written | NOT STARTED | |
-| GC-39 | The Trainee Dashboard (MP-30) shows the new results and the on-screen wording without a change to its endpoint. A trainee sees only their own | NOT STARTED | Regression check |
-| GC-40 | A trainee's results survive the setup changes: adding an outcome sets the competency back to In progress and does not delete any result | NOT STARTED | |
+| GC-34 | A competency is Competent when every active outcome has a current result of Competent. A competency with no active outcome is shown as "No outcomes set" and is not counted as Competent | PASS | Result column shows it (F-3 fixed) |
+| GC-35 | A competency with at least one Not Yet Competent outcome (and not all Competent) is Not Yet Competent. With results but none Not Yet Competent it is In progress. With no result it is Not assessed | PASS | Result column per competency (F-3 fixed) |
+| GC-36 | Retired outcomes and competencies are ignored in every result and total | PASS | Audit 2026-11-30 |
+| GC-37 | Progress shows, per trainee and for the batch, outcomes and competencies done out of the total, by category and overall | PASS | By category for the batch and each trainee (F-3 fixed) |
+| GC-38 | The results and progress are worked out by **one shared function**. The Trainer Dashboard (MP-65), the Trainee Dashboard (MP-30) and the Trainer clearance (MP-61) use it and nowhere else is the rule written | PARTIAL | Grading uses it. The Trainee Dashboard counts itself; MP-65 and MP-61 are not built (F-8) |
+| GC-39 | The Trainee Dashboard (MP-30) shows the new results and the on-screen wording without a change to its endpoint. A trainee sees only their own | PASS | Audit 2026-11-30 |
+| GC-40 | A trainee's results survive the setup changes: adding an outcome sets the competency back to In progress and does not delete any result | PASS | Audit 2026-11-30 |
 
 ### Integrity and performance
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
-| GC-41 | Both history tables are append-only. There is no update or delete route for either | NOT STARTED | By convention, noted in the audit |
-| GC-42 | A result, its history row and the current row are saved together or not at all. A forced failure leaves nothing behind | NOT STARTED | One transaction |
-| GC-43 | The matrix, the summary and the setup view run a fixed number of queries whatever the number of trainees, outcomes or competencies. Saving 30 trainees in bulk runs a fixed number of statements, not one per trainee | NOT STARTED | Statement logging. Local timing is not Supabase timing |
-| GC-44 | The migration applies on a fresh database, `prisma migrate diff` shows no drift for the new objects, and it runs on the empty shared tables | NOT STARTED | TECH-02, TECH-03 known |
-| GC-45 | A program deleted by an admin still deletes its competencies as today (cascade). The new history tables do not block it, or the behavior is stated in the audit | NOT STARTED | Foreign key check |
+| GC-41 | Both history tables are append-only. There is no update or delete route for either | PASS | Audit 2026-11-30 |
+| GC-42 | A result, its history row and the current row are saved together or not at all. A forced failure leaves nothing behind | PASS | Audit 2026-11-30 |
+| GC-43 | The matrix, the summary and the setup view run a fixed number of queries whatever the number of trainees, outcomes or competencies. Saving 30 trainees in bulk runs a fixed number of statements, not one per trainee | PASS | Audit 2026-11-30 |
+| GC-44 | The migration applies on a fresh database, `prisma migrate diff` shows no drift for the new objects, and it runs on the empty shared tables | PASS | Audit 2026-11-30 |
+| GC-45 | A program deleted by an admin still deletes its competencies as today (cascade). The new history tables do not block it, or the behavior is stated in the audit | PASS | Audit 2026-11-30 |
 
 ### Frontend
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
-| GC-46 | The tab (Setup or Grading), the program, the batch and the filters are kept in the URL and survive a refresh | NOT STARTED | |
-| GC-47 | Empty, loading and error states exist: no program, no competency, no trainee, no ONGOING batch, a failed save with the typed values kept | NOT STARTED | |
-| GC-48 | The page warns before leaving with unsaved changes | NOT STARTED | |
-| GC-49 | Results do not rely on color alone (labels or icons as well), the matrix is usable by keyboard, a wide matrix scrolls inside its own area with the trainee names fixed, and the page works at phone width | NOT STARTED | |
-| GC-50 | Constants (method list, status labels, reason length, code and title limits) are in one place on each side, and the status and method lists match the database enums | NOT STARTED | Config duplication check |
-| GC-51 | A competency has an optional source note (for example the Training Regulations name and version or date). It is saved, shown in the setup and written to the setup history. A note over the length limit returns 400 | NOT STARTED | Assumed, see Schema Proposal |
-| GC-52 | Everything typed is kept. The setup history is never purged, so a later import or suggestion feature can read it. Typing is manual: there is no import, no file upload and no AI call in this ticket | NOT STARTED | Open question 10 |
+| GC-46 | The tab (Setup or Grading), the program, the batch and the filters are kept in the URL and survive a refresh | PASS | The selector shows the batch from the address (F-7 fixed) |
+| GC-47 | Empty, loading and error states exist: no program, no competency, no trainee, no ONGOING batch, a failed save with the typed values kept | PASS | Audit 2026-11-30 |
+| GC-48 | The page warns before leaving with unsaved changes | PASS | Cancel, tab close and Back warn (F-5 fixed) |
+| GC-49 | Results do not rely on color alone (labels or icons as well), the matrix is usable by keyboard, a wide matrix scrolls inside its own area with the trainee names fixed, and the page works at phone width | PASS | Focus moves in, stays in, Escape closes, focus returns (F-6 fixed) |
+| GC-50 | Constants (method list, status labels, reason length, code and title limits) are in one place on each side, and the status and method lists match the database enums | PASS | Audit 2026-11-30 |
+| GC-51 | A competency has an optional source note (for example the Training Regulations name and version or date). It is saved, shown in the setup and written to the setup history. A note over the length limit returns 400 | PASS | Audit 2026-11-30 |
+| GC-52 | Everything typed is kept. The setup history is never purged, so a later import or suggestion feature can read it. Typing is manual: there is no import, no file upload and no AI call in this ticket | PARTIAL | Typed by hand. Deleting a program removes its setup history (F-9) |
 
 ---
 
@@ -390,4 +390,4 @@ Searched 2026-11-23. The search confirmed the three categories and that the Trai
 
 ---
 
-## Summary: 0 PASS, 52 NOT STARTED (52 criteria), 17 test cases
+## Summary: 50 PASS, 2 PARTIAL (52 criteria), 17 test cases

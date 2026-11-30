@@ -67,6 +67,20 @@ Closed since 2026-11-09: the migration `20261106_trainee_enrollment_transfers` w
 
 Open questions for MP-60 are items 18, 19 and 20 of `to-be-discussed.md`.
 
+## MP-69, Trainer Grades and Competencies (branch `feature/MP-69`, not committed, added 2026-11-30)
+
+| ID | Type | Item | Detail |
+|----|------|------|--------|
+| O-41 | Do | Commit, push, open the pull request into `dev` and have it reviewed | Audit 2026-11-30: ready for review into `dev`, not for `main` |
+| O-42 | Do | Apply `20261201_grades_competencies` to Supabase | Needs the project leader. Check unit code length first (item 21, row 1). Not applied on 2026-11-30 |
+| O-43 | Check | Get user sign-off on the 4 UAT scenarios | `trainer/grades-competencies/uat.md`: 4 PASS in a browser run on 2026-11-30, not yet accepted by a user |
+| O-44 | Check | After release, check grading on the deployed site | Supabase had no ongoing batch on 2026-11-30, so a trainer must start one first |
+| O-45 | Do | Use the shared progress function in the Trainee Dashboard, the Trainer Dashboard (MP-65) and the Trainer clearance (MP-61) | Audit F-8, criterion 38 |
+| O-46 | Do | Add unit tests for the rest of the setup service and its routes | Audit F-10 |
+| O-47 | Do | Update MP-69 in Jira | It was To Do on 2026-11-30 |
+
+Open questions for MP-69 are item 21 of `to-be-discussed.md`.
+
 ## Tracked elsewhere (existing)
 
 | ID | Type | Item | Detail |

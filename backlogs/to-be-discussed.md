@@ -380,6 +380,26 @@ The clearance form shows "Date completed" (the batch end date) only when the enr
 
 ---
 
+## 21. MP-69: open questions on grades and competencies
+
+| Field | Value |
+|-------|-------|
+| **Related** | MP-69 audit (`trainer/grades-competencies/audit-dod.md`), `trainer/grades-competencies/acceptance.md` |
+| **Added** | 2026-11-30 |
+| **Status** | OPEN GAP, to be answered before the migration is applied (row 1) and before the release |
+
+| # | Question | Built as | Answer |
+|---|----------|----------|--------|
+| 1 | Do real TESDA unit codes fit in 10 characters? | 10 characters (audit F-11) | To be answered |
+| 2 | Can grades be corrected after a batch is closed? | No, read-only | To be answered |
+| 3 | Must an Admin approve a trainer's list before it is used? | No | To be answered |
+| 4 | Is printing or exporting the grade sheet needed? | Not built | To be answered |
+| 5 | Must the setup history survive the deletion of a program? | It is deleted with the program. No page deletes programs (F-9, criterion 52) | To be answered |
+| 6 | Does a started assessment (In progress) need a date? | Yes, the method is optional (D-1) | To be answered |
+| 7 | Is a reason needed when Competent changes to In progress, as well as to Not Yet Competent? | Yes (D-2) | To be answered |
+
+---
+
 ## Gap Summary (all open gaps on 2026-11-09)
 
 | Gap | Ticket | Where logged |
@@ -410,3 +430,4 @@ The clearance form shows "Date completed" (the batch end date) only when the enr
 | Open clearance request after the enrollment is withdrawn or dropped | MP-60, MP-61 | item 18 |
 | Keep a copy of the trainee information on a submitted clearance form | MP-60 | item 19 |
 | What fills "Date completed" after a trainer closes a batch | MP-60, MP-66 | item 20 |
+| Grades and competencies: code length, closed batches, approval, export, history on delete, two rules made while building | MP-69 | item 21 |
