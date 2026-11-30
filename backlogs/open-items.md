@@ -57,6 +57,16 @@ Closed since 2026-11-09: the migration `20261106_trainee_enrollment_transfers` w
 | O-25 | Decide | Keep or retire the old `request_status` | Item 14. MP-49 leaves it at `PENDING` on every finished request. Audit F-11 |
 | O-26 | Do | Update the Jira status and add the release to `push-log.md` once merged | |
 
+## MP-60, Clearance and Certificate Request, trainee side (on `main`, added 2026-11-30)
+
+| ID | Type | Item | Detail |
+|----|------|------|--------|
+| O-38 | Check | Check the deployed site: open Clearance as a test trainee, submit a request and cancel it | Saving a request on Supabase has not been tried. It leaves a real cancelled record and uses a control number |
+| O-39 | Check | Run the UAT scenarios of MP-60 | `shared/clearance-request/uat.md`. Not run |
+| O-40 | Do | Update MP-60 in Jira | It was In Progress on 2026-11-30. The Trainer, Registrar and Encoder steps are MP-61 to MP-63 |
+
+Open questions for MP-60 are items 18, 19 and 20 of `to-be-discussed.md`.
+
 ## Tracked elsewhere (existing)
 
 | ID | Type | Item | Detail |

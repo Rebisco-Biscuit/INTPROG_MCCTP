@@ -91,6 +91,7 @@
 | 2026-11-30 | MP-60 | `dev` → `staging`: Clearance and Certificate Request, trainee side, and the phone width fix on Class Management. Checked on `dev` before the merge: 204 backend tests, type check, lint, builds, and a read-only run of the batch, trainer class, trainee dashboard and clearance queries against Supabase. The `staging` application was not checked | PR #130 `dev` → `staging` (21:01) | Sprint 5 |
 | 2026-11-30 | MP-60 | `staging` → `main`: the same change. The migration was already applied to Supabase. The deployed application was not checked, and saving a request on Supabase has not been tried | PR #131 `staging` → `main` (21:04) | Sprint 5 |
 | 2026-11-30 | MP-60 | This push log update and MP-60 recorded as on `main`. Docs only | `docs/push-log-mp60-release` → `dev`, then `staging` and `main` | Sprint 5 |
+| 2026-11-30 | MP-60 | Open gap logged (`to-be-discussed.md` item 20, "Date completed") and the remaining MP-60 tasks added to `open-items.md` (O-38 to O-40). Docs only | `docs/mp60-open-gaps` → `dev`, then `staging` and `main` | Sprint 5 |
 
 ---
 
