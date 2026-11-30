@@ -359,6 +359,27 @@ Name changes and a claim stub after release were not tried. From the code they r
 
 ---
 
+## 20. MP-60: what should fill "Date completed" after a trainer closes a batch
+
+| Field | Value |
+|-------|-------|
+| **Related** | MP-60 audit F-16 (`shared/clearance-request/audit-dod.md`), MP-66, decision D-12 (`registrar/decisions.md`) |
+| **Added** | 2026-11-30 |
+| **Status** | OPEN GAP, to be answered before MP-61 |
+
+The clearance form shows "Date completed" (the batch end date) only when the enrollment is `COMPLETED`. When a trainer closes a batch the enrollment stays `ENROLLED` (D-12), and nothing in Class Management sets `COMPLETED`, so the field stays empty.
+
+**Checked 2026-11-30** on a local database: after the trainer closed the batch, the submitted form showed the enrollment as `ENROLLED` with no date completed.
+
+| Option | Effect |
+|--------|--------|
+| A | Use the closed batch's end date |
+| B | Wait for a later step that marks the enrollment `COMPLETED` |
+
+**Answer:** to be answered.
+
+---
+
 ## Gap Summary (all open gaps on 2026-11-09)
 
 | Gap | Ticket | Where logged |
@@ -388,3 +409,4 @@ Name changes and a claim stub after release were not tried. From the code they r
 | MP-42 program change while a withdrawal request is open | MP-42, MP-49 | item 17 |
 | Open clearance request after the enrollment is withdrawn or dropped | MP-60, MP-61 | item 18 |
 | Keep a copy of the trainee information on a submitted clearance form | MP-60 | item 19 |
+| What fills "Date completed" after a trainer closes a batch | MP-60, MP-66 | item 20 |
