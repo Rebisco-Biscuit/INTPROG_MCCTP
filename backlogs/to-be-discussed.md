@@ -312,7 +312,15 @@ Items that need a team decision before they become a ticket or a backlog.
 
 ## 18. MP-60: an open clearance request whose enrollment is withdrawn or dropped
 
-A program change, an approved withdrawal or a dropped enrollment leaves the clearance request open. The trainee can cancel only while it is `PENDING_VALIDATION`, and nothing stops the later steps (audit MP-60, F-2). **Decide before MP-61.**
+| Field | Value |
+|-------|-------|
+| **Related** | MP-60 audit F-2 (`shared/clearance-request/audit-dod.md`), MP-61 |
+| **Added** | 2026-11-27 |
+| **Status** | OPEN GAP, to be answered before MP-61 |
+
+A program change, an approved withdrawal or a dropped enrollment leaves the clearance request open. The trainee can cancel only while it is `PENDING_VALIDATION`, and nothing stops the later steps.
+
+**Checked 2026-11-30:** after an Admin Change Program the old enrollment was `WITHDRAWN` and its request was still `PENDING_VALIDATION`.
 
 | Option | Effect |
 |--------|--------|
@@ -320,14 +328,34 @@ A program change, an approved withdrawal or a dropped enrollment leaves the clea
 | B | Block the withdrawal or program change while a request is open |
 | C | Let it continue and warn the validators |
 
+**Answer:** to be answered.
+
 ## 19. MP-60: should a submitted clearance form keep a copy of the trainee information
 
-The form reads the name, address, contact number, batch and trainer live. After a batch change or a profile edit, a submitted or released request and its claim stub show the new values (audit MP-60, F-3).
+| Field | Value |
+|-------|-------|
+| **Related** | MP-60 audit F-3 (`shared/clearance-request/audit-dod.md`) |
+| **Added** | 2026-11-27 |
+| **Status** | OPEN GAP, to be answered before MP-61 |
+
+The form is not saved with the request. It reads the name, address, contact number, batch and trainer from the current records, so a submitted or released request and its claim stub can show newer values than at submit.
+
+**Checked 2026-11-30** through the running application on a local database, on a submitted request:
+
+| Change after submit | Does the submitted form change? |
+|---------------------|---------------------------------|
+| The trainee edits the contact number and address in the profile | Yes, it shows the new values |
+| Admin Change Batch (same program) | Yes, it shows the new batch and trainer |
+| Admin Change Program | No. The request stays on the old, now withdrawn, enrollment and keeps its batch and trainer (see item 18) |
+
+Name changes and a claim stub after release were not tried. From the code they read the same current records.
 
 | Option | Effect |
 |--------|--------|
-| A | Save a copy at submit (needs new columns and a migration) |
-| B | Keep reading it live |
+| A | The form does not change after submit: save a copy at submit (needs new columns and a migration) |
+| B | Keep reading the current records |
+
+**Answer:** to be answered.
 
 ---
 

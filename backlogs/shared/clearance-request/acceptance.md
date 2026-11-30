@@ -178,7 +178,8 @@ The criteria in this file for the Trainer (CL-19 to CL-22), the Registrar (CL-23
 - **Certificate types:** the migration adds COC, COT and OTHER only where they are missing.
 - **Cancel** leaves the clearance status as `PENDING` (the status table above only names submit, validate and reject).
 - **Tested** on a throwaway PostgreSQL only: 75 API checks and 30 browser checks in the audit. The only schema drift left is TECH-03.
-- **Audit:** `audit-dod.md` (2026-11-27). Open questions are items 18 and 19 of `to-be-discussed.md`.
+- **Audit:** `audit-dod.md` (2026-11-27, repeated 2026-11-30 after merging `dev`). Open questions are items 18 and 19 of `to-be-discussed.md`, and finding F-16 (date completed after a batch is closed).
+- **Row level security (2026-11-30):** the migration enables it on `clearance_status_history`.
 - **Before release:** apply the migration to the shared database (ask the project leader first).
 
 ---
@@ -262,7 +263,7 @@ The criteria in this file for the Trainer (CL-19 to CL-22), the Registrar (CL-23
 | CL-36 | One additive migration (enum, new columns, `clearance_status_history`). It runs on a fresh database and on one that already has data, and changes no existing row | PASS | The clearance tables are empty on 2026-11-23. Applied to a fresh database and to one with an existing request row, which kept its values (status NULL). Not applied to Supabase |
 | CL-37 | Control numbers are unique and stay unique when many requests are submitted at the same moment | PASS | `ctrl_num_seq` |
 | CL-38 | Responses never include `password_hash`. Each role sees only the fields it needs (no parents, beneficiary or insurance data) | PARTIAL | Trainee responses checked |
-| CL-39 | Every page has loading, empty and error states, and keeps its filter, search and page in the URL | PARTIAL | Trainee pages done |
+| CL-39 | Every page has loading, empty and error states, and keeps its filter, search and page in the URL | PARTIAL | Trainee pages done. The phone width scroll of the list page was fixed 2026-11-30 (audit F-14) |
 | CL-40 | Backend and frontend lint, type-check and build pass with 0 problems. Unit tests cover every step, wrong status, duplicates, cancel, validation limits and concurrency. The withdrawal tests still pass | PARTIAL | Lint, type-check, build and 202 backend tests pass for what is built. Other steps: MP-61 to MP-63 |
 
 ---
