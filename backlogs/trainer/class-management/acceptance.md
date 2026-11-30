@@ -324,6 +324,7 @@ On a local throwaway Postgres 17. Nothing was written to Supabase.
 - This was a run of the test cases, not a new check of every criterion. Enrolling past capacity (CM-24, CM-43) and the shared constants review (CM-38) were not repeated.
 - A read-only comparison of Supabase with `schema.prisma` showed only the objects of `20261128_trainer_class_management` as missing.
 - The check scripts are not in the repository.
+- The user acceptance scenarios were run in the browser (see `uat.md`, user sign-off pending). They showed that the Trainee Dashboard had no Planned or Confirmed by trainer label, which the scope lists. The label was added the same day.
 
 ## Decisions Made While Building
 

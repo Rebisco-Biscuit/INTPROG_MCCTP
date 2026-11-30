@@ -74,6 +74,7 @@
 | 2026-11-23 | MP-53, MP-35 | `dev` → `staging`: Uniform Distribution (Registrar page and API), the stock display on the enrollment form, the `dev` audit and this push log. Code in `backend-nestjs` and `frontend`, **no migration**, nothing to apply on deploy. Not seen in a browser by the auditor | PR #111 `dev` → `staging` | Sprint 5 |
 | 2026-11-28 | MP-66 | Trainer Class Management: trainer page and API to confirm the real start date, start, change the end date and close a batch, with a date history. One migration (`20261128_trainer_class_management`), **not applied to Supabase** | PR #118 `feature/MP66-trainer-class-management` → `dev` (open) | Sprint 5 |
 | 2026-11-30 | MP-66 | Backlog update: all 16 test cases passed on a local database, CM-36 measured (44 PASS), assignee, follow-ups after the merge. Docs only | PR #118 `feature/MP66-trainer-class-management` → `dev` (open) | Sprint 5 |
+| 2026-11-30 | MP-66 | Planned or Confirmed by trainer label on the Trainee Dashboard (no new migration), and the UAT results: 4 scenarios PASS in a local browser run, user sign-off pending | PR #118 `feature/MP66-trainer-class-management` → `dev` (open) | Sprint 5 |
 
 ---
 
