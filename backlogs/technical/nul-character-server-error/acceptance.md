@@ -6,7 +6,7 @@
 | Priority    | Low                                                                                     |
 | Discovered  | 2026-11-27, Definition of Done audit of MP-60                                           |
 | Affected    | Seen on the clearance submit (`purpose_of_request`, `other_specify`) and the withdrawal submit (`requested_reason`). Other text fields were not tested |
-| Status      | **LOGGED, NOT FIXED**                                                                   |
+| Status      | **PARTLY FIXED**: the clearance form refuses it since 2026-11-30 (MP-60). The withdrawal submit is **not fixed** |
 | Assignee    | Unassigned                                                                              |
 
 ---

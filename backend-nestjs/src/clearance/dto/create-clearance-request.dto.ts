@@ -8,6 +8,7 @@ import {
   IsString,
   IsUUID,
   MaxLength,
+  NotContains,
   ValidateIf,
 } from 'class-validator';
 import { Trim } from '../../common/decorators/trim.decorator';
@@ -17,6 +18,10 @@ import {
   MAX_PURPOSE_LENGTH,
   REQUESTABLE_CERTIFICATES,
 } from '../clearance.constants';
+
+/** The database cannot store this character in a text column. */
+const NUL = '\u0000';
+const NUL_MESSAGE = 'Remove the unsupported character from the text';
 
 export class CreateClearanceRequestDto {
   @IsUUID()
@@ -40,12 +45,14 @@ export class CreateClearanceRequestDto {
   @Trim()
   @IsString({ message: 'Name the other certificate' })
   @IsNotEmpty({ message: 'Name the other certificate' })
+  @NotContains(NUL, { message: NUL_MESSAGE })
   @MaxLength(MAX_OTHER_LENGTH)
   other_specify?: string;
 
   @Trim()
   @IsString()
   @IsNotEmpty({ message: 'Enter the purpose of the request' })
+  @NotContains(NUL, { message: NUL_MESSAGE })
   @MaxLength(MAX_PURPOSE_LENGTH)
   purpose_of_request: string;
 

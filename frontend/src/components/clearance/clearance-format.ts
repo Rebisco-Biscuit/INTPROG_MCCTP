@@ -9,7 +9,7 @@ export const STATUS_LABELS: Record<ClearanceStatus, string> = {
   PENDING_VALIDATION: 'Waiting for the Trainer',
   TRAINER_VALIDATED: 'Waiting for the Registrar',
   REGISTRAR_VALIDATED: 'Waiting for the Encoder',
-  PROCESSED: 'Waiting for release',
+  PROCESSED: 'Waiting for the Encoder to release',
   RELEASED: 'Released',
   REJECTED: 'Rejected',
   CANCELLED: 'Cancelled',
