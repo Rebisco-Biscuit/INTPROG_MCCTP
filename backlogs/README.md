@@ -17,7 +17,7 @@ backlogs/
     authentication/acceptance.md                 — MP-4: Auth & Landing Page
     landing-page/acceptance.md                   — MP-20: Landing Page Chatbot
     notifications/acceptance.md                  — MP-52: Notification Foundation (shared bell, notifications table, live push) (NOT STARTED)
-    clearance-request/acceptance.md              — MP-60: Clearance and Certificate Request, student form and pipeline Trainer, Registrar, Encoder (MP-60 part built on a branch, audited 2026-11-30: 15 PASS, 12 PARTIAL, 13 NOT STARTED). 40 criteria, 14 test cases. Audit: shared/clearance-request/audit-dod.md
+    clearance-request/acceptance.md              — MP-60: Clearance and Certificate Request, student form and pipeline Trainer, Registrar, Encoder (MP-60 part built on a branch, audited 2026-11-30: 17 PASS, 10 PARTIAL, 13 NOT STARTED). 40 criteria, 14 test cases. Audit: shared/clearance-request/audit-dod.md
   to-be-discussed.md                           — Open decisions and gaps, with a summary table (photo storage, restock reminder, MP-58, MP-41, MP-42)
   open-items.md                                — Everything still open across MP-41, MP-42, MP-47, MP-49 and the loose ends, one checklist (2026-11-10)
   admin/

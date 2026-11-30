@@ -15,8 +15,8 @@
 
 **The MP-60 part (trainee form, progress, cancel, claim stub, shared module and migration) is ready for review into `dev`. It is not ready for `main`, and the ticket is not finished until it is merged and the open items below are closed.**
 
-1. **It still works after the merge with `dev`.** 15 criteria pass, 12 are partial and 13 belong to MP-61 to MP-63. No criterion assigned to the trainee side failed outright.
-2. **Engineering checks are clean.** Lint, type-check and build pass in both projects, 202 of 202 tests pass, `prisma validate` is clean and a trial merge into `dev` has no conflicts.
+1. **It still works after the merge with `dev`.** 17 criteria pass, 10 are partial and 13 belong to MP-61 to MP-63. No criterion assigned to the trainee side failed outright.
+2. **Engineering checks are clean.** Lint, type-check and build pass in both projects, 204 of 204 tests pass, `prisma validate` is clean and a trial merge into `dev` has no conflicts.
 3. **A security gap from the merge was fixed (F-15).** On a database that already has row level security (Supabase), the new history table would have been created without it.
 4. **The migration is on Supabase** (applied 2026-11-30, section 2c). Saving a request there has not been tried.
 5. **Three rules should be decided before MP-61 starts (F-2, F-3, F-16):** a request stays open after its enrollment is withdrawn, a submitted form changes when the trainee's record changes, and "Date completed" stays empty after the trainer closes a batch.
@@ -130,9 +130,9 @@ Numbered as in `acceptance.md` (CL-1 to CL-40). "NOT MET (D-1)" means the criter
 | 9 | Control number, PENDING_VALIDATION, clearance PENDING, first history row, one transaction | PASS | A forced failure of the clearance, certificate or history insert saved nothing |
 | 10 | Only own ENROLLED or COMPLETED enrollment | PASS | DROPPED, WITHDRAWN, PENDING 400; another trainee's and unknown 403; COMPLETED accepted |
 | 11 | Second open request 409 | PASS | Also ten submits at the same moment: one 201, nine 409. PROCESSED counts as open |
-| 12 | Bad input 400 with a clear message, protected fields ignored | PARTIAL | Every case named gives 400 and protected fields are ignored. **A NUL character in the purpose or the "Other" text gives 500** (F-9, existing cause) |
+| 12 | Bad input 400 with a clear message, protected fields ignored | PASS | Every case named gives 400 and protected fields are ignored. A NUL character in the purpose or the "Other" text now gives 400 too (F-9, fixed after the audit run) |
 | 13 | List with filter and paging in the URL | PASS | Browser: survives a refresh, bad URL values fall back to defaults |
-| 14 | Progress stages, current stage, who it waits for | PARTIAL | At PROCESSED it does not name who (F-4) |
+| 14 | Progress stages, current stage, who it waits for | PASS | At PROCESSED the page says "Waiting for the Encoder to release" (F-4, fixed after the audit run). Staff statuses set in the test database |
 | 15 | History with who, when, remark; rejection reason | PASS | Browser, with a rejection written straight into the test database |
 | 16 | Cancel only while PENDING_VALIDATION; race with the Trainer | PARTIAL | Wrong status 400, two cancels at once give one winner, a cancel that lost shows the message and refreshes. A real Trainer action needs MP-61 |
 | 17 | New request after a rejection or cancel | PASS | API |
@@ -151,7 +151,7 @@ Numbered as in `acceptance.md` (CL-1 to CL-40). "NOT MET (D-1)" means the criter
 | 39 | Loading, empty, error states; URL state | PARTIAL | All seen for the trainee pages. The phone width scroll of the list page was fixed after the audit run (F-14) |
 | 40 | Lint, types, build clean; tests for every step | PARTIAL | Checks clean, whole suite passes. Tests cover submit, cancel, duplicates and validation; the other steps do not exist |
 
-Totals: **15 PASS, 12 PARTIAL (1, 2, 12, 14, 16, 31, 32, 34, 35, 38, 39, 40), 13 NOT MET by decision (4, 19 to 30)**. That is 40.
+Totals: **17 PASS, 10 PARTIAL (1, 2, 16, 31, 32, 34, 35, 38, 39, 40), 13 NOT MET by decision (4, 19 to 30)**. That is 40.
 
 ### 4a. Test cases
 
@@ -160,7 +160,7 @@ Totals: **15 PASS, 12 PARTIAL (1, 2, 12, 14, 16, 31, 32, 34, 35, 38, 39, 40), 13
 | TC-01 Submit | PASS | API and browser |
 | TC-02 Form validation | PASS | API and browser |
 | TC-03 Duplicate open request | PASS | 409, one request |
-| TC-04 Follow the request | PARTIAL | Statuses set in the test database; F-4 |
+| TC-04 Follow the request | PARTIAL | Statuses set in the test database |
 | TC-05 to TC-10 Trainer, Registrar, Encoder | NOT MET (D-1) | MP-61 to MP-63 |
 | TC-11 Wrong status and order | NOT MET (D-1) | Needs the other roles' endpoints |
 | TC-12 Cancel rules and race | PARTIAL | No Trainer endpoint to race against |
@@ -180,7 +180,7 @@ MP-60 has no Acceptance Criteria or Definition of Done section in Jira. Its desc
 | The student's certification | CL-8 | PASS |
 | Control number made by the system | CL-9, CL-37 | PASS |
 | Claim stub once processed | CL-18 | PASS, hours to confirm (F-5) |
-| Trainee sees the pending request and progress | CL-13 to CL-15 | PASS, CL-14 partial |
+| Trainee sees the pending request and progress | CL-13 to CL-15 | PASS |
 | Trainee cancels before anyone has validated | CL-16, CL-17 | CL-16 partial, CL-17 PASS |
 | Pipeline order, each step acts only on the status before it | CL-31, CL-35 | Partial |
 | Trainer validates or rejects, reason required | CL-4, CL-19 to CL-22 | MP-61 |
@@ -234,6 +234,12 @@ Seen: sidebar link and empty state, filled-in form, validation messages that cle
 | Shared database | Read only. 0 test accounts, 0 clearance rows |
 | Containers and volumes | None used |
 
+### Fixes after the audit run (2026-11-30)
+
+- CL-12: the form refuses a NUL character in the purpose and the "Other" text with a 400. Two unit tests added, and both fail when the check is removed. Backend 204 of 204, lint, type-check and builds pass.
+- CL-14: the PROCESSED label names the Encoder.
+- Both checked in the running application on a local database: 400 with nothing saved, and the new label in the list, the filter and the detail page. The counts of section 7 are from the run before these fixes.
+
 ## 8. Definition of Done items
 
 The ticket has no list of its own. The usual items:
@@ -270,12 +276,12 @@ D-2 to D-4 were made while building and need the product owner's agreement.
 | F-1 | The migration was not on Supabase | Closed 2026-11-30 (section 2c) | Check a submit on the deployed system |
 | F-2 | A request stays open when its enrollment is withdrawn or dropped, and no rule stops the later steps | Medium | Decide before MP-61 (`to-be-discussed.md` item 18) |
 | F-3 | The form is read from the current records. A profile edit or a batch change changes what a submitted request shows (checked in the running application). A program change does not, because the request stays on the old enrollment | Medium | Decide whether to keep a copy at submit (item 19) |
-| F-4 | At PROCESSED the page says "Waiting for release" and does not say the Encoder will release it | Low | Change the wording |
+| F-4 | At PROCESSED the page said "Waiting for release" and did not say the Encoder would release it | Low, fixed 2026-11-30 | None |
 | F-5 | The claim stub hours "Monday - Friday 8:00 AM - 8:30 PM" were read from a blurry scan | Low | Confirm against the paper |
 | F-6 | No unit tests for the controller or the list query DTO. No frontend tests | Low | Add controller and query tests |
 | F-7 | History is append-only by convention only | Low | Same as the withdrawal history |
 | F-8 | Limits, page size, status and certificate lists are written in both the backend and the frontend | Low | Keep in step when one changes |
-| F-9 | A NUL character in free text gives a 500 | Low, existing | TECH-07 |
+| F-9 | A NUL character in free text gave a 500 | Low, fixed 2026-11-30 for the clearance form | The withdrawal submit still has it (TECH-07) |
 | F-10 | The ticket has no Acceptance Criteria or Definition of Done section. The backlog still describes `ctrl_num_seq` (the build notes and CL-37 differ) | Low | Add the criteria to Jira, tidy the backlog text |
 | F-11 | The Registrar and Encoder "Clearance" sidebar links point to pages that do not exist | Low, existing | MP-62 and MP-63 should point them to the new pages |
 | F-12 | On a phone the floating sidebar button covers page content | Low, existing | Shared layout fix |
