@@ -4,7 +4,7 @@
 |-------|-------|
 | **Jira** | MP-60 |
 | **Type** | Feature (Trainee, Trainer, Registrar and Encoder pages and one shared backend module) |
-| **Status** | IN PROGRESS: MP-60 part built on `feature/MP-60` (17 PASS, 10 PARTIAL, 13 NOT STARTED) |
+| **Status** | IN PROGRESS: MP-60 trainee side on `main` since 2026-11-30 (PR #131). 17 PASS, 10 PARTIAL, 13 NOT STARTED |
 | **Assignee** | Chelsea Cllj (Jira default, reassign if needed) |
 | **Depends on** | MP-24 (trainee scope), MP-25 (payments, for the fee check). The pattern to copy is the withdrawal pipeline (MP-45 to MP-49, `shared/withdrawal/acceptance.md`) |
 | **Related** | **MP-61 (Trainer step, detail in `trainer/clearance/acceptance.md`) MP-62 (Registrar step, detail in `registrar/clearance/acceptance.md`) and MP-63 (Encoder step, detail in `encoder/clearance/acceptance.md`).** MP-52 (notifications, not needed), FUNC-010 (certificate generation) and FUNC-017 (public certificate verification), both later |

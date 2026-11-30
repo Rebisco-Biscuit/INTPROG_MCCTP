@@ -20,7 +20,7 @@
 3. **A security gap from the merge was fixed (F-15).** On a database that already has row level security (Supabase), the new history table would have been created without it.
 4. **The migration is on Supabase** (applied 2026-11-30, section 2c). Saving a request there has not been tried.
 5. **Three rules should be decided before MP-61 starts (F-2, F-3, F-16):** a request stays open after its enrollment is withdrawn, a submitted form changes when the trainee's record changes, and "Date completed" stays empty after the trainer closes a batch.
-6. **Merged into `dev`** (PR #128) with no review recorded.
+6. **Released.** On `main` since 2026-11-30 (PR #128 to #131) with no review recorded. The deployed application was not checked.
 
 ## 1. Engineering checks
 
@@ -252,7 +252,7 @@ The ticket has no list of its own. The usual items:
 | Migration tested only on a throwaway database (Sprint 5 rule) | DONE |
 | Migration applied to the shared database | DONE 2026-11-30 |
 | Browser check | DONE for the trainee pages in headless Edge. Owner check not done |
-| Code reviewed and merged | Merged into `dev` (PR #128, 2026-11-30). No review recorded |
+| Code reviewed and merged | Merged to `main` (PR #131, 2026-11-30). No review recorded |
 | UAT | NOT DONE |
 | Backlog updated | DONE with this audit |
 | Push log updated | Needed when the branch is pushed again |
@@ -302,7 +302,7 @@ D-2 to D-4 were made while building and need the product owner's agreement.
 
 ## 12. Release steps still open
 
-1. Review and merge the follow-up fixes (PR #129).
+1. ~~Release to `dev`, `staging` and `main`~~ Done 2026-11-30 (PR #128 to #131). Check the deployed application.
 2. ~~Apply the migration to Supabase~~ Done 2026-11-30.
 3. Run the UAT scenarios.
 4. Update the Jira ticket.
