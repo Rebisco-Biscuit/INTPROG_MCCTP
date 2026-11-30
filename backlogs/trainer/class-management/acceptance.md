@@ -4,14 +4,14 @@
 |-------|-------|
 | **Jira** | MP-66 |
 | **Type** | Feature (new Trainer page, new endpoints, one migration) |
-| **Status** | BUILT, in review (PR #118 into `dev`), not merged. The PM applies the migration to Supabase (not applied as of 2026-11-30) |
+| **Status** | BUILT, on `dev` (PR #118) and `staging` (PR #120), not on `main`. Migration applied to Supabase 2026-11-30 |
 | **Assignee** | Aubrien Fuentes (as in Jira, 2026-11-30) |
 | **Route** | `/trainer/classes` (the sidebar link "Class Records" becomes "Class Management") |
 | **Backend** | `/api/trainer/classes` (new) |
 | **Depends on** | Batches (MP-22 Admin, Registrar batches), the enrollment overlap rule (`enrollments.service`), announcements, the Trainer Dashboard (MP-65) |
 | **Related** | Notifications (MP-52 trainee, MP-56 trainer). Attendance (FUNC-006) records sessions, which this ticket must not contradict |
 | **Decided 2026-11-23** | The trainer's availability always decides the dates: **no Admin or Registrar override**. The start date **can be set in the past**. **No minimum** of trainees to start. The **maximum batch size is dynamic**: the Registrar configures it per batch, there is no fixed number. **Only the trainer starts and closes a batch**, the Admin and the Registrar cannot. **No limit** on how far the end date can be extended |
-| **TBA (to be announced)** | One thing is not decided: **what closing does to the trainees' enrollments** (for example setting ENROLLED to COMPLETED). See the Open Questions |
+| **Closing and enrollments** | **Decided 2026-11-30:** closing a batch leaves the enrollments `ENROLLED` (accepted, `registrar/decisions.md` D-12) |
 | **Added** | 2026-11-23 |
 
 ---
@@ -100,7 +100,7 @@ The page lists the trainer's own batches. From a batch the trainer can:
 | 2 | Can the start date be set in the past? | **Answered 2026-11-23:** yes |
 | 3 | Is there a minimum or a maximum number of trainees? | **Answered 2026-11-23:** no minimum. The maximum is **dynamic**: the Registrar configures `capacity` per batch, so there is no fixed number in this ticket. The fixed `@Max(25)` in the Registrar DTOs is a follow-up |
 | 4 | How far can the end date be extended? | **Answered 2026-11-23:** no limit, except that the end is after the start |
-| 5 | What does closing do to the trainees' enrollments (for example set `ENROLLED` to `COMPLETED`)? | **TBA.** Until decided, closing changes only the batch (status and history). Completion stays with clearance and graduation. **Effect seen 2026-11-30:** after a close the enrollments stay `ENROLLED`, so a trainee of the closed batch is refused another batch of the same program. By the same rule an accredited program should also block other accredited programs (read in the code, not tested). Closing frees only the schedule overlap |
+| 5 | What does closing do to the trainees' enrollments (for example set `ENROLLED` to `COMPLETED`)? | **Answered 2026-11-30:** nothing. Closing changes only the batch (status and history), and this is accepted (D-12). Completion stays with clearance and graduation. **Effect seen 2026-11-30:** after a close the enrollments stay `ENROLLED`, so a trainee of the closed batch is refused another batch of the same program. By the same rule an accredited program should also block other accredited programs (read in the code, not tested). Closing frees only the schedule overlap |
 | 6 | Who starts and closes a batch? | **Answered 2026-11-23:** only the trainer. The Admin and the Registrar cannot start or close. **Assumed:** they keep cancelling a batch |
 | 7 | What is the page called, and what happens to My Batches (`/trainer/batches`)? | **Assumed:** Class Management at `/trainer/classes`. My Batches stays a separate, later page |
 | 8 | Is the announcement to the trainees on by default? | **Assumed:** yes, and the trainer can untick it |
@@ -173,7 +173,7 @@ Creating and cancelling batches (Admin, Registrar), attendance and sessions (FUN
 | CM-39 | The trainer can close an `ONGOING` batch with a remark. The status becomes `CLOSED` and a `CLOSED` history row is written with who and when | PASS | Decided: the trainer closes |
 | CM-40 | Closing a batch that is not `ONGOING` returns 409 and changes nothing. Another trainer's batch returns 404 | PASS |  |
 | CM-41 | If the end date is in the future when the batch is closed, it is set to today in the same save, and the history row shows the old and new end date. A closed batch no longer blocks the trainees' schedules for new enrollments | PASS | Enrollment overlap rule reads `end_date` |
-| CM-42 | Closing changes only the batch. It does not change any enrollment status (what closing does to enrollments is TBA) | PASS | Open question 5 (TBA) |
+| CM-42 | Closing changes only the batch. It does not change any enrollment status (decided, D-12) | PASS | Open question 5 |
 | CM-43 | This page and API use each batch's own `capacity` and no fixed maximum (no 25 or 30 in the code). Enrolling beyond the capacity still fails as today | PASS | Decided: dynamic. The `@Max(25)` in the Registrar DTOs is a separate follow-up |
 | CM-44 | The Admin and the Registrar cannot move a batch to `ONGOING` or `CLOSED`. The existing batch status endpoints return 409 with "Only the trainer can start or close a batch". Cancelling still works for them | PASS | Decided: up to the trainer. Cancelling kept is an assumption |
 
@@ -324,7 +324,7 @@ On a local throwaway Postgres 17. Nothing was written to Supabase.
 - This was a run of the test cases, not a new check of every criterion. Enrolling past capacity (CM-24, CM-43) and the shared constants review (CM-38) were not repeated.
 - A read-only comparison of Supabase with `schema.prisma` showed only the objects of `20261128_trainer_class_management` as missing.
 - The check scripts are not in the repository.
-- The user acceptance scenarios were run in the browser (see `uat.md`, user sign-off pending). They showed that the Trainee Dashboard had no Planned or Confirmed by trainer label, which the scope lists. The label was added the same day.
+- The user acceptance scenarios were run in the browser (see `uat.md`, accepted later the same day). They showed that the Trainee Dashboard had no Planned or Confirmed by trainer label, which the scope lists. The label was added the same day.
 
 ## Decisions Made While Building
 
