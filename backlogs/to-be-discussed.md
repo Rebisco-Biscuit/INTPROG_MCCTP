@@ -310,6 +310,55 @@ Items that need a team decision before they become a ticket or a backlog.
 
 ---
 
+## 18. MP-60: an open clearance request whose enrollment is withdrawn or dropped
+
+| Field | Value |
+|-------|-------|
+| **Related** | MP-60 audit F-2 (`shared/clearance-request/audit-dod.md`), MP-61 |
+| **Added** | 2026-11-27 |
+| **Status** | OPEN GAP, to be answered before MP-61 |
+
+A program change, an approved withdrawal or a dropped enrollment leaves the clearance request open. The trainee can cancel only while it is `PENDING_VALIDATION`, and nothing stops the later steps.
+
+**Checked 2026-11-30:** after an Admin Change Program the old enrollment was `WITHDRAWN` and its request was still `PENDING_VALIDATION`.
+
+| Option | Effect |
+|--------|--------|
+| A | Cancel the open request automatically and write a history row |
+| B | Block the withdrawal or program change while a request is open |
+| C | Let it continue and warn the validators |
+
+**Answer:** to be answered.
+
+## 19. MP-60: should a submitted clearance form keep a copy of the trainee information
+
+| Field | Value |
+|-------|-------|
+| **Related** | MP-60 audit F-3 (`shared/clearance-request/audit-dod.md`) |
+| **Added** | 2026-11-27 |
+| **Status** | OPEN GAP, to be answered before MP-61 |
+
+The form is not saved with the request. It reads the name, address, contact number, batch and trainer from the current records, so a submitted or released request and its claim stub can show newer values than at submit.
+
+**Checked 2026-11-30** through the running application on a local database, on a submitted request:
+
+| Change after submit | Does the submitted form change? |
+|---------------------|---------------------------------|
+| The trainee edits the contact number and address in the profile | Yes, it shows the new values |
+| Admin Change Batch (same program) | Yes, it shows the new batch and trainer |
+| Admin Change Program | No. The request stays on the old, now withdrawn, enrollment and keeps its batch and trainer (see item 18) |
+
+Name changes and a claim stub after release were not tried. From the code they read the same current records.
+
+| Option | Effect |
+|--------|--------|
+| A | The form does not change after submit: save a copy at submit (needs new columns and a migration) |
+| B | Keep reading the current records |
+
+**Answer:** to be answered.
+
+---
+
 ## Gap Summary (all open gaps on 2026-11-09)
 
 | Gap | Ticket | Where logged |
@@ -337,3 +386,5 @@ Items that need a team decision before they become a ticket or a backlog.
 | Must the admin give a reason to reject | MP-49 | item 15 |
 | Copy the trainee's reason into `exit_reason` on approval | MP-49 | item 16 |
 | MP-42 program change while a withdrawal request is open | MP-42, MP-49 | item 17 |
+| Open clearance request after the enrollment is withdrawn or dropped | MP-60, MP-61 | item 18 |
+| Keep a copy of the trainee information on a submitted clearance form | MP-60 | item 19 |
