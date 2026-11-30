@@ -69,6 +69,7 @@ backlogs/
   technical/
     announcements-password-hash-exposure/acceptance.md — SEC-01: password hash exposed by announcements API (FIXED, on dev and staging; main pending)
     multer-dos-advisory/acceptance.md            — SEC-02: multer denial-of-service advisory (LOGGED, not fixed)
+    row-level-security/acceptance.md             — SEC-03: row level security on the Supabase tables (FIX WRITTEN, not applied to Supabase)
     e2e-test-config/acceptance.md                — TECH-01: Jest ESM config fix for e2e tests
     migration-bom-fresh-database/acceptance.md   — TECH-02: 0_init migration cannot be applied to a new database (byte-order mark) (LOGGED, not fixed)
     enrollment-base-fee-500/acceptance.md        — TECH-04: base fee is 500 without insurance coverage, should always be 450 (LOGGED, not fixed)
@@ -170,6 +171,7 @@ backlogs/
 | TECH-06 | A search for `%` or `_` matches every row in the withdrawal lists | Low | Logged, not fixed | Prisma `contains` does not escape the wildcards. Found in the audit of `dev` before staging (`shared/withdrawal/audit-dev-pre-staging-mp49.md`). See `technical/search-wildcards/acceptance.md`. Also found in the MP-53 Uniform Distribution list search (audit 2026-11-23) |
 | SEC-01  | Announcements API exposed the poster's password hash | High | Fixed, on dev and staging. Main pending | `include: { users: true }` returned the whole user row to every role. See `technical/announcements-password-hash-exposure` |
 | SEC-02  | `multer` denial-of-service advisory (GHSA-q7qp-rjg7-q26m) in `backend-nestjs` | High | Logged, not fixed | Deferred by choice. `npm audit fix` is available. See `technical/multer-dos-advisory` |
+| SEC-03  | Row level security was off on every Supabase table | Medium | Fix written, not applied to Supabase | Migration `20261130_enable_row_level_security`. See `technical/row-level-security` |
 
 ---
 
