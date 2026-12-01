@@ -1,27 +1,29 @@
-# MP-69 Trainer Competency Setup: Definition of Done Audit of `dev`
+# MP-69 Trainer Competency Setup: Definition of Done Audit of `staging`
 
 | Field | Value |
 |-------|-------|
 | **Date** | 2026-12-01 |
-| **Audited** | `dev` at `6397f54` (merge of PR #138), after `20261201_competency_setup` was applied to Supabase. No uncommitted code. Untracked `text.txt` is not part of the work |
-| **Compared with** | `dev` before the merge, `2b3f217`: 38 files, 1 migration added, no package file changed |
-| **How it was run** | Throwaway local PostgreSQL 17, made-up accounts, the built backend, the Vite frontend, API script, headless Edge. Supabase was only read during this audit. Docker was not used |
-| **Not audited** | Grading (MP-71) and the grading half of CS-12 and CS-13. The deployed site. Saving on Supabase. A real phone, screen readers, browsers other than Edge. Load, and timing on Supabase |
-| **Definition of Done used** | `acceptance.md`, Jira MP-69 and its migration safety comment |
-| **Earlier audits** | Branch: `audit-dod-branch-2026-12-01.md`. Combined with grading: `audit-dod-combined-2026-11-30.md` |
+| **Audited** | `staging` at `129042a` (merge of PR #143 from `dev`). Code identical to `dev` `6397f54` and `bed2cc1`. No uncommitted code. Untracked `text.txt` is not part of the work |
+| **Compared with** | `main` at the time of the audit: 12 commits ahead, 39 files, 1 migration, no package file changed. Trial merge into `main` clean |
+| **How it was run** | Throwaway local PostgreSQL 17, made-up accounts, the built backend, the Vite frontend, API script, headless Edge. Supabase was only read. Docker was not used |
+| **Not audited** | The deployed staging and production sites (no deployment record or status check on GitHub). Saving on Supabase. Grading (MP-71) and the grading half of CS-12 and CS-13. A real phone, screen readers, other browsers. Load and timing on Supabase |
+| **Definition of Done used** | `acceptance.md`, Jira MP-69 and its migration safety comment. The Jira ticket has no separate Definition of Done section |
+| **Earlier audits** | `dev`: `audit-dod-dev-2026-12-01.md`. Branch: `audit-dod-branch-2026-12-01.md`. Combined with grading: `audit-dod-combined-2026-11-30.md` |
 
 ---
 
 ## 1. Verdict
 
-**Works on `dev`. The Definition of Done is not met yet, so not ready for `staging` or `main`.** No criterion fails.
+**The code is fit to release. Two sign-offs are missing, so releasing now is the project leader's decision.** No criterion fails and every check passed again on `staging`.
 
-1. PR #138 was merged with **no recorded review** (F-13).
-2. No user has accepted the UAT scenarios.
+1. **Code review done, but not independent** (section 12). All review findings were fixed in PR #144 and are on `dev` (`c5ab381`), not yet on `staging`.
+2. **UAT accepted** by Chelsea Colaljo (project leader) on 2026-12-01: 10 of 10 PASS on the `dev` code with the fixes.
 3. CS-12 and CS-13 stay partial until MP-71.
-4. Jira is still In Progress and out of date.
+4. The deployed staging site was not checked.
 
-**Criteria: 24 PASS, 2 PARTIAL, 0 NOT MET (26). Test cases: 10 PASS of 10. UAT: 10 PASS of 10 (audit run).**
+Jira MP-69 is already **Done**, set before these sign-offs (F-17).
+
+**Criteria: 24 PASS, 2 PARTIAL, 0 NOT MET (26). Test cases: 10 PASS of 10. UAT: 10 PASS of 10 (audit run). Accepted by the project leader: 10 of 10 (2026-12-01).**
 
 ## 2. Engineering Checks
 
@@ -38,19 +40,21 @@
 | # | Check | Result |
 |---|-------|--------|
 | 1 | All 18 migrations on an empty database | PASS |
-| 2 | `migrate diff` against the schema | Only the old drift (TECH-03), identical to `dev` before the merge |
-| 3 | Upgrade from before the merge with 20 competencies and 60 outcomes | PASS, rows unchanged. A second deploy has nothing to do |
-| 4 | Forced failures: repeated code, code differing in capitals, repeated number | PASS, all three stop and leave nothing behind. After fixing the data the migration applied. The message no longer names the cause (F-15) |
+| 2 | `migrate diff` against the schema | Only the old drift (TECH-03), identical to `dev` before MP-69 |
+| 3 | Upgrade from before MP-69 with 20 competencies and 60 outcomes | PASS, rows unchanged. A second deploy has nothing to do |
+| 4 | Forced failures: repeated code, code differing in capitals, repeated number | PASS, nothing left behind. Recovery after fixing the data works. The message says only "current transaction is aborted" (F-15) |
 | 5 | History protection, as the database owner | Update, delete, truncate, truncate by cascade and deleting a program are refused |
-| 6 | Row level security, foreign keys | On for every table. History to program and user: no action |
-| 7 | Supabase, read-only | Applied 2026-12-01 02:10 UTC. Up to date, **no difference** from the schema. Both triggers enabled, lower-case index present, 3 categories, competency, outcome, result and history tables empty |
-| 8 | Before the apply (same day) | Rehearsed on a copy of the Supabase structure with no difference. A backup of the structure and affected tables was saved outside the repository |
+| 6 | Row level security | On for every table |
+| 7 | Supabase, read-only | Migration applied 2026-12-01 02:10 UTC. Up to date, **no difference** from the schema. Both triggers enabled, lower-case index present, 3 categories, competency tables empty, no test accounts or programs |
+| 8 | Releasing to `main` | Needs no database change. The migration is already on Supabase |
 
 ## 4. Evidence From Real Use
 
 None. The competency tables on Supabase are empty.
 
 ## 5. Acceptance Criteria
+
+Evidence as in the audit of `dev`, confirmed again on `129042a`.
 
 | # | Status | Evidence |
 |---|--------|----------|
@@ -85,7 +89,7 @@ None. The competency tables on Supabase are empty.
 
 ### Test cases
 
-All run again on `6397f54`.
+All run again on `129042a`.
 
 | Test case | Result | How |
 |-----------|--------|-----|
@@ -117,7 +121,7 @@ All run again on `6397f54`.
 | UAT-MP-69-9 | PASS | Watch loading, block the server, retry, save while offline |
 | UAT-MP-69-10 | PASS | Add with the keyboard only |
 
-**10 PASS of 10. Accepted by a user: 0.**
+**10 PASS of 10. Accepted by Chelsea Colaljo (project leader), 2026-12-01.**
 
 ## 6. Tests Run (Full Inventory)
 
@@ -130,7 +134,8 @@ All run again on `6397f54`.
 | Break-it check | **14 of 17 caught** | Missed: the taught-program check inside a change, the repeated-number check (the database key still refuses it), the history order. Source files restored |
 | API script | 119 of 119 | Criteria and test cases, security, concurrency, forced failure, statement counts |
 | Browser run (UAT) | 61 of 61 | See `uat.md` |
-| Security and hygiene | | No `.env` tracked, no test accounts or passwords in the repository, answers and log free of hashes and tokens |
+| Migration checks | 8 | Section 3 |
+| Security and hygiene | | No `.env` tracked, no test accounts or passwords in the repository |
 | Manual checks by the owner | Not recorded | |
 
 ### Where the test data lived and what was cleaned up
@@ -140,8 +145,8 @@ All run again on `6397f54`.
 | Throwaway audit databases | Dropped |
 | Audit backend (3100) and frontend (5174) | Stopped |
 | Scripts, results, screenshots | Temporary folder outside the repository |
-| Local databases `mp69` and `devlocal` | Kept for the owner to look at the app (made-up data) |
-| Shared database | Read only in this audit. 0 test accounts, 0 test programs |
+| Local databases `mp69` and `devlocal` | Kept for the owner (made-up data) |
+| Shared database | Read only. 0 test accounts, 0 test programs |
 | Containers and volumes | None used |
 
 ## 7. Definition of Done Items
@@ -150,47 +155,68 @@ All run again on `6397f54`.
 |------|--------|
 | Acceptance criteria met | PARTIAL: 24 of 26, 2 wait for MP-71 |
 | Test cases run | DONE, 10 of 10 |
-| UAT run | DONE by the audit. User sign-off NOT DONE |
+| UAT run | DONE. Signed off by the project leader, 2026-12-01 |
 | Unit tests cover the new code | PARTIAL (F-3) |
 | Lint, type check and build clean | DONE |
 | Migration tested on throwaway databases | DONE |
 | Migration applied to the shared database | DONE 2026-12-01, approved by the project leader |
-| Code reviewed and merged | PARTIAL: merged into `dev`, no review recorded |
+| Code reviewed | DONE 2026-12-01, not independent (section 12) |
+| Merged into `dev` and `staging` | DONE (PR #138, #142, #143) |
+| Released to `main` | NOT DONE |
+| Deployed site checked | NOT DONE |
 | Backlog updated | DONE with this audit, not committed |
-| Jira updated | NOT DONE |
+| Jira updated | PARTIAL: Done, ticket text still describes the old migration and CS-19 (F-12, F-17) |
 
 ## 8. Product Owner Decisions
 
-Logged in `trainer/decisions.md`. Apply here: T-01, T-02, T-03, T-07 to T-12, T-21 to T-24. The code follows them. The approval T-07 asks for was given by the project leader (chlseacllj) for this migration (T-24).
+Logged in `trainer/decisions.md`. Apply here: T-01, T-02, T-03, T-07 to T-12, T-21 to T-24. The code follows them.
 
 ## 9. Findings
 
 | ID | Finding | Severity | Suggested action |
 |----|---------|----------|------------------|
-| F-13 | PR #138 was merged with no review recorded | Medium | Have someone review the merged change |
-| F-14 | **Closed.** chlseacllj confirmed on 2026-12-01 that they are the project leader, so the instruction to apply was the approval | Closed | None |
+| F-13 | **Closed.** Reviewed after the merge (section 12) | Closed | None |
+| F-16 | **Closed.** The UAT task MP-72 is gone from Jira; the sign-off is recorded in `uat.md` instead | Closed | None |
+| F-17 | Jira MP-69 is Done before the review and the user sign-off | Low | Keep, and record the reason, or reopen |
 | F-3 | Weak unit tests: setup service about half covered, no controller route called, dashboard change untested, 3 breaks missed | Medium | Add tests |
-| F-4 | After a refused stale edit the old list stays until a reload | Low | Reload the list when the dialog closes |
+| F-4 | After a refused stale edit the old list stays until a reload | Low | Reload when the dialog closes |
 | F-8 | Outcome row buttons share the names "Edit", "Retire", "Delete" | Low | Add the outcome number |
 | F-9 | With the server unreachable the message is "Failed to fetch" | Low | Plain message |
 | F-10 | No index for result lookups by learning outcome | Low | Add one, here or in MP-71 |
-| F-11 | A reorder accepts at most 200 competencies, adding has no limit | Low | Put the cap in the constants and apply it on add |
-| F-12 | Jira and parts of `acceptance.md` are out of date | Low | Update both |
-| F-15 | When the migration fails it reports only "current transaction is aborted" | Low | For any other database, read the cause in the PostgreSQL log |
+| F-11 | A reorder accepts at most 200 competencies, adding has no limit | Low | One cap for both |
+| F-12 | Jira and parts of `acceptance.md` describe the old migration and CS-19 | Low | Update both |
+| F-15 | A failed migration reports only "current transaction is aborted" | Low | Read the cause in the PostgreSQL log |
 | TECH-08 | Logout does not reach the server | Medium, existing | Logged |
-
-Closed since the branch audit: F-1, F-2, F-6, F-7. No change by decision: F-5.
 
 ## 10. Questions for the Product Owner
 
-1. Who reviews the merged change?
-2. MP-71: is the attempt history of an enrollment also never to be deleted? (T-20)
+1. Release to `main` without a recorded review and user sign-off? If yes, it is logged as a decision.
+2. Accept CS-12 and CS-13 as partial until MP-71?
 
-## 11. Release Steps Still Open
+## 11. Release Steps
 
-1. Review the merged change.
-2. Get user sign-off in `uat.md`.
-3. Promote `dev` to `staging` and `main` (7 commits are not on `main`). The Supabase migration is already applied.
-4. Check the deployed site.
-5. Update Jira MP-69.
-6. MP-71: merge `dev`, apply the same fixes, then its own review and migration.
+1. Decide question 1.
+2. Open and merge `staging` → `main` with a merge commit. No migration is needed.
+3. Check the deployed Competencies page and Trainee Dashboard. Do not add test data on Supabase.
+4. Update the push log and Jira MP-69.
+
+## 12. Code Review of PR #138, 2026-12-01
+
+Requested by the project leader. Run on the merged code (same as `staging`). **Not independent:** the reviewer also wrote or changed parts of this code.
+
+| ID | Finding | Severity | Checked | Suggested action |
+|----|---------|----------|---------|------------------|
+| R-1 | A `?program=` id the trainer cannot open (bookmark, batch cancelled, trainer removed) shows only an error with Retry. The program list is hidden, so the trainer cannot pick another program | Important | Confirmed in the code (`SetupTab.tsx`: `selected = programId || **Fixed** in PR #144 |
+| R-2 | The case-insensitive code index exists only in the migration, not in `schema.prisma`. A later `prisma migrate dev` might drop it | Reported important | **Not confirmed.** `migrate diff` from Supabase and from throwaway databases (index and triggers present) to the schema reported no difference | Check again whenever a new migration is generated |
+| R-3 | A reorder can log REORDERED for items the trainer did not move (one order number across categories, gaps after deletes) | Nit | Not run | **Fixed** in PR #144 |
+| R-4 | Deleting a competency cascades to its outcomes, but only the competency gets a history row | Nit | Not run | **Fixed** in PR #144 |
+| R-5 | An outcome of a retired competency can be reactivated, with no effect on progress | Nit | Not run | **Fixed** in PR #144 |
+| R-6 | A result written between the results check and a delete gives a 500 instead of the 409 message | Nit | Not run. Nothing on `staging` writes results yet; matters once MP-71 is released | **Fixed** in PR #144 |
+| R-7 | A program with history cannot be deleted | By decision | T-09, T-22 | None |
+| R-8 | After switching program, the old history shows until the new one loads | Nit | Not run | **Fixed** in PR #144 |
+
+## 13. Fixes and Sign-off, 2026-12-01
+
+- PR #144 (`fix/mp69`) fixed R-1, R-3, R-4, R-5, R-6 and R-8 and was merged into `dev` (`c5ab381`). No migration. Checks: 240 of 240 backend tests (6 new, 5 of 5 deliberate breaks caught), lint, type check and builds; on a throwaway database 119 of 119 API checks, the fixes through the API and in a browser, and all 10 UAT scenarios.
+- UAT signed off by Chelsea Colaljo (project leader) on the same code. See `uat.md`.
+- Still open: the review was not independent, CS-12 and CS-13 wait for MP-71, the fixes are not on `staging` or `main`, and the deployed site was not checked.
