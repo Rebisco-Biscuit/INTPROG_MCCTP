@@ -12,7 +12,7 @@
 
 ## Verdict
 
-**Ready to merge into `dev`. Apply the migration to Supabase with the project leader right after the merge (O-42), and preferably wrap it in a transaction first (F-1).**
+**Ready to merge into `dev`. Apply the migration to Supabase with the project leader right after the merge (O-42). F-1, the missing transaction around the migration, is logged as O-50 and not fixed, by decision of the ticket owner.**
 
 1. **The code works as specified.** 69 of 69 end-to-end checks pass on the audited commit, covering every acceptance criterion that can be checked through the API. Backend and frontend lint, type check and build are clean, 302 of 302 unit tests pass, `prisma validate` is clean, and a trial merge into `dev` has no conflict.
 2. **The migration applies cleanly** to an empty database, to the state before the ticket with existing results (24 rows, unchanged byte for byte), and to a copy of the Supabase structure. Supabase has no result row and no duplicate, so the new unique index cannot fail there.
@@ -205,7 +205,7 @@ All in `backlogs/trainer/decisions.md`. The code follows each one.
 | T-19 | A reason when Competent changes to In progress | Yes (GR-17) |
 | T-20, T-26 | Past attempts cannot be edited or deleted; the database refuses it | Yes (GR-19) |
 | T-25 | Export as CSV, no printing | Yes (GR-31 to GR-36) |
-| T-27 | Enrollments are never hard deleted | Separate ticket (O-46). Not part of MP-71 |
+| T-27 | Enrollments are never hard deleted | Separate ticket (O-53). Not part of MP-71 |
 
 No decision changes the ticket.
 
@@ -213,13 +213,13 @@ No decision changes the ticket.
 
 | ID | Finding | Severity | Suggested action |
 |----|---------|----------|------------------|
-| F-1 | `20261202_grading` has no `BEGIN`/`COMMIT`. A failure part-way (shown with a duplicate result) leaves the history table and the new column, and Prisma marks the migration as failed, which needs `prisma migrate resolve` and a manual clean-up. Supabase has no row that could cause it today | Medium | Wrap the file in `BEGIN;` and `COMMIT;` as in `20261201_competency_setup`, before it is applied to Supabase. Only the throwaway and test databases have it applied |
+| F-1 | `20261202_grading` has no `BEGIN`/`COMMIT`. A failure part-way (shown with a duplicate result) leaves the history table and the new column, and Prisma marks the migration as failed, which needs `prisma migrate resolve` and a manual clean-up. Supabase has no row that could cause it today | Medium | Wrap the file in `BEGIN;` and `COMMIT;` as in `20261201_competency_setup`, before it is applied to Supabase. This is open item O-50 ("make `20261202_grading` all or nothing"). Logged, not fixed, by decision of the ticket owner on 2026-12-01 |
 | F-2 | No unit test notices if the batch totals count withdrawn trainees (break-it miss) | Low | Add a test for `matrix` or `summary` with one withdrawn trainee |
 | F-3 | The Jira description is partly out of date: the UAT section says not run and no sign-off; "To be answered" lists questions already decided (T-16 assumed, T-18, T-19, T-26); GR-19 lacks "an enrollment with history cannot be deleted", which is in `acceptance.md` | Low | Update the Jira description |
 | F-4 | GR-32 says counts "overall and by category". The file gives competencies and outcomes overall, but only competencies by category, not outcomes by category | Low | Ask the product owner whether outcomes by category are wanted, or reword GR-32 |
 | F-5 | Results saved before this migration have no method; a Competent or NYC without a method cannot be saved through the API. Supabase has no such row | Low | None needed now. Note for any import of old results |
 | F-6 | Known: TECH-02 (`0_init` byte-order mark), TECH-03 (migration drift outside grading), existing `npm audit` issues, a chunk over 500 kB | existing | Already logged |
-| F-7 | Enrollments can be hard deleted when they have no grading history, and the delete cascades into results, attendance, clearance and checklists | existing, Medium | Decided T-27, separate ticket O-46 |
+| F-7 | Enrollments can be hard deleted when they have no grading history, and the delete cascades into results, attendance, clearance and checklists | existing, Medium | Decided T-27, separate ticket O-53 |
 
 ## 9. Gaps to ask the product owner
 
@@ -227,7 +227,7 @@ No decision changes the ticket.
 
 ## 10. Release steps still open
 
-1. Wrap the migration in a transaction (F-1), if the owner agrees, and run the migration checks again.
+1. F-1 (no transaction around the migration) is logged as O-50 and not fixed, by decision of the ticket owner on 2026-12-01.
 2. Merge PR #150 into `dev`.
 3. Apply `20261202_grading` to Supabase with `prisma migrate deploy`, with the project leader (O-42). Check `trainee_outcome_status` has no duplicate just before.
 4. Check grading on the deployed site (O-44), then promote to `staging` and `main`.
