@@ -1,6 +1,9 @@
 -- Competency setup: the per-program list and its append-only history.
 -- The competency tables hold no data before this.
 
+-- All or nothing: if any statement fails, none of the changes stay.
+BEGIN;
+
 -- CreateEnum
 CREATE TYPE "competency_change_enum" AS ENUM ('CREATED', 'EDITED', 'RETIRED', 'REACTIVATED', 'REORDERED', 'DELETED');
 
@@ -68,3 +71,25 @@ WHERE NOT EXISTS (
 
 -- Row level security, as for every table in "public".
 ALTER TABLE "competency_setup_history" ENABLE ROW LEVEL SECURITY;
+
+-- One code per program, whatever its capital letters.
+CREATE UNIQUE INDEX "competency_program_id_competency_code_lower_key" ON "competency" ("program_id", lower("competency_code"));
+
+-- The setup history is kept for auditing: the database refuses to change,
+-- delete or empty it.
+CREATE FUNCTION "refuse_history_change"() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+    RAISE EXCEPTION 'The table % keeps its history: % is not allowed', TG_TABLE_NAME, TG_OP
+        USING ERRCODE = 'restrict_violation';
+END $$;
+
+CREATE TRIGGER "competency_setup_history_no_change"
+BEFORE UPDATE OR DELETE ON "competency_setup_history"
+FOR EACH ROW EXECUTE FUNCTION "refuse_history_change"();
+
+CREATE TRIGGER "competency_setup_history_no_truncate"
+BEFORE TRUNCATE ON "competency_setup_history"
+FOR EACH STATEMENT EXECUTE FUNCTION "refuse_history_change"();
+
+COMMIT;

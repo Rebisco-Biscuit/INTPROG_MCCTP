@@ -146,18 +146,41 @@ describe('TrainerCompetenciesService', () => {
     });
   });
 
-  it('refuses a code already used in the program', async () => {
-    prisma.competency.findFirst.mockImplementation(
-      (args: { where: { programs?: unknown } }) =>
-        Promise.resolve(
-          args.where.programs ? { program_id: PROGRAM } : { is_active: true },
-        ),
-    );
+  it.each(['BC1', 'bc1', 'Bc1'])(
+    'refuses a code already used in the program, written %s',
+    async (used) => {
+      prisma.competency.findMany.mockResolvedValue([
+        { competency_code: used, is_active: true },
+      ]);
 
-    await expect(service.createCompetency(USER, PROGRAM, edit)).rejects.toThrow(
-      'already used',
+      await expect(
+        service.createCompetency(USER, PROGRAM, edit),
+      ).rejects.toThrow('already used');
+      expect(prisma.competency.create).not.toHaveBeenCalled();
+    },
+  );
+
+  it('does not treat _ in a code as any character', async () => {
+    prisma.competency.findMany.mockResolvedValueOnce([
+      { competency_code: 'BC1', is_active: true },
+    ]);
+    prisma.competency.aggregate.mockResolvedValue({ _max: { sort_order: 1 } });
+    prisma.competency.create.mockResolvedValue({ competency_id: COMP });
+
+    await service.createCompetency(USER, PROGRAM, { ...edit, code: 'B_1' });
+
+    expect(prisma.competency.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets a competency change the capitals of its own code', async () => {
+    await service.updateCompetency(USER, COMP, { ...edit, code: 'bc1' });
+
+    expect(prisma.competency.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { program_id: PROGRAM, competency_id: { not: COMP } },
+      }),
     );
-    expect(prisma.competency.create).not.toHaveBeenCalled();
+    expect(prisma.competency.update).toHaveBeenCalledTimes(1);
   });
 
   it('locks the program row before it checks for results', async () => {

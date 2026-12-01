@@ -305,14 +305,19 @@ export class TrainerCompetenciesService {
     code: string,
     exceptId?: string,
   ) {
-    const clash = await tx.competency.findFirst({
+    // Codes that differ only in capital letters are the same code. Compared
+    // here because a case-insensitive filter would treat _ and % as wildcards.
+    const others = await tx.competency.findMany({
       where: {
         program_id: programId,
-        competency_code: code,
         ...(exceptId ? { competency_id: { not: exceptId } } : {}),
       },
-      select: { is_active: true },
+      select: { competency_code: true, is_active: true },
     });
+    const wanted = code.toLowerCase();
+    const clash = others.find(
+      (other) => other.competency_code.toLowerCase() === wanted,
+    );
     if (clash) {
       throw new ConflictException(
         `The code ${code} is already used in this program${clash.is_active ? '' : ' by a retired competency'}.`,
