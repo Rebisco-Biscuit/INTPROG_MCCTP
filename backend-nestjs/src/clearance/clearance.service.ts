@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
 import {
   certificate_type_enum,
@@ -22,6 +23,8 @@ import {
 } from './clearance.constants';
 import { ClearanceQueryDto } from './dto/clearance-query.dto';
 import { CreateClearanceRequestDto } from './dto/create-clearance-request.dto';
+import { TrainerClearanceDecisionDto } from './dto/trainer-clearance-decision.dto';
+import { TrainerClearanceQueryDto } from './dto/trainer-clearance-query.dto';
 
 /**
  * Clearance and certificate request pipeline:
@@ -139,7 +142,80 @@ const detailSelect = {
   },
 } satisfies Prisma.request_formSelect;
 
+/**
+ * The trainer's own decision is the history row that took the request out of
+ * PENDING_VALIDATION. The status alone cannot tell it: a request the trainer
+ * validated can later be rejected by the Registrar.
+ */
+const TRAINER_DECISION_STATUSES = [
+  clearance_request_status_enum.TRAINER_VALIDATED,
+  clearance_request_status_enum.REJECTED,
+];
+
+const trainerDecisionWhere = (
+  userId: string,
+  status:
+    clearance_request_status_enum | { in: clearance_request_status_enum[] },
+): Prisma.clearance_status_historyWhereInput => ({
+  changed_by: userId,
+  old_status: clearance_request_status_enum.PENDING_VALIDATION,
+  new_status: status,
+});
+
+const trainerListSelect = {
+  ...listSelect,
+  enrollments: {
+    select: {
+      id: true,
+      batch: {
+        select: { batch_name: true, programs: { select: { name: true } } },
+      },
+      trainee: {
+        select: {
+          users: {
+            select: {
+              first_name: true,
+              middle_name: true,
+              last_name: true,
+              system_id: true,
+            },
+          },
+        },
+      },
+    },
+  },
+  status_history: {
+    where: {
+      old_status: clearance_request_status_enum.PENDING_VALIDATION,
+      new_status: { in: TRAINER_DECISION_STATUSES },
+    },
+    select: { new_status: true, changed_at: true, changed_by: true },
+    take: 1,
+  },
+} satisfies Prisma.request_formSelect;
+
+/** The trainee's detail plus the trainer's four checks and remark. */
+const trainerDetailSelect = {
+  ...detailSelect,
+  clearance: {
+    select: {
+      ...detailSelect.clearance.select,
+      trainer_remarks: true,
+      trainer_hours_complete: true,
+      trainer_assessments_complete: true,
+      trainer_portfolio_submitted: true,
+      trainer_tools_returned: true,
+    },
+  },
+} satisfies Prisma.request_formSelect;
+
 type ListRow = Prisma.request_formGetPayload<{ select: typeof listSelect }>;
+type TrainerListRow = Prisma.request_formGetPayload<{
+  select: typeof trainerListSelect;
+}>;
+type TrainerDetailRow = Prisma.request_formGetPayload<{
+  select: typeof trainerDetailSelect;
+}>;
 type DetailRow = Prisma.request_formGetPayload<{ select: typeof detailSelect }>;
 type FormEnrollment = Prisma.enrollmentsGetPayload<{
   select: typeof formEnrollmentSelect;
@@ -385,6 +461,225 @@ export class ClearanceService {
     return this.getForTrainee(userId, requestId);
   }
 
+  // ---------------------------------------------------------------- trainer
+
+  /**
+   * Requests from trainees in the trainer's own batches. Left without a view it
+   * shows what waits for the trainer, oldest first. `DECIDED` is the trainer's
+   * Request history: what this trainer validated or rejected, newest first.
+   */
+  async listForTrainer(userId: string, query: TrainerClearanceQueryDto) {
+    const page = query.page ?? DEFAULT_PAGE;
+    const limit = query.limit ?? DEFAULT_LIMIT;
+    const view = query.status ?? 'WAITING';
+
+    // Each word must match the first, middle or last name or the system ID.
+    const terms = (query.search ?? '').split(/\s+/).filter(Boolean).slice(0, 5);
+    const decisionFilter =
+      view === 'VALIDATED_BY_ME'
+        ? trainerDecisionWhere(
+            userId,
+            clearance_request_status_enum.TRAINER_VALIDATED,
+          )
+        : view === 'REJECTED_BY_ME'
+          ? trainerDecisionWhere(userId, clearance_request_status_enum.REJECTED)
+          : view === 'DECIDED'
+            ? trainerDecisionWhere(userId, { in: TRAINER_DECISION_STATUSES })
+            : null;
+
+    const where: Prisma.request_formWhereInput = {
+      pipeline_status:
+        view === 'WAITING'
+          ? clearance_request_status_enum.PENDING_VALIDATION
+          : { not: null },
+      enrollments: {
+        batch: {
+          trainer: { user_id: userId },
+          ...(query.batchId ? { id: query.batchId } : {}),
+        },
+        ...(terms.length
+          ? {
+              trainee: {
+                users: {
+                  AND: terms.map((term) => ({
+                    OR: [
+                      { first_name: { contains: term, mode: 'insensitive' } },
+                      { middle_name: { contains: term, mode: 'insensitive' } },
+                      { last_name: { contains: term, mode: 'insensitive' } },
+                      { system_id: { contains: term, mode: 'insensitive' } },
+                    ],
+                  })),
+                },
+              },
+            }
+          : {}),
+      },
+      ...(decisionFilter ? { status_history: { some: decisionFilter } } : {}),
+    };
+
+    const orderBy: Prisma.request_formOrderByWithRelationInput[] =
+      decisionFilter
+        ? [{ clearance: { trainer_validated_at: 'desc' } }, { id: 'desc' }]
+        : view === 'WAITING'
+          ? [{ requested_at: 'asc' }, { id: 'asc' }]
+          : [{ requested_at: 'desc' }, { id: 'desc' }];
+
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.request_form.findMany({
+        where,
+        select: trainerListSelect,
+        orderBy,
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.request_form.count({ where }),
+    ]);
+
+    return {
+      data: rows.map((row) => this.serializeTrainerListRow(row, userId)),
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
+    };
+  }
+
+  /** The views and the trainer's own batches, for the filters. */
+  async getTrainerFilterOptions(userId: string) {
+    const batches = await this.prisma.batch.findMany({
+      where: { trainer: { user_id: userId } },
+      select: {
+        id: true,
+        batch_name: true,
+        programs: { select: { name: true } },
+      },
+      orderBy: [{ start_date: 'desc' }, { id: 'asc' }],
+    });
+    return {
+      views: ['WAITING', 'ALL', 'VALIDATED_BY_ME', 'REJECTED_BY_ME'],
+      batches: batches.map((b) => ({
+        id: b.id,
+        batchName: b.batch_name,
+        programName: b.programs.name,
+      })),
+    };
+  }
+
+  /** One request from the trainer's own batches, with its full history. */
+  async getForTrainer(userId: string, requestId: string) {
+    await this.assertTrainerOwns(this.prisma, userId, requestId);
+    const row = await this.prisma.request_form.findUniqueOrThrow({
+      where: { id: requestId },
+      select: trainerDetailSelect,
+    });
+    return this.serializeTrainerDetail(row);
+  }
+
+  /**
+   * First validation step. Only a request still waiting for the trainer can be
+   * decided. Validate (all four checks confirmed) moves it on to the
+   * Registrar; reject ends it and needs a reason. The status change, the
+   * trainer's fields and the history row are saved together or not at all.
+   */
+  async decideByTrainer(
+    userId: string,
+    requestId: string,
+    dto: TrainerClearanceDecisionDto,
+  ) {
+    const validate = dto.decision === 'VALIDATE';
+    const next = validate
+      ? clearance_request_status_enum.TRAINER_VALIDATED
+      : clearance_request_status_enum.REJECTED;
+    const checks = {
+      trainer_hours_complete: dto.hoursComplete ?? false,
+      trainer_assessments_complete: dto.assessmentsComplete ?? false,
+      trainer_portfolio_submitted: dto.portfolioSubmitted ?? false,
+      trainer_tools_returned: dto.toolsReturned ?? false,
+    };
+    // Also checked by the request rules; repeated here so no path can skip it.
+    if (validate && !Object.values(checks).every(Boolean)) {
+      throw new BadRequestException(
+        'All four checks must be confirmed to validate: hours, assessments, portfolio and tools',
+      );
+    }
+    const remarks = dto.remarks ?? null;
+
+    await this.prisma.$transaction(async (tx) => {
+      await this.assertTrainerOwns(tx, userId, requestId);
+
+      // Conditional update: if the trainee cancels or a second tab acts at the
+      // same moment, only one write wins and the other gets a clean 400.
+      const updated = await tx.request_form.updateMany({
+        where: {
+          id: requestId,
+          pipeline_status: clearance_request_status_enum.PENDING_VALIDATION,
+        },
+        data: {
+          pipeline_status: next,
+          ...(validate ? {} : { request_status: request_status_enum.REJECTED }),
+        },
+      });
+      if (updated.count === 0) {
+        throw new BadRequestException(
+          'Only a request that is waiting for the trainer can be validated or rejected',
+        );
+      }
+      await tx.clearance.update({
+        where: { request_form_id: requestId },
+        data: {
+          ...checks,
+          trainer_validated_by: userId,
+          trainer_validated_at: new Date(),
+          trainer_remarks: remarks,
+          ...(validate
+            ? {}
+            : { clearance_status: clearance_status_enum.NOT_CLEARED }),
+        },
+      });
+      await tx.clearance_status_history.create({
+        data: {
+          request_form_id: requestId,
+          old_status: clearance_request_status_enum.PENDING_VALIDATION,
+          new_status: next,
+          changed_by: userId,
+          remarks,
+        },
+      });
+    });
+
+    return this.getForTrainer(userId, requestId);
+  }
+
+  /**
+   * The request must exist (404) and come from a batch assigned to this
+   * trainer (403). A role check alone is not enough: another trainer's request
+   * must not be readable or actionable.
+   */
+  private async assertTrainerOwns(
+    db: Prisma.TransactionClient,
+    userId: string,
+    requestId: string,
+  ): Promise<void> {
+    const row = await db.request_form.findFirst({
+      where: { id: requestId, pipeline_status: { not: null } },
+      select: {
+        enrollments: {
+          select: {
+            batch: { select: { trainer: { select: { user_id: true } } } },
+          },
+        },
+      },
+    });
+    if (!row) throw new NotFoundException('Clearance request not found');
+    if (row.enrollments.batch.trainer.user_id !== userId) {
+      throw new ForbiddenException(
+        'This request is not from one of your batches',
+      );
+    }
+  }
+
   // ---------------------------------------------------------------- helpers
 
   private async requireTraineeId(userId: string): Promise<string> {
@@ -466,6 +761,43 @@ export class ClearanceService {
       certificates: this.serializeCertificates(row.clearance),
       programName: row.enrollments.batch.programs.name,
       batchName: row.enrollments.batch.batch_name,
+    };
+  }
+
+  private serializeTrainerListRow(row: TrainerListRow, userId: string) {
+    const decision = row.status_history[0];
+    const mine = decision && decision.changed_by === userId ? decision : null;
+    const user = row.enrollments.trainee.users;
+    return {
+      ...this.serializeListRow(row),
+      trainee: { name: fullName(user), systemId: user?.system_id ?? null },
+      myDecision: mine
+        ? {
+            decision:
+              mine.new_status ===
+              clearance_request_status_enum.TRAINER_VALIDATED
+                ? 'VALIDATED'
+                : 'REJECTED',
+            at: mine.changed_at,
+          }
+        : null,
+    };
+  }
+
+  private serializeTrainerDetail(row: TrainerDetailRow) {
+    const clearance = row.clearance;
+    return {
+      ...this.serializeDetail(row),
+      canDecide:
+        row.pipeline_status ===
+        clearance_request_status_enum.PENDING_VALIDATION,
+      trainerChecks: {
+        hoursComplete: clearance?.trainer_hours_complete ?? false,
+        assessmentsComplete: clearance?.trainer_assessments_complete ?? false,
+        portfolioSubmitted: clearance?.trainer_portfolio_submitted ?? false,
+        toolsReturned: clearance?.trainer_tools_returned ?? false,
+      },
+      trainerRemarks: clearance?.trainer_remarks ?? null,
     };
   }
 
