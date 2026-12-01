@@ -258,6 +258,26 @@ model competency_setup_history {
   @@index([program_id, changed_at(sort: Desc)], map: "idx_competency_setup_history_program")
 }
 
+/// Append-only: one row per assessment attempt.
+model outcome_assessment_history {
+  id                  String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  enrollment_id       String                  @db.Uuid
+  learning_outcome_id String                  @db.Uuid
+  attempt_number      Int
+  status              outcome_status_enum
+  assessment_method   assessment_method_enum?
+  date_checked        DateTime                @db.Date
+  remarks             String?
+  reason              String?
+  assessed_by         String                  @db.Uuid
+  assessed_at         DateTime                @default(now()) @db.Timestamptz(3)
+  enrollments         enrollments             @relation(fields: [enrollment_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  learning_outcome    learning_outcome        @relation(fields: [learning_outcome_id], references: [learning_outcome_id], onDelete: NoAction, onUpdate: NoAction)
+  users               users                   @relation(fields: [assessed_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([enrollment_id, learning_outcome_id, attempt_number], map: "outcome_assessment_history_attempt_key")
+}
+
 model competency_category {
   category_id   String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   category_name competency_category_enum
@@ -321,6 +341,7 @@ model enrollments {
   requirement_checklist_history requirement_checklist_history[]
   trainee_outcome_status        trainee_outcome_status[]
   withdrawal_request            withdrawal_request[]
+  outcome_assessment_history    outcome_assessment_history[]
 
   @@unique([trainee_id, batch_id])
   @@index([batch_id], map: "idx_enrollments_batch")
@@ -424,17 +445,18 @@ model inventory_transactions {
 }
 
 model learning_outcome {
-  learning_outcome_id    String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  competency_id          String                   @db.Uuid
-  outcome_number         Int                      @db.SmallInt
+  learning_outcome_id    String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  competency_id          String                       @db.Uuid
+  outcome_number         Int                          @db.SmallInt
   outcome_description    String
-  sort_order             Int                      @default(0)
-  is_active              Boolean                  @default(true)
-  updated_at             DateTime                 @default(now()) @db.Timestamptz(3)
-  updated_by             String?                  @db.Uuid
-  competency             competency               @relation(fields: [competency_id], references: [competency_id], onDelete: Cascade, onUpdate: NoAction)
-  updater                users?                   @relation("learning_outcome_updated_by", fields: [updated_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  sort_order             Int                          @default(0)
+  competency             competency                   @relation(fields: [competency_id], references: [competency_id], onDelete: Cascade, onUpdate: NoAction)
   trainee_outcome_status trainee_outcome_status[]
+  is_active              Boolean                      @default(true)
+  updated_at             DateTime                     @default(now()) @db.Timestamptz(3)
+  updated_by             String?                      @db.Uuid
+  updater                users?                       @relation("learning_outcome_updated_by", fields: [updated_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  assessment_history     outcome_assessment_history[]
 
   @@unique([competency_id, outcome_number])
   @@index([competency_id], map: "idx_learning_outcome_competency")
@@ -633,17 +655,20 @@ model trainee_beneficiaries {
 }
 
 model trainee_outcome_status {
-  id                  String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  enrollment_id       String              @db.Uuid
-  learning_outcome_id String              @db.Uuid
-  status              outcome_status_enum @default(PENDING)
-  date_checked        DateTime?           @db.Date
+  id                  String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  enrollment_id       String                  @db.Uuid
+  learning_outcome_id String                  @db.Uuid
+  status              outcome_status_enum     @default(PENDING)
+  date_checked        DateTime?               @db.Date
   remarks             String?
-  checked_by          String?             @db.Uuid
-  users               users?              @relation(fields: [checked_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  enrollments         enrollments         @relation(fields: [enrollment_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  learning_outcome    learning_outcome    @relation(fields: [learning_outcome_id], references: [learning_outcome_id], onDelete: NoAction, onUpdate: NoAction)
+  checked_by          String?                 @db.Uuid
+  users               users?                  @relation(fields: [checked_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  enrollments         enrollments             @relation(fields: [enrollment_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  learning_outcome    learning_outcome        @relation(fields: [learning_outcome_id], references: [learning_outcome_id], onDelete: NoAction, onUpdate: NoAction)
+  assessment_method   assessment_method_enum?
+  updated_at          DateTime                @default(now()) @db.Timestamptz(3)
 
+  @@unique([enrollment_id, learning_outcome_id], map: "trainee_outcome_status_enrollment_id_learning_outcome_id_key")
   @@index([enrollment_id], map: "idx_outcome_enrollment")
 }
 
@@ -766,6 +791,7 @@ model users {
   withdrawal_request                  withdrawal_request[]
   withdrawal_trainer_validations      withdrawal_request[]            @relation("withdrawal_trainer_validated_by")
   withdrawal_status_changes           withdrawal_status_history[]     @relation("withdrawal_history_changed_by")
+  outcome_assessments                 outcome_assessment_history[]
 
   @@index([system_id(ops: raw("gin_trgm_ops"))], map: "idx_users_system_id_trgm", type: Gin)
   @@index([first_name(ops: raw("gin_trgm_ops"))], map: "idx_users_first_name_trgm", type: Gin)
@@ -840,6 +866,12 @@ enum approval_status_enum {
   PENDING
   APPROVED
   REJECTED
+}
+
+enum assessment_method_enum {
+  WRITTEN
+  PRACTICAL
+  ORAL
 }
 
 enum competency_change_enum {

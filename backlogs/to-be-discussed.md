@@ -393,7 +393,7 @@ The clearance form shows "Date completed" (the batch end date) only when the enr
 | 1 | How long may a unit code be? | 20 characters (fixes audit F-11) | Answered 2026-12-01: up to 20 |
 | 2 | Can grades be corrected after a batch is closed? | No, read-only | To be answered |
 | 3 | Must an Admin approve a trainer's list before it is used? | No | To be answered |
-| 4 | Is printing or exporting the grade sheet needed? | Not built | To be answered |
+| 4 | Is printing or exporting the grade sheet needed? | CSV export planned (GR-31 to GR-36) | Answered 2026-12-01: export as CSV; printing not needed for now |
 | 5 | Must the setup history survive the deletion of a program? | The program cannot be deleted while it has history | Answered 2026-12-01: history is not deleted |
 | 6 | Does a started assessment (In progress) need a date? | Yes, the method is optional (D-1) | To be answered |
 | 7 | Is a reason needed when Competent changes to In progress, as well as to Not Yet Competent? | Yes (D-2) | To be answered |

@@ -22,6 +22,7 @@ import TrainerAnnouncementsPage from '../pages/users/trainer/announcements/Train
 import TrainerWithdrawalPage from '../pages/users/trainer/withdrawal/TrainerWithdrawalPage'
 import TrainerAttendancePage from '../pages/users/trainer/attendance/TrainerAttendancePage'
 import TrainerClassesPage from '../pages/users/trainer/classes/TrainerClassesPage'
+import TrainerGradesPage from '../pages/users/trainer/grades/TrainerGradesPage'
 import TrainerCompetenciesPage from '../pages/users/trainer/competencies/TrainerCompetenciesPage'
 
 import TraineeDashboard from '../pages/users/trainee/dashboard/TraineeDashboard'
@@ -405,6 +406,15 @@ return ( <Routes>
     element={
       <ProtectedRoute allowedRoles={['TRAINER']}>
         <TrainerCompetenciesPage />
+      </ProtectedRoute>
+    }
+  />
+
+  <Route
+    path="/trainer/grades"
+    element={
+      <ProtectedRoute allowedRoles={['TRAINER']}>
+        <TrainerGradesPage />
       </ProtectedRoute>
     }
   />
