@@ -3,8 +3,8 @@
 | Field | Value |
 |-------|-------|
 | **Date** | 2026-12-01 |
-| **Audited** | `staging` at `129042a` (merge of PR #143 from `dev`). Code identical to `dev` `6397f54` and `bed2cc1`. No uncommitted code. Untracked `text.txt` is not part of the work |
-| **Compared with** | `main` at the time of the audit: 12 commits ahead, 39 files, 1 migration, no package file changed. Trial merge into `main` clean |
+| **Audited** | `staging` at `2a45c31` (merge of PR #146 from `dev`), with the review fixes and the sign-off. Code identical to `dev` `c5ab381`. First run on `129042a` the same day; this is the final run. Untracked `text.txt` is not part of the work |
+| **Compared with** | `main` at the time of the audit: 19 commits behind `staging`, 1 migration (already applied to Supabase), no package file changed. Trial merge into `main` clean |
 | **How it was run** | Throwaway local PostgreSQL 17, made-up accounts, the built backend, the Vite frontend, API script, headless Edge. Supabase was only read. Docker was not used |
 | **Not audited** | The deployed staging and production sites (no deployment record or status check on GitHub). Saving on Supabase. Grading (MP-71) and the grading half of CS-12 and CS-13. A real phone, screen readers, other browsers. Load and timing on Supabase |
 | **Definition of Done used** | `acceptance.md`, Jira MP-69 and its migration safety comment. The Jira ticket has no separate Definition of Done section |
@@ -14,16 +14,14 @@
 
 ## 1. Verdict
 
-**The code is fit to release. Two sign-offs are missing, so releasing now is the project leader's decision.** No criterion fails and every check passed again on `staging`.
+**Ready to release to `main`.** No criterion fails, every check passed on `staging` at `2a45c31`, the review findings are fixed and the project leader signed off the UAT.
 
-1. **Code review done, but not independent** (section 12). All review findings were fixed in PR #144 and are on `dev` (`c5ab381`), not yet on `staging`.
-2. **UAT accepted** by Chelsea Colaljo (project leader) on 2026-12-01: 10 of 10 PASS on the `dev` code with the fixes.
-3. CS-12 and CS-13 stay partial until MP-71.
-4. The deployed staging site was not checked.
+Accepted as they are:
+1. The code review was not independent (section 12).
+2. CS-12 and CS-13 stay partial until grading (MP-71).
+3. The deployed site was not checked. Check it after the release.
 
-Jira MP-69 is already **Done**, set before these sign-offs (F-17).
-
-**Criteria: 24 PASS, 2 PARTIAL, 0 NOT MET (26). Test cases: 10 PASS of 10. UAT: 10 PASS of 10 (audit run). Accepted by the project leader: 10 of 10 (2026-12-01).**
+**Criteria: 24 PASS, 2 PARTIAL, 0 NOT MET (26). Test cases: 10 PASS of 10. UAT: 10 PASS of 10 (audit run), accepted by the project leader on 2026-12-01.**
 
 ## 2. Engineering Checks
 
@@ -127,12 +125,14 @@ All run again on `129042a`.
 
 | Test | Count | What it covers |
 |------|-------|----------------|
-| `trainer-competencies.service.spec.ts` | 16 | Scope, stale edit, repeats and capitals, delete, retire, order, row lock |
+| `trainer-competencies.service.spec.ts` | 22 | Scope, stale edit, repeats and capitals, delete and its outcome history, retire and reactivate, order and its history, row lock, a result saved during a delete |
 | `competency-setup.dto.controller.spec.ts` | 14 | Input limits, role and guards |
-| Whole backend suite | 234 of 234 | 19 suites |
-| Coverage of the new code | | Constants and category order 100%, input rules 97% of lines, **setup service 54%**, controller 60% of lines and no route called, **trainee dashboard service 0%** |
-| Break-it check | **14 of 17 caught** | Missed: the taught-program check inside a change, the repeated-number check (the database key still refuses it), the history order. Source files restored |
+| Whole backend suite | 240 of 240 | 19 suites |
+| Coverage of the new code | | Constants and category order 100%, input rules 97% of lines, **setup service 75%**, controller 60% of lines and no route called, **trainee dashboard service 0%** |
+| Break-it check | **14 of 17 caught**, plus 5 of 5 for the review fixes | Missed: the taught-program check inside a change, the repeated-number check (the database key still refuses it), the history order. Source files restored |
 | API script | 119 of 119 | Criteria and test cases, security, concurrency, forced failure, statement counts |
+| Review fixes, API | 6 of 6 | R-3 to R-6 against a real database, R-6 with a result written at the moment of the delete. A seventh check expected a fixed order for three history rows that share one time; the rows were correct |
+| Review fixes, browser | 6 of 6 | R-1, R-5, R-8 |
 | Browser run (UAT) | 61 of 61 | See `uat.md` |
 | Migration checks | 8 | Section 3 |
 | Security and hygiene | | No `.env` tracked, no test accounts or passwords in the repository |
@@ -161,10 +161,10 @@ All run again on `129042a`.
 | Migration tested on throwaway databases | DONE |
 | Migration applied to the shared database | DONE 2026-12-01, approved by the project leader |
 | Code reviewed | DONE 2026-12-01, not independent (section 12) |
-| Merged into `dev` and `staging` | DONE (PR #138, #142, #143) |
-| Released to `main` | NOT DONE |
+| Merged into `dev` and `staging` | DONE (PR #138, #142 to #146) |
+| Released to `main` | Next step, cleared by this audit |
 | Deployed site checked | NOT DONE |
-| Backlog updated | DONE with this audit, not committed |
+| Backlog updated | DONE with this audit |
 | Jira updated | PARTIAL: Done, ticket text still describes the old migration and CS-19 (F-12, F-17) |
 
 ## 8. Product Owner Decisions
@@ -214,6 +214,22 @@ Requested by the project leader. Run on the merged code (same as `staging`). **N
 | R-6 | A result written between the results check and a delete gives a 500 instead of the 409 message | Nit | Not run. Nothing on `staging` writes results yet; matters once MP-71 is released | **Fixed** in PR #144 |
 | R-7 | A program with history cannot be deleted | By decision | T-09, T-22 | None |
 | R-8 | After switching program, the old history shows until the new one loads | Nit | Not run | **Fixed** in PR #144 |
+
+## 14. Final Audit of `staging` at `2a45c31`
+
+| Check | Result |
+|-------|--------|
+| Lint, type check, builds, Prisma validate | PASS, backend and frontend |
+| Backend tests | 240 of 240 |
+| Migrations, throwaway databases | All 18 on an empty database. Upgrade from `staging` before MP-69 (`37973ac`) with 20 competencies and 60 outcomes: rows unchanged. Three forced failures left nothing behind and recovery worked. History protection refused update, delete, truncate and deleting a program |
+| Supabase, read only | Up to date, no difference from the schema, triggers enabled, no test data |
+| Acceptance criteria and test cases | 24 PASS, 2 PARTIAL. 10 of 10 test cases |
+| Browser | 10 of 10 UAT scenarios and 6 of 6 fix checks in headless Edge |
+| Security and hygiene | No `.env` tracked, no test accounts or passwords in the code |
+| Commit authorship | Commits are linked to the GitHub account `futuresfsake` |
+| Test data | Throwaway databases dropped, audit servers stopped. The UAT Docker database `mp69_uat` is kept for the owner |
+
+A first run of the upgrade and failure tests started from `staging`'s previous commit, which already had the migration. It was repeated from `37973ac`.
 
 ## 13. Fixes and Sign-off, 2026-12-01
 

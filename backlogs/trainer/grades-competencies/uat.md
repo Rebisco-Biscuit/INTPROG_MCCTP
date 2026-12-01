@@ -4,7 +4,7 @@
 |---|---|
 | **Tickets** | MP-69 |
 | **Written** | 2026-11-27. Scenarios 2 to 10 added 2026-12-01 |
-| **Result** | 10 PASS of 10, **accepted by Chelsea Colaljo (project leader) on 2026-12-01**, on the `dev` code with the review fixes (`c5ab381`), in a throwaway Docker database with simulation data. Audit run on `staging` (`129042a`): 10 PASS of 10 |
+| **Result** | 10 PASS of 10, **accepted by Chelsea Colaljo (project leader) on 2026-12-01**, on the `dev` code with the review fixes (`c5ab381`), in a throwaway Docker database with simulation data. Audit runs on `staging`: `129042a` and the final `2a45c31`, both 10 PASS of 10 |
 
 Run these on a test environment with test accounts. Do not create test data on the shared database. Mark each **PASS**, **FAIL** or **BLOCKED** and sign with name and date.
 
@@ -23,12 +23,13 @@ Run these on a test environment with test accounts. Do not create test data on t
 
 ## How the Audit Run Was Done
 
-- 2026-12-01, `staging` at `129042a`. Headless Microsoft Edge, 1366 px wide unless stated, against the built backend, the Vite frontend and a throwaway PostgreSQL 17 database with made-up accounts.
+- 2026-12-01, `staging` at `2a45c31` (final). Headless Microsoft Edge, 1366 px wide unless stated, against the built backend, the Vite frontend and a throwaway PostgreSQL 17 database with made-up accounts.
 - 60 checks in the scenarios, plus 1 for script errors in the browser (none). Screenshots are kept outside the repository.
 - A first pass stopped on mistakes in the test script (a selector, too few history rows, a window left in a closing state). The script was fixed and the whole run repeated from an empty database. No application code changed.
 
 ## Earlier Runs
 
+- 2026-12-01, `staging` at `129042a`: 10 PASS of 10.
 - 2026-12-01, `dev` at `6397f54`: 10 PASS of 10.
 - 2026-12-01, branch commit `bc668db`: 10 PASS of 10.
 - 2026-11-30: UAT-MP-69-1 passed on the Setup tab and again on the separate pages.

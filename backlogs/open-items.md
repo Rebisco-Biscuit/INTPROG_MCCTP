@@ -83,7 +83,7 @@ On 2026-12-01 the code was separated: MP-69 on `feature/MP-69` (PR #138), MP-71 
 | O-50 | Do | On `feature/MP-71`: merge the fixes of MP-69, make `20261202_grading` all or nothing and answer T-20 | MP-71 |
 | O-49 | Done | PR #138 pushed, retitled and merged into `dev` on 2026-12-01 | `6397f54` |
 | O-51 | Done | Project leader's approval of the applied migration recorded | chlseacllj, 2026-12-01 (T-24) |
-| O-52 | Do | Promote `dev` (with the PR #144 fixes) to `staging` and `main`, then check the deployed Competencies page and Trainee Dashboard | Audit of `staging`, sign-off 2026-12-01 |
+| O-52 | Do | Release `staging` to `main`, then check the deployed Competencies page and Trainee Dashboard | Cleared by the final audit of `staging` (`2a45c31`), 2026-12-01 |
 | O-47 | Do | Move MP-69 and MP-71 in Jira when PR #138 is merged and accepted | Split in Jira on 2026-11-30: MP-69 In Progress, MP-71 To Do |
 
 Open questions for MP-69 and MP-71 are item 21 of `to-be-discussed.md`.
