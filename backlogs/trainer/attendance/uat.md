@@ -4,18 +4,30 @@
 |---|---|
 | **Tickets** | MP-67 |
 | **Written** | 2026-11-27, from the acceptance criteria and test cases |
-| **Result** | 7 scenarios, **NOT RUN** |
+| **Result** | 7 scenarios, **7 PASS in an audit run** (2026-12-01, `59cf08a`). Not yet accepted by a user |
 
 Run these on a test environment with test accounts. Do not create test data on the shared database. Mark each **PASS**, **FAIL** or **BLOCKED** and sign with name and date.
 
-Detailed steps and the last results are in `review-test-cases.md` on `feature/MP-67`. Several of these failed in the review of 2026-11-27.
+Detailed steps are in `review-test-cases.md` and `acceptance.md`.
+
+## Audit run: 2026-12-01
+
+| Field | Value |
+|---|---|
+| **Commit** | `59cf08a` on `feature/MP-67` |
+| **How** | Edge, headless, driven by a script. Backend built from the branch on a throwaway Postgres 17 in Docker with made-up people. Frontend dev server from the branch. Screenshots kept outside the repo |
+| **Accounts** | Made-up trainer, second trainer and trainee accounts in the throwaway database only |
 
 | UAT | As | Do this | You should see | Result | Tester and date |
 |---|---|---|---|---|---|
-| UAT-MP-67-1 | Trainer | Open Attendance with a normal trainer account | Your ongoing batches and roster | NOT RUN | |
-| UAT-MP-67-2 | Trainer | Mark all present, change exceptions and save | Saved, counts correct | NOT RUN | |
-| UAT-MP-67-3 | Trainer | Correct a past session without and then with a reason | Reason required | NOT RUN | |
-| UAT-MP-67-4 | Trainer | Save an old copy from a second tab | Told to reload, nothing overwritten | NOT RUN | |
-| UAT-MP-67-5 | Trainer | Open today after a trainee enrolls today | The trainee is on the roster | NOT RUN | |
-| UAT-MP-67-6 | Trainer | Print a session and export the batch | Clean sheet and complete export | NOT RUN | |
-| UAT-MP-67-7 | Trainee | Open the dashboard | Your attendance, percentage never above 100% | NOT RUN | |
+| UAT-MP-67-1 | Trainer | Open Attendance with a normal trainer account | Your ongoing batches and roster | PASS. Own batches listed (two `ONGOING`, one `CLOSED` with sessions); the other trainer's batch not listed | Audit run, 2026-12-01 |
+| UAT-MP-67-2 | Trainer | Mark all present, change exceptions and save | Saved, counts correct | PASS. "Attendance saved at …" | Audit run, 2026-12-01 |
+| UAT-MP-67-3 | Trainer | Correct a past session without and then with a reason | Reason required | PASS. Without a reason: "A reason of at least 5 characters is required when saving a past session". With one: saved. On an extra day the hours must be typed first (F-8) | Audit run, 2026-12-01 |
+| UAT-MP-67-4 | Trainer | Save an old copy from a second tab | Told to reload, nothing overwritten | PASS. "This session changed elsewhere. Reload before saving." The first tab's value was kept | Audit run, 2026-12-01 |
+| UAT-MP-67-5 | Trainer | Open today after a trainee enrolls today | The trainee is on the roster | PASS. A trainee enrolled today at 09:00 Manila is on today's roster | Audit run, 2026-12-01 |
+| UAT-MP-67-6 | Trainer | Print a session and export the batch | Clean sheet and complete export | PASS. Print media shows the sheet with a signature line and no controls. The `.xlsx` opens with the header, hours row and one row per trainee | Audit run, 2026-12-01 |
+| UAT-MP-67-7 | Trainee | Open the dashboard | Your attendance, percentage never above 100% | PASS. "8.00 of 300 program hours", 2.67% | Audit run, 2026-12-01 |
+
+Also seen in the browser: the batch and date stay in the URL after a reload, and at 390 px the page has no sideways scroll.
+
+**Accepted by:** not yet. A person fills this in with their name or role and the date.
