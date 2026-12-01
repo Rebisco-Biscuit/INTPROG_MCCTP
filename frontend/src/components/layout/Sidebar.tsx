@@ -186,7 +186,7 @@ const sidebarConfig: Record<
             icon: 'fa-solid fa-layer-group',
           },
           {
-            label: 'Class Records',
+            label: 'Class Management',
             path: '/trainer/classes',
             icon: 'fa-solid fa-users-rectangle',
           },
@@ -201,9 +201,9 @@ const sidebarConfig: Record<
             icon: 'fa-solid fa-chart-line',
           },
           {
-            label: 'Grades & Competencies',
-            path: '/trainer/grades',
-            icon: 'fa-solid fa-clipboard-check',
+            label: 'Competencies',
+            path: '/trainer/competencies',
+            icon: 'fa-solid fa-list-check',
           },
           {
             label: 'Withdrawal Requests',
@@ -302,7 +302,7 @@ const sidebarConfig: Record<
         items: [
           {
             label: 'Clearance',
-            path: '/trainee/clearance',
+            path: '/trainee/clearance-requests',
             icon: 'fa-solid fa-clipboard-check',
           },
           {

@@ -32,6 +32,8 @@ export interface DashboardEnrollment {
     batchStatus: BatchStatus
     startDate: string
     endDate: string
+    /** Null while the dates are still planned. */
+    startDateConfirmedAt: string | null
   }
   trainer: { name: string } | null
 }

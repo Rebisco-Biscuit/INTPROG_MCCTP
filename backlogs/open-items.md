@@ -57,13 +57,44 @@ Closed since 2026-11-09: the migration `20261106_trainee_enrollment_transfers` w
 | O-25 | Decide | Keep or retire the old `request_status` | Item 14. MP-49 leaves it at `PENDING` on every finished request. Audit F-11 |
 | O-26 | Do | Update the Jira status and add the release to `push-log.md` once merged | |
 
+## MP-60, Clearance and Certificate Request, trainee side (on `main`, added 2026-11-30)
+
+| ID | Type | Item | Detail |
+|----|------|------|--------|
+| O-38 | Check | Check the deployed site: open Clearance as a test trainee, submit a request and cancel it | Saving a request on Supabase has not been tried. It leaves a real cancelled record and uses a control number |
+| O-39 | Check | Run the UAT scenarios of MP-60 | `shared/clearance-request/uat.md`. Not run |
+| O-40 | Do | Update MP-60 in Jira | It was In Progress on 2026-11-30. The Trainer, Registrar and Encoder steps are MP-61 to MP-63 |
+
+Open questions for MP-60 are items 18, 19 and 20 of `to-be-discussed.md`.
+
+## MP-69 and MP-71, Competency Setup and Grading (MP-69 on `staging`, added 2026-11-30)
+
+On 2026-12-01 the code was separated: MP-69 on `feature/MP-69` (PR #138), MP-71 on `feature/MP-71`, which builds on MP-69.
+
+| ID | Type | Item | Detail |
+|----|------|------|--------|
+| O-41 | Done | Review findings R-1 to R-8 fixed (PR #144, merged into `dev` 2026-12-01). Next: review and merge MP-71 | Review of PR #138, not independent |
+| O-42 | Do | Apply `20261202_grading` to Supabase with the MP-71 merge | `20261201_competency_setup` applied 2026-12-01. Needs the project leader |
+| O-43 | Check | Get user sign-off on the UAT scenarios (MP-69: 10, MP-71: 3) | MP-69: **signed off by Chelsea Colaljo (project leader), 2026-12-01, 10 of 10 PASS**. MP-71: not yet |
+| O-44 | Check | After release, check grading on the deployed site | Supabase had no ongoing batch on 2026-11-30, so a trainer must start one first |
+| O-45 | Do | Use the shared progress function in the Trainee Dashboard, the Trainer Dashboard (MP-65) and the Trainer clearance (MP-61) | Audit F-8, criterion 38 |
+| O-46 | Do | Add unit tests for the rest of the setup service, its routes and the dashboard change | Audit of 2026-12-01, F-3 |
+| O-48 | Done | `20261201_competency_setup` runs in one transaction | Fixed 2026-12-01, F-1 |
+| O-50 | Do | On `feature/MP-71`: merge the fixes of MP-69, make `20261202_grading` all or nothing and answer T-20 | MP-71 |
+| O-49 | Done | PR #138 pushed, retitled and merged into `dev` on 2026-12-01 | `6397f54` |
+| O-51 | Done | Project leader's approval of the applied migration recorded | chlseacllj, 2026-12-01 (T-24) |
+| O-52 | Do | Release `staging` to `main`, then check the deployed Competencies page and Trainee Dashboard | Cleared by the final audit of `staging` (`2a45c31`), 2026-12-01 |
+| O-47 | Do | Move MP-69 and MP-71 in Jira when PR #138 is merged and accepted | Split in Jira on 2026-11-30: MP-69 In Progress, MP-71 To Do |
+
+Open questions for MP-69 and MP-71 are item 21 of `to-be-discussed.md`.
+
 ## Tracked elsewhere (existing)
 
 | ID | Type | Item | Detail |
 |----|------|------|--------|
 | O-27 | Do | TECH-01 to TECH-05 and SEC-02 | See `README.md` (Technical Debt). TECH-05 is the ID card number clash that returns a 500 |
 | O-36 | Do | Escape `%` and `_` in the search of the withdrawal lists (and check the other searches that use `contains`) | TECH-06, found in the audit of `dev` before staging |
-| O-28 | Decide | Supabase row level security is off on every table | Item 10 |
+| O-28 | Do | Supabase row level security: turned on 2026-11-30 (SEC-03). Still to do: call the REST API with the anon key and confirm it returns nothing | Item 10, `technical/row-level-security` |
 | O-29 | Do | Make sure the build and CI run `prisma generate` before `tsc` | The generated client is git-ignored, so `tsc` fails on a fresh checkout until it runs |
 | O-30 | Do | Update the dev tools that `npm audit` now flags | Audit F-17 (MP-42): backend 28 and frontend 10 advisories, none high or critical, all in test and lint tools. `npm audit --omit=dev` is 0. Most fixes are major upgrades, so test them first. Do not run `npm audit fix --force` |
 | O-31 | Check | If a separate staging or production database is ever used, run `npx prisma migrate deploy` there | Today there is one Supabase project and all 14 migrations are applied |

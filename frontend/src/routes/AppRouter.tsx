@@ -21,12 +21,16 @@ import TrainerDashboard from '../pages/users/trainer/TrainerDashboard'
 import TrainerAnnouncementsPage from '../pages/users/trainer/announcements/TrainerAnnouncementsPage'
 import TrainerWithdrawalPage from '../pages/users/trainer/withdrawal/TrainerWithdrawalPage'
 import TrainerAttendancePage from '../pages/users/trainer/attendance/TrainerAttendancePage'
+import TrainerClassesPage from '../pages/users/trainer/classes/TrainerClassesPage'
+import TrainerCompetenciesPage from '../pages/users/trainer/competencies/TrainerCompetenciesPage'
 
 import TraineeDashboard from '../pages/users/trainee/dashboard/TraineeDashboard'
 import TraineeAnnouncementsPage from '../pages/users/trainee/announcements/TraineeAnnouncementsPage'
 import WithdrawalPage from '../pages/users/trainee/withdrawal/WithdrawalPage'
 import WithdrawalDetailPage from '../pages/users/trainee/withdrawal/WithdrawalDetailPage'
 import TraineeProfilePage from '../pages/users/trainee/profile/TraineeProfilePage'
+import ClearancePage from '../pages/users/trainee/clearance/ClearancePage'
+import ClearanceDetailPage from '../pages/users/trainee/clearance/ClearanceDetailPage'
 import EncoderDashboard from '../pages/users/encoder/EncoderDashboard'
 import EncoderAnnouncementsPage from '../pages/users/encoder/announcements/EncoderAnnouncementsPage'
 
@@ -388,6 +392,24 @@ return ( <Routes>
 
   {/* Trainee Information (MP-24): trainer sees only their own batches' trainees */}
   <Route
+    path="/trainer/classes"
+    element={
+      <ProtectedRoute allowedRoles={['TRAINER']}>
+        <TrainerClassesPage />
+      </ProtectedRoute>
+    }
+  />
+
+  <Route
+    path="/trainer/competencies"
+    element={
+      <ProtectedRoute allowedRoles={['TRAINER']}>
+        <TrainerCompetenciesPage />
+      </ProtectedRoute>
+    }
+  />
+
+  <Route
     path="/trainer/withdrawal-requests"
     element={
       <ProtectedRoute allowedRoles={['TRAINER']}>
@@ -458,6 +480,24 @@ return ( <Routes>
     element={
       <ProtectedRoute allowedRoles={['TRAINEE']}>
         <WithdrawalDetailPage />
+      </ProtectedRoute>
+    }
+  />
+
+  <Route
+    path="/trainee/clearance-requests"
+    element={
+      <ProtectedRoute allowedRoles={['TRAINEE']}>
+        <ClearancePage />
+      </ProtectedRoute>
+    }
+  />
+
+  <Route
+    path="/trainee/clearance-requests/:id"
+    element={
+      <ProtectedRoute allowedRoles={['TRAINEE']}>
+        <ClearanceDetailPage />
       </ProtectedRoute>
     }
   />
