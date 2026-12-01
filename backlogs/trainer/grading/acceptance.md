@@ -4,7 +4,7 @@
 |-------|-------|
 | **Jira** | MP-71 |
 | **Type** | Feature (Grading page, endpoints, one migration) |
-| **Status** | BUILT on `feature/MP-71`, which includes the released MP-69 (merged from `dev` 2026-12-01). Pushed, no pull request, not merged. Migration `20261202_grading` not applied to Supabase. 35 PASS, 1 PARTIAL (GR-23). 36 criteria, CSV export (GR-31 to GR-36) built 2026-12-01. Test cases: 13 PASS, 2 PARTIAL of 15 |
+| **Status** | BUILT on `feature/MP-71`, which includes the released MP-69 (merged from `dev` 2026-12-01). Pushed, no pull request, not merged. Migration `20261202_grading` not applied to Supabase. 35 PASS, 1 PARTIAL (GR-23). 36 criteria, CSV export (GR-31 to GR-36) built 2026-12-01. Test cases: 14 PASS, 1 PARTIAL of 15 |
 | **Assignee** | Chelsea Cllj |
 | **Route** | `/trainer/grades`, sidebar item **Grading** |
 | **Backend** | `/api/trainer/grades` |
@@ -176,7 +176,7 @@ Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades
 | GR-33 | The exported values match the grade sheet exactly, including the competency results and the progress, because both use the same shared function | PASS | API: competency and outcome totals equal the grade sheet for every trainee |
 | GR-34 | Same access as the sheet: TRAINER only (401, 403), own batches only (404 for another trainer's batch). A closed batch can still be exported. Only name and system ID, no other personal data | PASS | API: 401 with no login, 403 for encoder, registrar, admin and trainee, 404 for another trainer, 400 for a bad id, a closed batch exports |
 | GR-35 | The file opens correctly in Excel and Google Sheets: UTF-8 with a byte-order mark so names like "Ñ" show correctly, commas, quotes and line breaks in names or titles are quoted, and a value starting with `=`, `+`, `-` or `@` is made safe so it is never run as a formula | PASS | API: byte-order mark present, a name with "Ñ", a comma and quotes kept, a code starting with `=` exported as text. Unit tests for quoting and formula safety |
-| GR-36 | Exporting uses a fixed number of database statements whatever the class size, writes nothing to the database, and a failed export shows an error without leaving the page | PASS | Reuses the grade sheet queries (fixed count, GR-30) and writes nothing (unit test). Browser: with the server unreachable an error shows and the page stays. Statement count not measured separately |
+| GR-36 | Exporting uses a fixed number of database statements whatever the class size, writes nothing to the database, and a failed export shows an error without leaving the page | PASS | Reuses the grade sheet queries (fixed count, GR-30) and writes nothing (unit test). Browser: with the server unreachable an error shows and the page stays. Measured 2026-12-01 on a throwaway Docker database: 9 statements, all reads, for both 5 and 30 trainees |
 
 ---
 
@@ -272,8 +272,8 @@ Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades
 - **AC:** GR-35, GR-36
 - **Steps:** Use a trainee name with "Ñ", a comma and a quote, and a competency title starting with `=`. Export a batch of 5 and of 30 trainees with statement logging on. Stop the server and export.
 - **Expected:** Names shown correctly, values quoted, the `=` title shown as text and not run. Same number of statements. An error message, nothing written.
-- **Result:** PARTIAL. 2026-12-01: names, quoting, the `=` value and the stopped server all PASS. Statement count with 5 and 30 trainees not measured
+- **Result:** PASS. 2026-12-01: names, quoting, the `=` value and the stopped server all PASS. Statement count measured on a throwaway Docker database with every statement logged: 9 statements for 5 trainees and 9 for 30, all reads, nothing written
 
 ---
 
-## Summary: 35 PASS, 1 PARTIAL (GR-23). 36 criteria. Test cases: 13 PASS, 2 PARTIAL (GR-TC-10, GR-TC-15) of 15
+## Summary: 35 PASS, 1 PARTIAL (GR-23). 36 criteria. Test cases: 14 PASS, 1 PARTIAL (GR-TC-10) of 15
