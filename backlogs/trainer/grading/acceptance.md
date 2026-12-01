@@ -10,7 +10,7 @@
 | **Backend** | `/api/trainer/grades` |
 | **Depends on** | MP-69, the competencies and outcomes (`trainer/grades-competencies`), and Class Management (MP-66) |
 | **Feeds** | Trainee Dashboard (MP-30), Trainer Dashboard (MP-65), Trainer clearance (MP-61) |
-| **Migration** | `20261202_grading` (needs `20261201_competency_setup` from MP-69) |
+| **Migration** | `20261202_grading` (needs `20261201_competency_setup` from MP-69). Not applied to Supabase. Rehearsed on a copy of the Supabase structure 2026-12-01: applies cleanly (see Migration Rehearsal) |
 | **Split** | Taken out of MP-69 on 2026-11-30 |
 
 ---
@@ -273,6 +273,32 @@ Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades
 - **Steps:** Use a trainee name with "Ñ", a comma and a quote, and a competency title starting with `=`. Export a batch of 5 and of 30 trainees with statement logging on. Stop the server and export.
 - **Expected:** Names shown correctly, values quoted, the `=` title shown as text and not run. Same number of statements. An error message, nothing written.
 - **Result:** PASS. 2026-12-01: names, quoting, the `=` value and the stopped server all PASS. Statement count measured on a throwaway Docker database with every statement logged: 9 statements for 5 trainees and 9 for 30, all reads, nothing written. The stopped-server step was repeated in the browser run by Chelsea Colaljo (project leader) on a throwaway Docker database (`mp69_uat`)
+
+---
+
+## Migration Rehearsal (2026-12-01)
+
+Before applying `20261202_grading` to Supabase, it was checked on Supabase (read only) and tried on a copy of its structure.
+
+**Supabase, read only** (a read-only session, SELECT only):
+
+| Check | Result |
+|---|---|
+| Rows in `trainee_outcome_status` | 0. Nothing has been graded |
+| Two results for the same trainee and outcome (would break the new unique index) | 0 |
+| Rows with no enrollment or no outcome | 0 |
+| `20261201_competency_setup` | Applied |
+| `20261202_grading`, `outcome_assessment_history` | Not applied, table does not exist |
+
+**Rehearsal on Docker** (database `mp71_rehearsal` in the `mp69_uat` container, removed afterwards):
+
+1. A structure-only `pg_dump` of the Supabase `public` schema, with no data, plus the rows of `_prisma_migrations`, restored into an empty database. 44 tables, 19 migrations recorded, the latest MP-69's `20261201_competency_setup`. The `pg_trgm` extension was created first, because a schema dump leaves out extensions and Supabase already has it.
+2. `prisma migrate status`: only `20261202_grading` pending, the same as Supabase.
+3. `prisma migrate deploy`: applied with no error. Status after: up to date.
+4. `prisma migrate diff` between the database and `schema.prisma`: no difference.
+5. Created: the table `outcome_assessment_history` with row level security on, the unique indexes `outcome_assessment_history_attempt_key` and `trainee_outcome_status_enrollment_id_learning_outcome_id_key`, and the column `trainee_outcome_status.assessment_method`.
+
+**Result:** the migration applies cleanly to the current Supabase structure. Apply it with `prisma migrate deploy` together with the MP-71 merge, with the project leader (O-42). The duplicate check holds only while `trainee_outcome_status` is empty, so run it again if it has rows by then.
 
 ---
 
