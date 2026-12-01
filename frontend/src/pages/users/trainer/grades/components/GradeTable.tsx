@@ -3,6 +3,7 @@ import {
   COMPETENCY_RESULT_LABELS,
   METHOD_LABELS,
   STATUS_WORDS,
+  type CompetencyResult,
   type GradeMatrix,
   type MatrixTrainee,
   type OutcomeResultStatus,
@@ -16,6 +17,16 @@ import { cardClass, primaryButtonClass } from '../../shared/form-styles'
 
 const LEGEND: OutcomeResultStatus[] = ['PASSED', 'FAILED', 'PENDING', 'NOT_YET_ASSESSED']
 const checkboxClass = 'h-4 w-4 shrink-0 accent-blue-900'
+/** Short words for the competency result column. The full words are in its tooltip. */
+const RESULT_SHORT: Record<CompetencyResult, string> = {
+  COMPETENT: 'Competent',
+  NOT_YET_COMPETENT: 'NYC',
+  IN_PROGRESS: 'In progress',
+  NOT_ASSESSED: 'Not yet',
+  NO_OUTCOMES: 'No outcomes',
+}
+/** A line between competencies, so each group reads as one block. */
+const groupEdge = 'border-l border-slate-200'
 
 interface GradeTableProps {
   matrix: GradeMatrix
@@ -41,7 +52,7 @@ export default function GradeTable({ matrix, trainees, picked, onPick, onGrade, 
           <h2 className="font-semibold text-slate-900">Grade sheet</h2>
           <p className="mt-0.5 text-sm text-slate-500">
             {trainees.length} {trainees.length === 1 ? 'trainee' : 'trainees'}
-            {canGrade && hasOutcomes && ' · Select a result to grade it, or tick several trainees'}
+            {canGrade && hasOutcomes && ' · Select a cell to grade it, or tick several trainees'}
           </p>
         </div>
         {canGrade && hasOutcomes && (
@@ -51,31 +62,32 @@ export default function GradeTable({ matrix, trainees, picked, onPick, onGrade, 
         )}
       </div>
 
-      <ul aria-label="Legend" className="flex flex-wrap gap-x-6 gap-y-2 border-b border-slate-200 px-5 py-3">
+      <ul aria-label="Legend" className="flex flex-wrap gap-x-5 gap-y-2 border-b border-slate-200 bg-slate-50/60 px-5 py-2.5">
         {LEGEND.map((status) => {
-          const { icon: Icon, classes } = STATUS_LOOK[status]
-          const words = STATUS_WORDS[status]
+          const { icon: Icon, classes, abbr } = STATUS_LOOK[status]
           return (
             <li key={status} className="flex items-center gap-2 text-xs text-slate-600">
-              <span className={`flex h-5 w-5 items-center justify-center border ${classes}`}>
-                <Icon size={12} aria-hidden="true" />
+              <span className={`inline-flex h-6 min-w-6 items-center justify-center gap-1 border px-1.5 text-[11px] font-bold ${classes}`}>
+                <Icon size={11} aria-hidden="true" />
+                {abbr}
               </span>
-              {status === 'FAILED' ? `${words.short}: ${words.long}` : words.long}
+              {STATUS_WORDS[status].long}
             </li>
           )
         })}
+        <li className="text-xs text-slate-500">Point at a cell or heading for details</li>
       </ul>
 
       <div className="relative max-h-[70vh] overflow-auto">
-        <table className="w-full border-separate border-spacing-0 text-left text-sm">
-          <thead className="sticky top-0 z-20">
+        <table className="w-max min-w-full border-separate border-spacing-0 text-left text-sm">
+          <thead className="sticky top-0 z-20 bg-white">
             <tr>
               <th
                 rowSpan={2}
                 scope="col"
-                className="sticky left-0 z-10 w-44 min-w-44 border-b border-r border-slate-200 bg-slate-50 px-4 py-3 align-bottom sm:w-72 sm:min-w-72 sm:px-5"
+                className="sticky left-0 z-10 w-44 min-w-44 border-b border-r border-slate-200 bg-white px-3 py-2.5 align-bottom sm:w-64 sm:min-w-64 sm:px-4"
               >
-                <label className="flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                <label className="flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
                   {canGrade && (
                     <input
                       type="checkbox"
@@ -93,35 +105,38 @@ export default function GradeTable({ matrix, trainees, picked, onPick, onGrade, 
                   key={c.id}
                   colSpan={c.outcomes.length + 1}
                   scope="colgroup"
-                  className="border-b border-r border-slate-200 bg-slate-50 px-4 py-3 align-top font-normal"
+                  title={`${CATEGORY_LABELS[c.category]} · ${c.code} · ${c.title}`}
+                  className={`${groupEdge} border-b border-slate-200 bg-white px-3 pb-1.5 pt-2.5 align-top font-normal`}
                 >
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className={`px-2 py-0.5 text-xs font-semibold ${CATEGORY_LOOK[c.category].tag}`}>
+                  <span className="flex items-center gap-1.5">
+                    <span className={`px-1.5 py-px text-[10px] font-bold uppercase tracking-wide ${CATEGORY_LOOK[c.category].tag}`}>
                       {CATEGORY_LABELS[c.category]}
                     </span>
-                    <span className="font-mono text-xs text-slate-500">{c.code}</span>
+                    <span className="font-mono text-[11px] text-slate-400">{c.code}</span>
                   </span>
-                  <span className="mt-1.5 block min-w-32 text-sm font-semibold text-slate-900">{c.title}</span>
+                  <span className="mt-1 line-clamp-2 max-w-[18rem] text-xs font-semibold leading-snug text-slate-800">{c.title}</span>
                 </th>
               ))}
             </tr>
             <tr>
               {columns.flatMap((c) => [
-                ...c.outcomes.map((o) => (
+                ...c.outcomes.map((o, index) => (
                   <th
                     key={o.id}
                     scope="col"
-                    title={o.description}
-                    className="min-w-40 border-b border-slate-200 bg-white px-3 py-2.5 align-top font-normal"
+                    title={`Learning outcome ${o.number}: ${o.description}`}
+                    className={`${index === 0 ? groupEdge : ''} w-14 min-w-14 cursor-help border-b border-slate-200 bg-white px-1 pb-2 text-center align-bottom text-[11px] font-semibold text-slate-500`}
                   >
-                    <span className="block text-xs font-semibold text-slate-700">Outcome {o.number}</span>
-                    <span className="mt-0.5 line-clamp-2 max-w-48 text-xs text-slate-500">{o.description}</span>
+                    <span aria-hidden="true">LO {o.number}</span>
+                    <span className="sr-only">
+                      {c.code} learning outcome {o.number}: {o.description}
+                    </span>
                   </th>
                 )),
                 <th
                   key={`${c.id}-result`}
                   scope="col"
-                  className="min-w-36 border-b border-r border-slate-200 bg-slate-50 px-3 py-2.5 text-center align-top text-xs font-semibold text-slate-700"
+                  className={`${c.outcomes.length === 0 ? groupEdge : ''} w-24 min-w-24 border-b border-slate-200 bg-slate-50 px-2 pb-2 text-center align-bottom text-[11px] font-semibold text-slate-500`}
                 >
                   Result
                 </th>,
@@ -134,14 +149,15 @@ export default function GradeTable({ matrix, trainees, picked, onPick, onGrade, 
               const selected = picked.includes(t.enrollmentId)
               const rowTone = selected ? 'bg-blue-50' : 'bg-white group-hover:bg-slate-50'
               const { overall, byCategory } = t.progress
+              const categories = byCategory.filter((c) => c.competenciesTotal > 0)
               return (
                 <tr key={t.enrollmentId} className="group">
-                  <th scope="row" className={`sticky left-0 z-10 border-b border-r border-slate-200 px-4 py-4 align-top font-normal sm:px-5 ${rowTone}`}>
-                    <label className="flex items-start gap-3">
+                  <th scope="row" className={`sticky left-0 z-10 border-b border-r border-slate-200 px-3 py-2.5 align-middle font-normal sm:px-4 ${rowTone}`}>
+                    <div className="flex items-start gap-3">
                       {canGrade && (
                         <input
                           type="checkbox"
-                          className={`mt-0.5 ${checkboxClass}`}
+                          className={`mt-1 ${checkboxClass}`}
                           aria-label={`Select ${t.name}`}
                           disabled={!enrolled}
                           checked={selected}
@@ -150,85 +166,88 @@ export default function GradeTable({ matrix, trainees, picked, onPick, onGrade, 
                           }
                         />
                       )}
-                      <span className="min-w-0">
-                        <span className="block font-semibold text-slate-900">{t.name}</span>
-                        <span className="mt-0.5 block text-xs text-slate-500">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="truncate font-semibold text-slate-900">{t.name}</span>
+                          <button
+                            type="button"
+                            title="Assessment history"
+                            aria-label={`Assessment history of ${t.name}`}
+                            onClick={() => onHistory(t)}
+                            className="shrink-0 p-0.5 text-slate-400 transition hover:text-blue-900 focus-visible:outline-2 focus-visible:outline-blue-900"
+                          >
+                            <History size={15} aria-hidden="true" />
+                          </button>
+                        </div>
+                        <span className="block text-xs text-slate-500">
                           {t.systemId}
                           {!enrolled && ` · ${enumLabel(t.enrollmentStatus)}`}
                         </span>
-                      </span>
-                    </label>
-                    <div className={canGrade ? 'sm:pl-7' : ''}>
-                      <p className="mt-3 text-xs text-slate-600">
-                        <span className="font-semibold text-slate-900">
-                          {overall.competenciesDone}/{overall.competenciesTotal}
-                        </span>{' '}
-                        competencies
-                      </p>
-                      <ProgressBar done={overall.competenciesDone} total={overall.competenciesTotal} className="mt-1.5" />
-                      <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                        {byCategory
-                          .filter((c) => c.competenciesTotal > 0)
-                          .map((c) => (
-                            <div key={c.category}>
-                              <dt className="text-slate-500">{CATEGORY_LABELS[c.category]}</dt>
-                              <dd className="text-slate-800">
-                                <span className="font-semibold">
-                                  {c.competenciesDone}/{c.competenciesTotal}
-                                </span>
-                                <span className="sr-only"> competencies,</span>
-                                <span className="block text-slate-500">
-                                  {c.outcomesDone}/{c.outcomesTotal}
-                                  <abbr title="learning outcomes" className="ml-1 no-underline">
-                                    LO
-                                  </abbr>
-                                </span>
-                              </dd>
-                            </div>
+                        <div
+                          className="mt-2 flex items-center gap-2 text-xs text-slate-600"
+                          title={categories
+                            .map((c) => `${CATEGORY_LABELS[c.category]}: ${c.competenciesDone}/${c.competenciesTotal} competencies, ${c.outcomesDone}/${c.outcomesTotal} outcomes`)
+                            .join('\n')}
+                        >
+                          <ProgressBar done={overall.competenciesDone} total={overall.competenciesTotal} className="flex-1" />
+                          <span className="shrink-0">
+                            <span className="font-semibold text-slate-900">
+                              {overall.competenciesDone}/{overall.competenciesTotal}
+                            </span>{' '}
+                            done
+                          </span>
+                        </div>
+                        <p className="mt-1 hidden text-[11px] text-slate-500 sm:block">
+                          {categories.map((c, i) => (
+                            <span key={c.category}>
+                              {i > 0 && <span aria-hidden="true"> · </span>}
+                              {CATEGORY_LABELS[c.category]} {c.competenciesDone}/{c.competenciesTotal}
+                              <span className="sr-only">
+                                {' '}
+                                competencies, {c.outcomesDone} of {c.outcomesTotal} learning outcomes
+                              </span>
+                            </span>
                           ))}
-                      </dl>
-                      <button
-                        type="button"
-                        aria-label={`Assessment history of ${t.name}`}
-                        onClick={() => onHistory(t)}
-                        className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-blue-800 hover:underline"
-                      >
-                        <History size={13} aria-hidden="true" />
-                        History
-                      </button>
+                        </p>
+                      </div>
                     </div>
                   </th>
                   {columns.flatMap((c) => [
-                    ...c.outcomes.map((o) => {
+                    ...c.outcomes.map((o, index) => {
                       const result = results.get(`${t.enrollmentId}:${o.id}`)
                       const status = result?.status ?? 'NOT_YET_ASSESSED'
-                      const { icon: Icon, classes } = STATUS_LOOK[status]
-                      const words = STATUS_WORDS[status]
+                      const { icon: Icon, classes, abbr } = STATUS_LOOK[status]
+                      const words = STATUS_WORDS[status].long
+                      const method = result?.method ? `, ${METHOD_LABELS[result.method]}` : ''
                       return (
-                        <td key={o.id} className={`border-b border-slate-100 px-3 py-4 align-top ${rowTone}`}>
+                        <td key={o.id} className={`${index === 0 ? groupEdge : ''} border-b border-slate-100 px-1 py-2.5 text-center align-middle ${rowTone}`}>
                           <button
                             type="button"
-                            title={`${words.long}. ${o.description}`}
-                            aria-label={`${t.name}, ${c.code} outcome ${o.number}: ${words.long}`}
+                            title={`${words}${method}\nLO ${o.number}: ${o.description}`}
+                            aria-label={`${t.name}, ${c.code} outcome ${o.number}: ${words}${method}`}
                             onClick={() => onGrade([t.enrollmentId], o.id)}
-                            className={`flex h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap border px-3 text-sm font-semibold transition hover:border-blue-900 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-blue-900 ${classes}`}
+                            className={`mx-auto flex h-8 w-12 items-center justify-center gap-0.5 border text-[11px] font-bold transition hover:border-blue-900 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-blue-900 ${classes}`}
                           >
-                            <Icon size={15} aria-hidden="true" />
-                            {words.short}
+                            <Icon size={12} aria-hidden="true" />
+                            {abbr}
                           </button>
-                          {result?.method && (
-                            <span className="mt-1.5 block text-center text-xs text-slate-500">{METHOD_LABELS[result.method]}</span>
-                          )}
                         </td>
                       )
                     }),
-                    <td key={`${c.id}-result`} className="border-b border-r border-slate-200 bg-slate-50 px-3 py-4 text-center align-top">
+                    <td
+                      key={`${c.id}-result`}
+                      className={`${c.outcomes.length === 0 ? groupEdge : ''} border-b border-slate-100 bg-slate-50 px-2 py-2.5 text-center align-middle`}
+                    >
                       {(() => {
                         const value = t.progress.competencies.find((x) => x.competencyId === c.id)?.result ?? 'NO_OUTCOMES'
                         return (
-                          <span className={`flex min-h-11 items-center justify-center px-2 py-1 text-xs font-semibold ${RESULT_LOOK[value]}`}>
+                          <span
+                            title={COMPETENCY_RESULT_LABELS[value]}
+                            className={`inline-block whitespace-nowrap px-2 py-1 text-[11px] font-semibold ${RESULT_LOOK[value]}`}
+                          >
                             <span className="sr-only">{c.code} result: </span>
-                            {COMPETENCY_RESULT_LABELS[value]}
+                            <span aria-hidden="true">{RESULT_SHORT[value]}</span>
+                            <span className="sr-only">{COMPETENCY_RESULT_LABELS[value]}</span>
                           </span>
                         )
                       })()}
