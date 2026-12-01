@@ -10,7 +10,7 @@
 | **Backend** | `/api/trainer/grades` |
 | **Depends on** | MP-69, the competencies and outcomes (`trainer/grades-competencies`), and Class Management (MP-66) |
 | **Feeds** | Trainee Dashboard (MP-30), Trainer Dashboard (MP-65), Trainer clearance (MP-61) |
-| **Migration** | `20261202_grading` (needs `20261201_competency_setup` from MP-69). Not applied to Supabase. Rehearsed on a copy of the Supabase structure 2026-12-01: applies cleanly (see Migration Rehearsal) |
+| **Migration** | `20261202_grading` (needs `20261201_competency_setup` from MP-69). Not applied to Supabase. Includes the database block on changing the attempt history (T-26). Rehearsed on a copy of the Supabase structure 2026-12-01, again after the block was added: applies cleanly (see Migration Rehearsal) |
 | **Split** | Taken out of MP-69 on 2026-11-30 |
 
 ---
@@ -142,7 +142,7 @@ Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades
 | GR-16 | Every save that changes a result adds one history row with the attempt number, result, method, date, remark, who and when. A save that changes nothing writes nothing | PASS | Was GC-28, GC-30 |
 | GR-17 | Changing a Competent result to NYC or In progress needs a reason of 5 to 500 characters | PASS | The In progress case is audit D-2. Was GC-29 |
 | GR-18 | The history shows every attempt of a trainee, newest first, including attempts on retired outcomes | PASS | Was GC-31, GC-14 |
-| GR-19 | The result and its history row are saved together or not at all. History cannot be edited or deleted, and an enrollment with history cannot be deleted | PASS | Was GC-42, GC-41 |
+| GR-19 | The result and its history row are saved together or not at all. History cannot be edited or deleted, and an enrollment with history cannot be deleted | PASS | Was GC-42, GC-41. Since 2026-12-01 the database itself refuses UPDATE, DELETE and TRUNCATE on `outcome_assessment_history` (T-26), checked on Docker: all three refused, while saving a new result and a reassessment through the app still work (attempts 1 and 2 added) |
 
 ### Result and progress
 
@@ -297,6 +297,8 @@ Before applying `20261202_grading` to Supabase, it was checked on Supabase (read
 3. `prisma migrate deploy`: applied with no error. Status after: up to date.
 4. `prisma migrate diff` between the database and `schema.prisma`: no difference.
 5. Created: the table `outcome_assessment_history` with row level security on, the unique indexes `outcome_assessment_history_attempt_key` and `trainee_outcome_status_enrollment_id_learning_outcome_id_key`, and the column `trainee_outcome_status.assessment_method`.
+6. Added the same day (T-26): the triggers `outcome_assessment_history_no_change` and `outcome_assessment_history_no_truncate`, which use `refuse_history_change` from MP-69. The rehearsal was run again from a new copy of the Supabase structure: applied with no error, no difference from `schema.prisma`, both triggers present.
+7. On `mp69_uat` the triggers were added to the applied migration (checksum updated, status up to date). `UPDATE`, `DELETE` and `TRUNCATE` on the history are refused with "keeps its history". Saving a new result and then a reassessment through the app returned 200 and added attempts 1 and 2.
 
 **Result:** the migration applies cleanly to the current Supabase structure. Apply it with `prisma migrate deploy` together with the MP-71 merge, with the project leader (O-42). The duplicate check holds only while `trainee_outcome_status` is empty, so run it again if it has rows by then.
 
