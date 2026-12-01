@@ -1,42 +1,11 @@
-import { apiFetch } from '../auth.api'
+import { request } from './trainer-api'
 import type {
-  Attempt,
   CompetencyCategory,
-  GradeBatch,
-  GradeMatrix,
   ProgramImpact,
   ProgramStructure,
-  ResultInput,
   SetupHistory,
   SetupProgram,
-} from '../../types/grades.type'
-
-const configuredApiUrl = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
-const API_URL = configuredApiUrl.replace(/\/$/, '').endsWith('/api')
-  ? configuredApiUrl.replace(/\/$/, '')
-  : `${configuredApiUrl.replace(/\/$/, '')}/api`
-
-export class GradesApiError extends Error {
-  status: number
-  constructor(message: string, status: number) {
-    super(message)
-    this.status = status
-  }
-}
-
-async function request<T>(path: string, method = 'GET', input?: object): Promise<T> {
-  const response = await apiFetch(`${API_URL}/trainer${path}`, {
-    method,
-    cache: 'no-store',
-    ...(input ? { body: JSON.stringify(input) } : {}),
-  })
-  const body = await response.json().catch(() => null)
-  if (!response.ok) {
-    const message = Array.isArray(body?.message) ? body.message.join(', ') : body?.message
-    throw new GradesApiError(message ?? 'Request failed', response.status)
-  }
-  return body as T
-}
+} from '../../types/competency.type'
 
 export interface CompetencyInput {
   category: CompetencyCategory
@@ -72,13 +41,4 @@ export const competencySetupApi = {
   setActive: (kind: Kind, id: string, active: boolean) =>
     request<ProgramStructure>(`/competencies/${kind}/${id}/${active ? 'reactivate' : 'retire'}`, 'POST'),
   remove: (kind: Kind, id: string) => request<ProgramStructure>(`/competencies/${kind}/${id}`, 'DELETE'),
-}
-
-export const gradesApi = {
-  batches: () => request<{ data: GradeBatch[] }>('/grades/batches'),
-  matrix: (batchId: string) => request<GradeMatrix>(`/grades/batches/${batchId}/matrix`),
-  trainee: (batchId: string, enrollmentId: string) =>
-    request<{ attempts: Attempt[] }>(`/grades/batches/${batchId}/trainees/${enrollmentId}`),
-  save: (batchId: string, results: ResultInput[]) =>
-    request<GradeMatrix & { saved: number }>(`/grades/batches/${batchId}/results`, 'PUT', { results }),
 }

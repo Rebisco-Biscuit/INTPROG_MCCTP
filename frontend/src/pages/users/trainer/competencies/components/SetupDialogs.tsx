@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { competencySetupApi } from '../../../../../api/users/trainer-grades.api'
+import { competencySetupApi } from '../../../../../api/users/trainer-competencies.api'
 import {
   CATEGORIES,
   CATEGORY_LABELS,
@@ -8,9 +8,9 @@ import {
   type ProgramStructure,
   type SetupCompetency,
   type SetupOutcome,
-} from '../../../../../types/grades.type'
-import FormDialog from './FormDialog'
-import { errorText, inputClass, labelClass } from './form-styles'
+} from '../../../../../types/competency.type'
+import FormDialog from '../../shared/FormDialog'
+import { errorText, inputClass, labelClass } from '../../shared/form-styles'
 
 interface CommonProps {
   /** Text about who else the change affects, when grading has started. */

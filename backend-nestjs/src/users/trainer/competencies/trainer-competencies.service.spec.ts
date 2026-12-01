@@ -181,17 +181,14 @@ describe('TrainerCompetenciesService', () => {
     writesNothing();
   });
 
-  it('checks both current results and past attempts before a delete', async () => {
+  it('checks for results before a delete', async () => {
     await service.deleteCompetency(USER, COMP);
 
     expect(prisma.learning_outcome.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           competency_id: COMP,
-          OR: [
-            { trainee_outcome_status: { some: {} } },
-            { assessment_history: { some: {} } },
-          ],
+          trainee_outcome_status: { some: {} },
         },
       }),
     );

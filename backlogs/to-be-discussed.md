@@ -380,17 +380,17 @@ The clearance form shows "Date completed" (the batch end date) only when the enr
 
 ---
 
-## 21. MP-69: open questions on grades and competencies
+## 21. MP-69 and MP-71: open questions on grades and competencies
 
 | Field | Value |
 |-------|-------|
-| **Related** | MP-69 audit (`trainer/grades-competencies/audit-dod.md`), `trainer/grades-competencies/acceptance.md` |
+| **Related** | Combined audit (`trainer/grades-competencies/audit-dod.md`). MP-69: rows 1, 3, 5. MP-71: rows 2, 4, 6, 7 |
 | **Added** | 2026-11-30 |
-| **Status** | OPEN GAP, to be answered before the migration is applied (row 1) and before the release |
+| **Status** | OPEN GAP, to be answered before the release |
 
 | # | Question | Built as | Answer |
 |---|----------|----------|--------|
-| 1 | Do real TESDA unit codes fit in 10 characters? | 10 characters (audit F-11) | To be answered |
+| 1 | How long may a unit code be? | 20 characters (fixes audit F-11) | Answered 2026-12-01: up to 20 |
 | 2 | Can grades be corrected after a batch is closed? | No, read-only | To be answered |
 | 3 | Must an Admin approve a trainer's list before it is used? | No | To be answered |
 | 4 | Is printing or exporting the grade sheet needed? | Not built | To be answered |
@@ -430,4 +430,4 @@ The clearance form shows "Date completed" (the batch end date) only when the enr
 | Open clearance request after the enrollment is withdrawn or dropped | MP-60, MP-61 | item 18 |
 | Keep a copy of the trainee information on a submitted clearance form | MP-60 | item 19 |
 | What fills "Date completed" after a trainer closes a batch | MP-60, MP-66 | item 20 |
-| Grades and competencies: code length, closed batches, approval, export, history on delete, two rules made while building | MP-69 | item 21 |
+| Grades and competencies: code length, closed batches, approval, export, history on delete, two rules made while building | MP-69, MP-71 | item 21 |

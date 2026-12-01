@@ -1,5 +1,9 @@
 # Trainer Grades and Competencies (MP-69): Definition of Done Audit
 
+> **Split on 2026-11-30, after this audit.** MP-69 is now the competency setup (CS-1 to CS-26, `acceptance.md`) and MP-71 is the grading (GR-1 to GR-30, `trainer/grading/acceptance.md`). This report covers both and keeps the old numbers (GC-1 to GC-52, TC-01 to TC-17). Each new criterion lists the old numbers it came from.
+>
+> **Screens changed after this audit (2026-11-30).** The one page with Setup and Grading tabs became two sidebar pages, **Competencies** (`/trainer/competencies`) and **Grading** (`/trainer/grades`), with a new layout. No backend or database change. Checked again: frontend type check, lint and build, 29 extra checks, 4 screen state checks and the UAT run. The 83-check script passed on the new layout while it still had tabs, and was not run after the pages were separated.
+
 | Field | Value |
 |-------|-------|
 | **Date** | 2026-11-30 |
@@ -256,3 +260,11 @@ D-1 and D-2 were made while building and need the product owner's agreement.
 Sections 1, 6 and 7 describe the first run. The counts above replace them where they differ.
 
 | User acceptance scenarios | 4 of 4 PASS in a browser run with fresh test accounts, every step through the screens |
+
+---
+
+## Update of 2026-12-01 (after this audit)
+
+- MP-69 and MP-71 were put on separate branches. The one migration became two: `20261201_competency_setup` (MP-69) and `20261202_grading` (MP-71).
+- F-9 fixed: a program with setup history cannot be deleted. The same rule protects the attempt history of an enrollment (MP-71).
+- F-11 fixed: unit codes may be up to 20 characters.

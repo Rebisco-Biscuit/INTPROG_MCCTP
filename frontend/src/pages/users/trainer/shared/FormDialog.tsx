@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { UnsavedChangesModal } from '../../../../../components/common/UnsavedChangesModal'
+import { UnsavedChangesModal } from '../../../../components/common/UnsavedChangesModal'
+import { primaryButtonClass } from './form-styles'
 
 const FOCUSABLE = 'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])'
 
@@ -124,13 +125,13 @@ export default function FormDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex max-h-full w-full max-w-xl flex-col bg-white shadow-2xl"
+        className="flex max-h-full w-full max-w-2xl flex-col border-t-4 border-blue-900 bg-white shadow-2xl"
       >
-        <div className="border-b border-slate-200 px-6 py-4">
-          <h2 id={titleId} className="text-lg font-bold text-slate-900">
+        <div className="border-b border-slate-200 px-6 py-5 sm:px-8">
+          <h2 id={titleId} className="text-xl font-bold text-slate-900">
             {title}
           </h2>
-          {subtitle && <p className="mt-1 text-sm text-slate-600">{subtitle}</p>}
+          {subtitle && <p className="mt-1.5 text-sm leading-6 text-slate-600">{subtitle}</p>}
         </div>
         <form
           noValidate
@@ -140,7 +141,7 @@ export default function FormDialog({
             onSave?.()
           }}
         >
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+          <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-6 sm:px-8">
             {children}
             {error && (
               <p role="alert" className="border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -148,12 +149,12 @@ export default function FormDialog({
               </p>
             )}
           </div>
-          <div className="flex justify-end gap-3 border-t border-slate-200 bg-slate-50 px-6 py-4">
+          <div className="flex justify-end gap-3 border-t border-slate-200 bg-slate-50 px-6 py-4 sm:px-8">
             <button
               type="button"
               onClick={close}
               disabled={saving}
-              className="border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50"
+              className="border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-blue-900 hover:text-blue-900 disabled:opacity-50"
             >
               {onSave ? 'Cancel' : 'Close'}
             </button>
@@ -161,7 +162,7 @@ export default function FormDialog({
               <button
                 type="submit"
                 disabled={saving}
-                className="bg-blue-900 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-950 disabled:opacity-50"
+                className={primaryButtonClass}
               >
                 {saving ? 'Saving...' : saveLabel}
               </button>
