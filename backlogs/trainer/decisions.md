@@ -26,6 +26,9 @@ A structured record of decisions that affect the Trainer, with the reason for ea
 | T-22 | 2026-12-01 | MP-69 | Ticket owner | The database itself, on Supabase, blocks deleting history. Reason: it is crucial for auditing. Built as a block on delete, update and truncate | CS-17, migration `20261201_competency_setup` |
 | T-23 | 2026-12-01 | MP-69 | Engineering decision, delegated by the ticket owner | Unit codes that differ only in capital letters are the same code. The code is stored as typed. Reason: a unit code identifies one unit, and a second spelling would split its results | CS-7 |
 | T-24 | 2026-12-01 | MP-69 | Project leader (chlseacllj) | Apply `20261201_competency_setup` to Supabase after it passed on a throwaway database. Done the same day. This is the approval T-07 asks for. chlseacllj confirmed the same day that they are the project leader | `trainer/grades-competencies/audit-dod.md` section 8 |
+| T-25 | 2026-12-01 | MP-71 | Project leader | The grade sheet can be exported as a CSV file (GR-31 to GR-36). Printing is not part of it | `trainer/grading/acceptance.md` question 11. Replaces open item T-17 |
+| T-26 | 2026-12-01 | MP-71 | Project leader (chlseacllj) | Keep grading as built. The trainer edits the current grade by grading again. Each save adds an attempt to the history. A past attempt cannot be edited or deleted, and no one can delete an enrollment that has attempts. Not chosen: editing a past attempt in place. Reason: the history is the record of how and when a trainee was assessed, so a correction is a new attempt and the old ones stay | `trainer/grading/acceptance.md` GR-15 to GR-19. Settles open item T-20. Built the same day as a block in the database, as for the setup history (T-22): `outcome_assessment_history` refuses UPDATE, DELETE and TRUNCATE (migration `20261202_grading`) |
+| T-27 | 2026-12-01 | All | Project leader (chlseacllj) | An enrollment must never be hard deleted. The database should refuse DELETE and TRUNCATE on `enrollments`, so a deleted batch or trainee cannot remove them by cascade either. Leaving a program is done with the status (`WITHDRAWN`, `DROPPED`, `COMPLETED`). Reason: a delete cascades silently into grades, attendance, clearance, checklists and request forms. Found on 2026-12-01 when a test delete on the Docker database removed a trainee's enrollment that had no grading history. No app code deletes enrollments, batches, trainees or users today. Built as a separate ticket, not in MP-71 | `open-items.md` O-53 |
 
 ## Open
 
@@ -35,7 +38,6 @@ A structured record of decisions that affect the Trainer, with the reason for ea
 | T-14 | MP-69, MP-71 | Do the Admin or Registrar see the list or the grades? (question 12) | No |
 | T-15 | MP-69 | An optional source note on a competency (proposed, not confirmed) | Built |
 | T-16 | MP-71 | Can grades be corrected after a batch is closed? | No, read-only |
-| T-17 | MP-71 | Printing or exporting the grade sheet | Not built |
 | T-18 | MP-71 | `PENDING` means an assessment in progress, with a date and an optional method | Built |
 | T-19 | MP-71 | A reason is needed when Competent changes to In progress | Yes |
-| T-20 | MP-71 | The attempt history of an enrollment is also protected from deletion (follows from T-09). To be answered on MP-71 | Protected |
+| T-20 | MP-71 | The attempt history of an enrollment is also protected from deletion (follows from T-09). Answered on MP-71: the history has no delete or edit endpoint, and its foreign key to `enrollments` is `ON DELETE NO ACTION`, so an enrollment with history cannot be deleted (GR-19). Decided in T-26 | Protected |

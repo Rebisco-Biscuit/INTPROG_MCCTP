@@ -67,20 +67,22 @@ Closed since 2026-11-09: the migration `20261106_trainee_enrollment_transfers` w
 
 Open questions for MP-60 are items 18, 19 and 20 of `to-be-discussed.md`.
 
-## MP-69 and MP-71, Competency Setup and Grading (MP-69 on `staging`, added 2026-11-30)
+## MP-69 and MP-71, Competency Setup and Grading (MP-69 on `main`, MP-71 in a pull request into `dev`, added 2026-11-30)
 
 On 2026-12-01 the code was separated: MP-69 on `feature/MP-69` (PR #138), MP-71 on `feature/MP-71`, which builds on MP-69.
 
 | ID | Type | Item | Detail |
 |----|------|------|--------|
 | O-41 | Done | Review findings R-1 to R-8 fixed (PR #144, merged into `dev` 2026-12-01). Next: review and merge MP-71 | Review of PR #138, not independent |
-| O-42 | Do | Apply `20261202_grading` to Supabase with the MP-71 merge | `20261201_competency_setup` applied 2026-12-01. Needs the project leader |
-| O-43 | Check | Get user sign-off on the UAT scenarios (MP-69: 10, MP-71: 3) | MP-69: **signed off by Chelsea Colaljo (project leader), 2026-12-01, 10 of 10 PASS**. MP-71: not yet |
+| O-42 | Do | Apply `20261202_grading` to Supabase with the MP-71 merge | `20261201_competency_setup` applied 2026-12-01. Needs the project leader. Checked 2026-12-01: no duplicate results on Supabase (the table is empty), and the migration applied cleanly on a Docker copy of the Supabase structure (`trainer/grading/acceptance.md`, Migration Rehearsal). The final audit (2026-12-01) found the migration is not wrapped in a transaction (O-50, audit F-1): check `trainee_outcome_status` has no duplicate just before applying |
+| O-43 | Done | Get user sign-off on the UAT scenarios (MP-69: 10, MP-71: 5) | MP-69: **signed off by Chelsea Colaljo (project leader), 2026-12-01, 10 of 10 PASS**. MP-71: **signed off by Chelsea Colaljo (project leader), 2026-12-01, 5 of 5 PASS** |
 | O-44 | Check | After release, check grading on the deployed site | Supabase had no ongoing batch on 2026-11-30, so a trainer must start one first |
 | O-45 | Do | Use the shared progress function in the Trainee Dashboard, the Trainer Dashboard (MP-65) and the Trainer clearance (MP-61) | Audit F-8, criterion 38 |
+| O-53 | Do | New ticket: the database refuses to delete enrollments (T-27). A trigger refusing DELETE and TRUNCATE on `enrollments`, in its own branch and migration off `dev` | Decided 2026-12-01. No app code deletes enrollments, batches, trainees or users, so no feature changes. Test on a Docker copy of the Supabase structure first. Needs a Jira ticket |
+| O-54 | Tidy | The Docker test database `mp69_uat` lost the enrollment of UAT-S06 (Grace Torres) in Cookery 2026 Batch A | Removed by a test delete on 2026-12-01 that led to T-27. Dummy data, the UAT is already signed off. Re-enroll her if the database is used again |
 | O-46 | Do | Add unit tests for the rest of the setup service, its routes and the dashboard change | Audit of 2026-12-01, F-3 |
 | O-48 | Done | `20261201_competency_setup` runs in one transaction | Fixed 2026-12-01, F-1 |
-| O-50 | Do | On `feature/MP-71`: merge the fixes of MP-69, make `20261202_grading` all or nothing and answer T-20 | MP-71 |
+| O-50 | Do | On `feature/MP-71`: merge the fixes of MP-69, make `20261202_grading` all or nothing and answer T-20 | MP-71. Merge of MP-69 done, T-20 answered (T-26). **Still open: the migration is not wrapped in a transaction.** Confirmed by the final audit 2026-12-01 as finding F-1 (`trainer/grading/audit-dod.md`): a failure part-way (shown with a duplicate result) leaves the history table and the new column, and Prisma marks the migration as failed, which needs `prisma migrate resolve` and a manual clean-up. Supabase has no result row today, so it cannot fail that way now. Logged, not fixed, by decision of the ticket owner on 2026-12-01. If fixed later: `BEGIN;` and `COMMIT;` as in `20261201_competency_setup` (O-48), before O-42, then re-run the migration checks on a throwaway database |
 | O-49 | Done | PR #138 pushed, retitled and merged into `dev` on 2026-12-01 | `6397f54` |
 | O-51 | Done | Project leader's approval of the applied migration recorded | chlseacllj, 2026-12-01 (T-24) |
 | O-52 | Do | Release `staging` to `main`, then check the deployed Competencies page and Trainee Dashboard | Cleared by the final audit of `staging` (`2a45c31`), 2026-12-01 |
