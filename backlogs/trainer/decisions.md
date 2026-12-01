@@ -27,6 +27,7 @@ A structured record of decisions that affect the Trainer, with the reason for ea
 | T-23 | 2026-12-01 | MP-69 | Engineering decision, delegated by the ticket owner | Unit codes that differ only in capital letters are the same code. The code is stored as typed. Reason: a unit code identifies one unit, and a second spelling would split its results | CS-7 |
 | T-24 | 2026-12-01 | MP-69 | Project leader (chlseacllj) | Apply `20261201_competency_setup` to Supabase after it passed on a throwaway database. Done the same day. This is the approval T-07 asks for. chlseacllj confirmed the same day that they are the project leader | `trainer/grades-competencies/audit-dod.md` section 8 |
 | T-25 | 2026-12-01 | MP-71 | Project leader | The grade sheet can be exported as a CSV file (GR-31 to GR-36). Printing is not part of it | `trainer/grading/acceptance.md` question 11. Replaces open item T-17 |
+| T-26 | 2026-12-01 | MP-71 | Project leader (chlseacllj) | Keep grading as built. The trainer edits the current grade by grading again. Each save adds an attempt to the history. A past attempt cannot be edited or deleted, and no one can delete an enrollment that has attempts. Not chosen: editing a past attempt in place. Reason: the history is the record of how and when a trainee was assessed, so a correction is a new attempt and the old ones stay | `trainer/grading/acceptance.md` GR-15 to GR-19. Settles open item T-20 |
 
 ## Open
 
@@ -38,4 +39,4 @@ A structured record of decisions that affect the Trainer, with the reason for ea
 | T-16 | MP-71 | Can grades be corrected after a batch is closed? | No, read-only |
 | T-18 | MP-71 | `PENDING` means an assessment in progress, with a date and an optional method | Built |
 | T-19 | MP-71 | A reason is needed when Competent changes to In progress | Yes |
-| T-20 | MP-71 | The attempt history of an enrollment is also protected from deletion (follows from T-09). Answered on MP-71: the history has no delete or edit endpoint, and its foreign key to `enrollments` is `ON DELETE NO ACTION`, so an enrollment with history cannot be deleted (GR-19) | Protected |
+| T-20 | MP-71 | The attempt history of an enrollment is also protected from deletion (follows from T-09). Answered on MP-71: the history has no delete or edit endpoint, and its foreign key to `enrollments` is `ON DELETE NO ACTION`, so an enrollment with history cannot be deleted (GR-19). Decided in T-26 | Protected |
