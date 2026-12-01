@@ -1,26 +1,25 @@
-# MP-69 Trainer Competency Setup: Definition of Done Audit
+# MP-69 Trainer Competency Setup: Definition of Done Audit of `dev`
 
 | Field | Value |
 |-------|-------|
 | **Date** | 2026-12-01 |
-| **Audited** | Branch `feature/MP-69`, commit `bc668db`. Only untracked file: `text.txt` (not part of the work). The fixes of section 12 are commit `25916ad`. Pushed on 2026-12-01 |
-| **Compared with** | `origin/dev` `2b3f217`: 2 commits behind, 4 ahead, trial merge clean. 35 files, 1 migration added |
-| **How it was run** | Throwaway local PostgreSQL 17 (own cluster, port 55432), made-up accounts, the built backend, the Vite frontend, API script, headless Edge. Supabase was only read. Docker was not used |
-| **Not audited** | Grading (MP-71) and the grading half of CS-12 and CS-13. A real phone, screen readers, browsers other than Edge. The deployed site, load, and timing on Supabase. A race between a delete and a grade save (nothing on this branch saves grades). Acceptance by a user |
+| **Audited** | `dev` at `6397f54` (merge of PR #138), after `20261201_competency_setup` was applied to Supabase. No uncommitted code. Untracked `text.txt` is not part of the work |
+| **Compared with** | `dev` before the merge, `2b3f217`: 38 files, 1 migration added, no package file changed |
+| **How it was run** | Throwaway local PostgreSQL 17, made-up accounts, the built backend, the Vite frontend, API script, headless Edge. Supabase was only read during this audit. Docker was not used |
+| **Not audited** | Grading (MP-71) and the grading half of CS-12 and CS-13. The deployed site. Saving on Supabase. A real phone, screen readers, browsers other than Edge. Load, and timing on Supabase |
 | **Definition of Done used** | `acceptance.md`, Jira MP-69 and its migration safety comment |
+| **Earlier audits** | Branch: `audit-dod-branch-2026-12-01.md`. Combined with grading: `audit-dod-combined-2026-11-30.md` |
 
 ---
 
 ## 1. Verdict
 
-**Not ready to merge yet.** No criterion fails. What blocks it is the release state (updated after the fixes in section 12):
+**Works on `dev`. The Definition of Done is not met yet, so not ready for `staging` or `main`.** No criterion fails.
 
-1. The title and description of PR #138 still describe the combined work.
-2. The pull request has no review.
-3. `20261201_competency_setup` is not applied to Supabase. Without it the new page **and the existing Trainee Dashboard** would fail.
-4. No user has accepted the UAT scenarios.
-
-The code is fit for review into `dev`. F-3 is worth fixing too. Not for `main`.
+1. PR #138 was merged with **no recorded review** (F-13).
+2. No user has accepted the UAT scenarios.
+3. CS-12 and CS-13 stay partial until MP-71.
+4. Jira is still In Progress and out of date.
 
 **Criteria: 24 PASS, 2 PARTIAL, 0 NOT MET (26). Test cases: 10 PASS of 10. UAT: 10 PASS of 10 (audit run).**
 
@@ -29,33 +28,27 @@ The code is fit for review into `dev`. F-3 is worth fixing too. Not for `main`.
 | Area | Result |
 |------|--------|
 | Backend lint, whole project, no fix | PASS, 0 problems |
-| Backend `tsc --noEmit` and `nest build` | PASS |
-| Backend tests | PASS, 230 of 230 in 19 suites |
-| Prisma validate | PASS |
+| Backend `tsc --noEmit`, `nest build`, Prisma validate | PASS |
+| Backend tests | PASS, 234 of 234 in 19 suites |
 | Frontend `eslint .`, `tsc -b`, `vite build` | PASS. Bundle over 500 kB warning (735 kB) |
-| `npm audit`, backend | 28 (25 moderate, 3 high: `prisma`, `@prisma/config`, `effect`). No package file changed, so not new |
-| `npm audit`, frontend | 9 moderate, in lint tooling. No package file changed |
+| `npm audit` | Backend 28 (3 high), frontend 9 moderate. No package file changed, so not new |
 
 ## 3. Migration and Database
 
-One new migration: `20261201_competency_setup`.
-
 | # | Check | Result |
 |---|-------|--------|
-| 1 | All 18 migrations on an empty database (`0_init` byte-order mark removed in a copy, TECH-02) | PASS |
-| 2 | `migrate diff` against `schema.prisma` | Only the old drift (3 enums, 5 trainer columns, TECH-03), identical on `origin/dev`. Nothing for the new objects |
-| 3 | Upgrade of a **copy of the shared structure** (read-only dump) with 20 competencies and 60 outcomes | PASS. "No difference detected". Competency, outcome and user rows unchanged. Missing categories added (1 to 3) |
-| 4 | Second `migrate deploy` | Nothing pending |
-| 5 | MP-71's `20261202_grading` on top of it | PASS, rows unchanged, only the old drift on the fresh database |
-| 6 | Rows that break a new unique key (repeated code, repeated number) | Migration fails with a clear message, but **leaves part of its changes** (F-1) |
-| 7 | Foreign keys | History to program and to user: no action. Program to competency to outcome: cascade |
-| 8 | Row level security | On for every table in `public`, including the new one |
-| 9 | Indexes | History indexed by program and time. No index on `trainee_outcome_status.learning_outcome_id` (F-10) |
-| 10 | Shared database, read-only | PostgreSQL 17.6. 17 earlier migrations applied (one older rolled-back row), this one pending. Competency, outcome and result tables empty, 3 categories, row level security on |
+| 1 | All 18 migrations on an empty database | PASS |
+| 2 | `migrate diff` against the schema | Only the old drift (TECH-03), identical to `dev` before the merge |
+| 3 | Upgrade from before the merge with 20 competencies and 60 outcomes | PASS, rows unchanged. A second deploy has nothing to do |
+| 4 | Forced failures: repeated code, code differing in capitals, repeated number | PASS, all three stop and leave nothing behind. After fixing the data the migration applied. The message no longer names the cause (F-15) |
+| 5 | History protection, as the database owner | Update, delete, truncate, truncate by cascade and deleting a program are refused |
+| 6 | Row level security, foreign keys | On for every table. History to program and user: no action |
+| 7 | Supabase, read-only | Applied 2026-12-01 02:10 UTC. Up to date, **no difference** from the schema. Both triggers enabled, lower-case index present, 3 categories, competency, outcome, result and history tables empty |
+| 8 | Before the apply (same day) | Rehearsed on a copy of the Supabase structure with no difference. A backup of the structure and affected tables was saved outside the repository |
 
 ## 4. Evidence From Real Use
 
-None. The tables are empty on Supabase and the feature is not deployed.
+None. The competency tables on Supabase are empty.
 
 ## 5. Acceptance Criteria
 
@@ -67,20 +60,20 @@ None. The tables are empty on Supabase and the feature is not deployed.
 | CS-4 | PASS | 26 bad bodies, ids and pages gave 400 and saved nothing. Limits accepted (code 20, title 200, note 200, description 500, number 999) |
 | CS-5 | PASS | Empty state seen. Items under Basic, Common, Core, kept after a reload |
 | CS-6 | PASS | Same code accepted in a second program. Each program shows only its own list |
-| CS-7 | PASS | Added in all three categories. Repeats 409, also with spaces, with a retired competency and when sent at the same moment. A code that differs only in case is accepted (F-7) |
+| CS-7 | PASS | Added in all three categories. Repeats give 409, also with spaces, other capitals, a retired competency and two requests at once. `_` is an ordinary character. A competency can change the capitals of its own code |
 | CS-8 | PASS | Source note saved, returned and shown |
 | CS-9 | PASS | Outcomes added. A repeated number gives 409 |
-| CS-10 | PASS | Edit on old data 409, nothing changed. Two edits at once: one 200, one 409. Browser keeps the typed value. The list is not reloaded after discarding (F-4) |
-| CS-11 | PASS | New order seen by both trainers and on the Trainee Dashboard. An incomplete order is 409. An order sent from an old list is accepted (F-5) |
+| CS-10 | PASS | Edit on old data 409, nothing changed. Two edits at once: one 200, one 409. The browser keeps the typed value. The list is not reloaded after discarding (F-4) |
+| CS-11 | PASS | New order seen by both trainers and on the Trainee Dashboard. An incomplete order is 409. An old list is accepted, as decided (T-21) |
 | CS-12 | PARTIAL | With a current result: delete 409 for the outcome and its competency, button disabled. Without: deleted. A past result (attempt history) belongs to MP-71 and cannot exist on this branch |
 | CS-13 | PARTIAL | Retired items leave the list totals and the Trainee Dashboard, keep results and come back. "New grading" is MP-71 and was not run |
 | CS-14 | PASS | Counts "3 trainees in 2 ongoing batches" shown before adding and retiring, and it waits. No warning before grading. The result was inserted in the test database |
 | CS-15 | PASS | Result rows identical after add, edit, retire, reactivate and reorder |
 | CS-16 | PASS | All 12 kinds of change recorded with who, when and values. No-change saves wrote nothing |
-| CS-17 | PASS | Newest first, pages of 20 cover every row once, no route changes history. Protected by the application only (F-6) |
+| CS-17 | PASS | Newest first, pages of 20 cover every row once, no route changes history. The database refuses delete, update and truncate |
 | CS-18 | PASS | With the history insert forced to fail, all 9 kinds of change returned an error and saved nothing |
 | CS-19 | PASS | Deleting a program with history is refused by the foreign key. No import, upload or AI call in the code |
-| CS-20 | PASS | Fresh database and a copy of the shared structure: no difference for the new objects, existing rows unchanged |
+| CS-20 | PASS | Fresh database and an upgrade with rows: no difference for the new objects, rows unchanged. Supabase after applying: no difference from the schema |
 | CS-21 | PASS | Same statement count with 1 and 150 competencies on 4 reads (6, 6, 6, 5) |
 | CS-22 | PASS | Opened from its sidebar item. The program stays in the address and survives a refresh |
 | CS-23 | PASS | Loading, empty and error states with Retry seen. A failed save keeps the values |
@@ -91,6 +84,8 @@ None. The tables are empty on Supabase and the feature is not deployed.
 **Totals: 24 PASS, 2 PARTIAL, 0 NOT MET = 26.**
 
 ### Test cases
+
+All run again on `6397f54`.
 
 | Test case | Result | How |
 |-----------|--------|-----|
@@ -128,27 +123,25 @@ None. The tables are empty on Supabase and the feature is not deployed.
 
 | Test | Count | What it covers |
 |------|-------|----------------|
-| `trainer-competencies.service.spec.ts` | 12 | Scope, stale edit, repeats, delete, retire, order, row lock |
+| `trainer-competencies.service.spec.ts` | 16 | Scope, stale edit, repeats and capitals, delete, retire, order, row lock |
 | `competency-setup.dto.controller.spec.ts` | 14 | Input limits, role and guards |
-| Whole backend suite | 230 of 230 | 19 suites |
-| Coverage of the new code | | Constants and category order 100%, input rules 97% of lines, **setup service 51%**, controller 60% of lines and no route called, **trainee dashboard service 0%** |
-| Break-it check | **12 of 15 caught** | Missed: the taught-program check inside a change, the repeated-number check (the database key still refuses it), the history order. Source files restored |
-| API script | 112 of 112 | Criteria and test cases, security, concurrency, forced failure, statement counts, answers and log free of hashes and tokens. A first run had 4 wrong expectations in the script (200 instead of 201) and was repeated from an empty database |
-| Browser run (UAT) | 60 of 60 | See `uat.md` |
-| Migration checks | 10 | Section 3 |
-| Security and hygiene | | No `.env` tracked, no secret in the diff, no test accounts or passwords in the repository |
-| Manual checks by the owner | Not recorded | The owner said on 2026-12-01 that they had tested the page, before the code-length and history changes |
+| Whole backend suite | 234 of 234 | 19 suites |
+| Coverage of the new code | | Constants and category order 100%, input rules 97% of lines, **setup service 54%**, controller 60% of lines and no route called, **trainee dashboard service 0%** |
+| Break-it check | **14 of 17 caught** | Missed: the taught-program check inside a change, the repeated-number check (the database key still refuses it), the history order. Source files restored |
+| API script | 119 of 119 | Criteria and test cases, security, concurrency, forced failure, statement counts |
+| Browser run (UAT) | 61 of 61 | See `uat.md` |
+| Security and hygiene | | No `.env` tracked, no test accounts or passwords in the repository, answers and log free of hashes and tokens |
+| Manual checks by the owner | Not recorded | |
 
 ### Where the test data lived and what was cleaned up
 
 | Item | State |
 |------|-------|
-| Databases `aud_fresh`, `aud_dev`, `aud_copy`, `aud_bad`, `aud_e2e` | Dropped |
-| Structure copy of the shared database | Deleted |
-| Audit backend (port 3100) and frontend (port 5174) | Stopped |
-| Scripts, results and screenshots | Temporary folder outside the repository |
-| Local database `mp69` and its cluster | Kept running for the owner to look at the page (made-up data) |
-| Shared database | Read only. 0 audit accounts, 0 audit programs, no new table |
+| Throwaway audit databases | Dropped |
+| Audit backend (3100) and frontend (5174) | Stopped |
+| Scripts, results, screenshots | Temporary folder outside the repository |
+| Local databases `mp69` and `devlocal` | Kept for the owner to look at the app (made-up data) |
+| Shared database | Read only in this audit. 0 test accounts, 0 test programs |
 | Containers and volumes | None used |
 
 ## 7. Definition of Done Items
@@ -160,78 +153,44 @@ None. The tables are empty on Supabase and the feature is not deployed.
 | UAT run | DONE by the audit. User sign-off NOT DONE |
 | Unit tests cover the new code | PARTIAL (F-3) |
 | Lint, type check and build clean | DONE |
-| Migration tested only on throwaway databases | DONE |
-| Migration applied to the shared database | NOT DONE (needs the project leader) |
-| Code pushed, reviewed and merged | PARTIAL: pushed, not reviewed or merged |
-| Backlog updated | DONE with this audit |
-| Jira updated | NOT DONE (F-12) |
+| Migration tested on throwaway databases | DONE |
+| Migration applied to the shared database | DONE 2026-12-01, approved by the project leader |
+| Code reviewed and merged | PARTIAL: merged into `dev`, no review recorded |
+| Backlog updated | DONE with this audit, not committed |
+| Jira updated | NOT DONE |
 
 ## 8. Product Owner Decisions
 
-Logged in `backlogs/trainer/decisions.md`. Those that apply here: T-01, T-02, T-03, T-08, T-09, T-10, T-11, T-12. The code follows each of them as far as this ticket goes.
-
-Changes to the ticket on 2026-12-01:
-- **D-1** CS-19: history is kept, a program with setup history cannot be deleted (T-09).
-- **D-2** Unit codes up to 20 characters (T-10).
-- **D-3** Grading code and its migration moved to `feature/MP-71` (T-11).
+Logged in `trainer/decisions.md`. Apply here: T-01, T-02, T-03, T-07 to T-12, T-21 to T-24. The code follows them. The approval T-07 asks for was given by the project leader (chlseacllj) for this migration (T-24).
 
 ## 9. Findings
 
 | ID | Finding | Severity | Suggested action |
 |----|---------|----------|------------------|
-| F-1 | The migration is not all or nothing. When a unique key failed, the new history table, columns and wider code stayed | Medium | Wrap the script in `BEGIN` and `COMMIT` before it is applied anywhere. The tables are empty today |
-| F-2 | The latest commit is not pushed and PR #138 shows other code | Medium | **Done** 2026-12-01: pushed. Review still open |
-| F-3 | Weak unit tests: setup service half covered, no controller route called, dashboard change untested, 3 breaks missed | Medium | Add tests |
-| F-4 | After a refused stale edit, discarding leaves the old list on screen, so another edit is refused again until a reload | Low | Reload the list when the dialog closes after a 409 |
-| F-5 | A reorder made from an old list is accepted and replaces the other trainer's order | Low | Ask the owner (gap 1) |
-| F-6 | History is append-only in the application only. Direct SQL can delete rows | Low | Ask the owner (gap 2) |
-| F-7 | `BAS-1` and `bas-1` are both accepted in one program | Low | Ask the owner (gap 3) |
-| F-8 | Every outcome row's buttons are named only "Edit", "Retire" and "Delete" | Low | Add the outcome number to the name |
-| F-9 | With the server unreachable the message is "Failed to fetch" | Low | Show a plain message |
-| F-10 | Result lookups by learning outcome have no index | Low | Add one, here or in MP-71 |
-| F-11 | A reorder accepts at most 200 competencies, but adding has no limit | Low | Put the cap in the constants and apply it on add |
-| F-12 | Jira and parts of `acceptance.md` are out of date: old migration name, one migration, grading tables and a cascade in the schema proposal, old CS-19 text, code length still open | Low | Update both |
-| TECH-08 | Logout calls `/auth/logout` without `/api` and gets 404, so the server session stays | Medium, existing | `technical/logout-wrong-address` |
-| TECH-02, TECH-03 | Byte-order mark in `0_init`, old schema drift | Existing | Already logged |
+| F-13 | PR #138 was merged with no review recorded | Medium | Have someone review the merged change |
+| F-14 | **Closed.** chlseacllj confirmed on 2026-12-01 that they are the project leader, so the instruction to apply was the approval | Closed | None |
+| F-3 | Weak unit tests: setup service about half covered, no controller route called, dashboard change untested, 3 breaks missed | Medium | Add tests |
+| F-4 | After a refused stale edit the old list stays until a reload | Low | Reload the list when the dialog closes |
+| F-8 | Outcome row buttons share the names "Edit", "Retire", "Delete" | Low | Add the outcome number |
+| F-9 | With the server unreachable the message is "Failed to fetch" | Low | Plain message |
+| F-10 | No index for result lookups by learning outcome | Low | Add one, here or in MP-71 |
+| F-11 | A reorder accepts at most 200 competencies, adding has no limit | Low | Put the cap in the constants and apply it on add |
+| F-12 | Jira and parts of `acceptance.md` are out of date | Low | Update both |
+| F-15 | When the migration fails it reports only "current transaction is aborted" | Low | For any other database, read the cause in the PostgreSQL log |
+| TECH-08 | Logout does not reach the server | Medium, existing | Logged |
+
+Closed since the branch audit: F-1, F-2, F-6, F-7. No change by decision: F-5.
 
 ## 10. Questions for the Product Owner
 
-1. Should a reorder from an old list be refused, like an edit? Options: refuse (409), or keep "last save wins".
-2. Must the database itself block deleting history? Options: add a trigger, or keep it in the application.
-3. Are codes that differ only in upper and lower case the same code? Options: refuse them, or allow.
-4. The attempt history of an enrollment is now also protected from deletion (built in MP-71 under T-09). Is that intended?
+1. Who reviews the merged change?
+2. MP-71: is the attempt history of an enrollment also never to be deleted? (T-20)
 
 ## 11. Release Steps Still Open
 
-1. Update the title and description of PR #138.
-2. Review and merge PR #138 into `dev` with a merge commit.
-3. With the project leader's approval, apply `20261201_competency_setup` to Supabase together with the deploy.
-4. Get user sign-off in `uat.md`.
+1. Review the merged change.
+2. Get user sign-off in `uat.md`.
+3. Promote `dev` to `staging` and `main` (7 commits are not on `main`). The Supabase migration is already applied.
+4. Check the deployed site.
 5. Update Jira MP-69.
-6. Then MP-71.
-
----
-
-## 12. Fixes and Re-test, 2026-12-01 (commit `25916ad`)
-
-The sections above describe `bc668db`. These findings changed afterwards.
-
-| Finding | Now |
-|---------|-----|
-| F-1 | **Fixed.** The migration runs in one transaction |
-| F-5 | **No change, decided** (T-21) |
-| F-6 | **Fixed** (T-22). Triggers refuse update, delete and truncate of `competency_setup_history` |
-| F-7 | **Fixed** (T-23). Checked in the service and by a unique index on the lower-case code |
-
-| Re-test | Result |
-|---------|--------|
-| Fresh database | All 18 migrations applied. Only the old drift. Both triggers present, row level security on every table |
-| Upgrade of the `origin/dev` structure with 20 competencies and 60 outcomes | Rows unchanged. The copy of the shared structure was not taken again |
-| Failure with a repeated code, a code differing in capitals, a repeated number | Nothing left behind in all three. After fixing the data, `migrate resolve --rolled-back` and `migrate deploy` succeeded |
-| History protection, as the database owner | Update, delete, truncate, truncate by cascade and deleting a program are all refused |
-| Backend tests | 234 of 234 (service spec now 16). Lint, type check, build and Prisma validate pass |
-| Break-it check on the new code check | 3 of 3 caught |
-| API script | 118 of 118 |
-| UAT browser run | **Not repeated.** No screen code changed |
-
-Limit: an owner of the database can still remove the triggers on purpose. They stop deletion by the application, by scripts and by ordinary SQL.
+6. MP-71: merge `dev`, apply the same fixes, then its own review and migration.

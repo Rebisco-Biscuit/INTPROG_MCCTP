@@ -25,6 +25,7 @@ A structured record of decisions that affect the Trainer, with the reason for ea
 | T-21 | 2026-12-01 | MP-69 | Ticket owner | A reorder made from an old list is accepted, the last save wins | `trainer/grades-competencies/acceptance.md` CS-11 |
 | T-22 | 2026-12-01 | MP-69 | Ticket owner | The database itself, on Supabase, blocks deleting history. Reason: it is crucial for auditing. Built as a block on delete, update and truncate | CS-17, migration `20261201_competency_setup` |
 | T-23 | 2026-12-01 | MP-69 | Engineering decision, delegated by the ticket owner | Unit codes that differ only in capital letters are the same code. The code is stored as typed. Reason: a unit code identifies one unit, and a second spelling would split its results | CS-7 |
+| T-24 | 2026-12-01 | MP-69 | Project leader (chlseacllj) | Apply `20261201_competency_setup` to Supabase after it passed on a throwaway database. Done the same day. This is the approval T-07 asks for. chlseacllj confirmed the same day that they are the project leader | `trainer/grades-competencies/audit-dod.md` section 8 |
 
 ## Open
 
