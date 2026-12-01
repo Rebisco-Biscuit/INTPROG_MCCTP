@@ -1,4 +1,4 @@
-import { History } from 'lucide-react'
+import { Download, History } from 'lucide-react'
 import {
   COMPETENCY_RESULT_LABELS,
   METHOD_LABELS,
@@ -13,7 +13,7 @@ import { CATEGORY_LABELS } from '../../../../../types/competency.type'
 import ProgressBar from './ProgressBar'
 import { CATEGORY_LOOK } from '../../shared/category-looks'
 import { RESULT_LOOK, STATUS_LOOK } from './grade-looks'
-import { cardClass, primaryButtonClass } from '../../shared/form-styles'
+import { cardClass, primaryButtonClass, secondaryButtonClass } from '../../shared/form-styles'
 
 const LEGEND: OutcomeResultStatus[] = ['PASSED', 'FAILED', 'PENDING', 'NOT_YET_ASSESSED']
 const checkboxClass = 'h-4 w-4 shrink-0 accent-blue-900'
@@ -35,10 +35,13 @@ interface GradeTableProps {
   onPick: (ids: string[]) => void
   onGrade: (ids: string[], outcomeId?: string) => void
   onHistory: (trainee: MatrixTrainee) => void
+  /** Downloads the whole batch as a CSV file. */
+  onExport: () => void
+  exporting: boolean
 }
 
 /** Trainees down the side, learning outcomes across, grouped by competency. */
-export default function GradeTable({ matrix, trainees, picked, onPick, onGrade, onHistory }: GradeTableProps) {
+export default function GradeTable({ matrix, trainees, picked, onPick, onGrade, onHistory, onExport, exporting }: GradeTableProps) {
   const columns = matrix.competencies
   const canGrade = matrix.batch.canGrade
   const gradable = trainees.filter((t) => t.enrollmentStatus === 'ENROLLED')
@@ -55,11 +58,23 @@ export default function GradeTable({ matrix, trainees, picked, onPick, onGrade, 
             {canGrade && hasOutcomes && ' · Select a cell to grade it, or tick several trainees'}
           </p>
         </div>
-        {canGrade && hasOutcomes && (
-          <button type="button" disabled={picked.length === 0} onClick={() => onGrade(picked)} className={primaryButtonClass}>
-            Grade selected ({picked.length})
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={onExport}
+            disabled={exporting}
+            title="Download the whole batch as a CSV file"
+            className={secondaryButtonClass}
+          >
+            <Download size={15} aria-hidden="true" />
+            {exporting ? 'Exporting...' : 'Export CSV'}
           </button>
-        )}
+          {canGrade && hasOutcomes && (
+            <button type="button" disabled={picked.length === 0} onClick={() => onGrade(picked)} className={primaryButtonClass}>
+              Grade selected ({picked.length})
+            </button>
+          )}
+        </div>
       </div>
 
       <ul aria-label="Legend" className="flex flex-wrap gap-x-5 gap-y-2 border-b border-slate-200 bg-slate-50/60 px-5 py-2.5">
