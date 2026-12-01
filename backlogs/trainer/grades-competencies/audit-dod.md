@@ -1,270 +1,237 @@
-# Trainer Grades and Competencies (MP-69): Definition of Done Audit
-
-> **Split on 2026-11-30, after this audit.** MP-69 is now the competency setup (CS-1 to CS-26, `acceptance.md`) and MP-71 is the grading (GR-1 to GR-30, `trainer/grading/acceptance.md`). This report covers both and keeps the old numbers (GC-1 to GC-52, TC-01 to TC-17). Each new criterion lists the old numbers it came from.
->
-> **Screens changed after this audit (2026-11-30).** The one page with Setup and Grading tabs became two sidebar pages, **Competencies** (`/trainer/competencies`) and **Grading** (`/trainer/grades`), with a new layout. No backend or database change. Checked again: frontend type check, lint and build, 29 extra checks, 4 screen state checks and the UAT run. The 83-check script passed on the new layout while it still had tabs, and was not run after the pages were separated.
+# MP-69 Trainer Competency Setup: Definition of Done Audit
 
 | Field | Value |
 |-------|-------|
-| **Date** | 2026-11-30 |
-| **Audited** | Branch `feature/MP-69` on `1e74d51` (`origin/dev`). **Nothing committed:** 6 changed files and 24 new files, plus an untracked `text.txt` that is not part of the work. The audit changed no source code. F-1 to F-7 were fixed afterwards and checked again (section 13) |
-| **Compared with** | `origin/dev` at `1e74d51`: 0 commits behind, 1 migration added |
-| **Jira status** | To Do (checked 2026-11-30, when the work started). MP Sprint 5 |
-| **How it was run** | A throwaway local PostgreSQL 17, test accounts and data, the built backend and the Vite frontend. 83 API and headless Edge checks, 20 extra checks, 4 screen state checks, statement logging for the query counts, a break-it check, and a migration rehearsal on a structure copy of Supabase. Supabase was only read. Docker was not used |
-| **Not audited** | The deployed site. Browsers other than Edge. Screen readers. A real touch device. Saving against Supabase. Timing on Supabase. A load test. The Trainer Dashboard (MP-65) and Trainer clearance (MP-61), which are not built. The UAT scenarios (not run) |
-| **Definition of Done used** | The Jira ticket has **no Acceptance Criteria or Definition of Done section**. It points to the 52 criteria and 17 test cases in `acceptance.md`. Used those, the Sprint 5 migration safety comment, and the project's usual checks |
+| **Date** | 2026-12-01 |
+| **Audited** | Branch `feature/MP-69`, commit `bc668db`. Only untracked file: `text.txt` (not part of the work). The fixes of section 12 are commit `25916ad`. Pushed on 2026-12-01 |
+| **Compared with** | `origin/dev` `2b3f217`: 2 commits behind, 4 ahead, trial merge clean. 35 files, 1 migration added |
+| **How it was run** | Throwaway local PostgreSQL 17 (own cluster, port 55432), made-up accounts, the built backend, the Vite frontend, API script, headless Edge. Supabase was only read. Docker was not used |
+| **Not audited** | Grading (MP-71) and the grading half of CS-12 and CS-13. A real phone, screen readers, browsers other than Edge. The deployed site, load, and timing on Supabase. A race between a delete and a grade save (nothing on this branch saves grades). Acceptance by a user |
+| **Definition of Done used** | `acceptance.md`, Jira MP-69 and its migration safety comment |
 
-## Verdict
+---
 
-**Ready for review into `dev`. Not ready for `main`.** This verdict is after the fixes of section 13. The first audit run found 41 PASS, 11 PARTIAL and two concurrency faults.
+## 1. Verdict
 
-1. **50 of 52 criteria pass, 2 are partial** (38 and 52), none is unmet.
-2. **F-1 to F-7 are fixed** and checked again in the running application.
-3. **F-8 to F-11 stay open** (low).
-4. **Nothing is committed, reviewed or merged, and the migration is not on Supabase.**
+**Not ready to merge yet.** No criterion fails. What blocks it is the release state (updated after the fixes in section 12):
 
-## 1. Engineering checks
+1. The title and description of PR #138 still describe the combined work.
+2. The pull request has no review.
+3. `20261201_competency_setup` is not applied to Supabase. Without it the new page **and the existing Trainee Dashboard** would fail.
+4. No user has accepted the UAT scenarios.
 
-| # | Check | Result |
-|---|-------|--------|
-| 1 | Backend `eslint` (whole project, no fix) | PASS, 0 problems |
-| 2 | Backend `tsc --noEmit` and `nest build` | PASS |
-| 3 | Backend `jest` | PASS, 276 of 276 (21 suites). 72 cover the new code |
-| 4 | `prisma validate` | PASS |
-| 5 | Frontend `eslint .` and `tsc -b` | PASS |
-| 6 | Frontend `vite build` | PASS. Main bundle 741 kB, over the 500 kB warning (existing, larger with this page) |
-| 7 | `npm audit`, backend | 3 high in production dependencies, 28 in total. No `package.json` changed, so existing |
-| 8 | `npm audit`, frontend | 0 in production dependencies, 9 moderate in development ones. Existing |
-| 9 | New dependencies | None |
-| 10 | Frontend tests | The frontend has no test script |
+The code is fit for review into `dev`. F-3 is worth fixing too. Not for `main`.
 
-## 2. Migration and database
+**Criteria: 24 PASS, 2 PARTIAL, 0 NOT MET (26). Test cases: 10 PASS of 10. UAT: 10 PASS of 10 (audit run).**
 
-| # | Check | Result |
-|---|-------|--------|
-| 11 | Migrations added | PASS. Exactly 1, `20261201_grades_competencies` |
-| 12 | All migrations on an empty database, in order | PASS (byte-order mark of `0_init` stripped for the test, TECH-02) |
-| 13 | Compared with `schema.prisma` on a fresh database | PASS for the new objects. Only the known TECH-03 differences |
-| 14 | Rehearsal on a structure copy of Supabase with `prisma migrate deploy` | PASS. It was the only pending migration. Applied, up to date, no difference from `schema.prisma` |
-| 15 | Structure before and after the rehearsal | 0 columns, constraints or indexes removed or changed, 45 added |
-| 16 | Row level security after the rehearsal | 45 of 45 tables on, no table grants for `anon` or `authenticated` |
-| 17 | Categories | The 3 existing rows are not duplicated. A database without them gets them |
-| 18 | Data that breaks the new unique keys | The migration stops on the first duplicate and, run in one transaction, leaves nothing behind. Supabase holds no competency, outcome or result, so this cannot happen there today |
-| 19 | Foreign keys | New history rows block deleting an outcome that has attempts. Deleting a program cascades to its competencies and setup history (F-9) |
-| 20 | Indexes | Unique keys on program and code, competency and number, enrollment and outcome, and attempt number. Setup history by program and time |
-| 21 | Supabase: new objects | None present. **The migration is not applied** |
-| 22 | Supabase: data | 0 competencies, 0 outcomes, 0 results, 3 categories, 7 programs, **0 ongoing batches**, 0 test accounts |
-| 23 | Stored data after the tests | No current result without an attempt in the history |
+## 2. Engineering Checks
 
-## 3. Evidence from real use
+| Area | Result |
+|------|--------|
+| Backend lint, whole project, no fix | PASS, 0 problems |
+| Backend `tsc --noEmit` and `nest build` | PASS |
+| Backend tests | PASS, 230 of 230 in 19 suites |
+| Prisma validate | PASS |
+| Frontend `eslint .`, `tsc -b`, `vite build` | PASS. Bundle over 500 kB warning (735 kB) |
+| `npm audit`, backend | 28 (25 moderate, 3 high: `prisma`, `@prisma/config`, `effect`). No package file changed, so not new |
+| `npm audit`, frontend | 9 moderate, in lint tooling. No package file changed |
 
-None. The shared database has no competency or result, and cannot have the new data until the migration is applied.
+## 3. Migration and Database
 
-## 4. Acceptance Criteria
-
-| GC | Criterion (short) | Status | Evidence |
-|---|---|---|---|
-| 1 | Only trainers open the page | PASS | Browser: four other roles go to `/403` |
-| 2 | 401 and 403 on every endpoint | PASS | 20 endpoints with no token and four roles; forged token and wrong session 401 |
-| 3 | Setup only for programs taught | PASS | 404 for another program |
-| 4 | Grading only own batches | PASS | 404 for another batch |
-| 5 | Trainer and authors from the login | PASS | Authors sent in the body are ignored |
-| 6 | No personal data | PASS | Name and system ID only |
-| 7 | Input validation | PASS | API and unit tests |
-| 8 | Structure by category, empty state | PASS | API and browser |
-| 9 | Duplicate competency code 409 | PASS | Also two at the same moment |
-| 10 | Duplicate outcome number 409 | PASS | API |
-| 11 | Stale edit 409 | PASS | Two trainers of one program |
-| 12 | Order kept everywhere | PASS | Matrix and Trainee Dashboard |
-| 13 | No delete when there are results | PASS | Refused, also in 20 races with a save (F-1 fixed) |
-| 14 | Retire hides, keeps history, reactivates | PASS | The History button shows retired attempts (F-4 fixed) |
-| 15 | Impact warning and confirm | PASS | Browser |
-| 16 | One history row per change, none for no change | PASS | API and unit tests |
-| 17 | History timeline, no edit or delete | PASS | By convention |
-| 18 | Setup change all or nothing | PASS | Forced failure saved nothing |
-| 19 | Matrix of an ongoing batch | PASS | Browser |
-| 20 | Result with method, date, remark | PASS | No method 400 |
-| 21 | Date rules | PASS | Future and before the start 400 |
-| 22 | Only ongoing batches graded, others read-only | PASS | OPEN and CLOSED by API, CANCELLED by unit test, read-only view in the browser |
-| 23 | Only enrolled trainees | PASS | Withdrawn trainee keeps results, 400 on save |
-| 24 | No new result on a retired outcome | PASS | 409, and no result after a retire in 20 races (F-2 fixed) |
-| 25 | Bulk all or nothing | PASS | One bad row saved nothing |
-| 26 | One current result, also at the same moment | PASS | 5 rounds, one result and one attempt |
-| 27 | Reassess, earlier kept | PASS | API |
-| 28 | Attempt numbers without gaps | PASS | 1 to 4 in order |
-| 29 | Correction needs a reason | PASS | API and browser |
-| 30 | No change writes nothing | PASS | API and unit test |
-| 31 | Attempt history shown | PASS | API and browser dialog |
-| 32 | Stale save 409 | PASS | API |
-| 33 | No numeric score | PASS | Code search, input test |
-| 34 | Competency Competent rule, "No outcomes set" | PASS | Result column shows it (F-3 fixed) |
-| 35 | Competency result states | PASS | Result column per competency (F-3 fixed) |
-| 36 | Retired ignored | PASS | Matrix, totals, Trainee Dashboard |
-| 37 | Progress per trainee and batch, by category | PASS | By category for the batch and each trainee (F-3 fixed) |
-| 38 | One shared function used everywhere | PARTIAL | Grading uses it. The Trainee Dashboard counts outcomes itself; MP-65 and MP-61 are not built (F-8) |
-| 39 | Trainee Dashboard shows results and wording | PASS | Same endpoint shape, own results only |
-| 40 | Results survive setup changes | PASS | New outcome sets In progress, nothing deleted |
-| 41 | History tables append-only | PASS | No route. By convention |
-| 42 | Result and history saved together | PASS | Forced failure saved nothing |
-| 43 | Fixed query counts | PASS | Matrix, summary, setup view and bulk save of 5 and 30 |
-| 44 | Migration clean | PASS | Section 2 |
-| 45 | Program delete behaviour | PASS | Stated: cascades list and setup history when the program has no batch |
-| 46 | Choices kept in the URL | PASS | The selector shows the batch from the address (F-7 fixed) |
-| 47 | Empty, loading, error states | PASS | Browser, failed save keeps the typed values |
-| 48 | Warn before leaving with unsaved changes | PASS | Cancel, tab close and Back warn (F-5 fixed) |
-| 49 | Labels, keyboard, wide matrix, phone | PASS | Focus moves in, stays in, Escape closes, focus returns (F-6 fixed) |
-| 50 | Constants in one place on each side | PASS | Code reading |
-| 51 | Source note | PASS | Saved, shown, in history, length limit |
-| 52 | Everything typed is kept | PARTIAL | Manual typing only. **Deleting a program removes its setup history** (F-9) |
-
-Totals: **50 PASS, 2 PARTIAL (38, 52), 0 NOT MET**. That is 52.
-
-### 4a. Test cases
-
-| TC | Status | Note |
-|----|--------|------|
-| TC-01 to TC-04 | PASS | Access, ownership, setup, two lists |
-| TC-05 | PASS | After the fix of F-4 |
-| TC-06 to TC-11 | PASS | CANCELLED in TC-08 by unit test |
-| TC-12 | PASS | After the fix of F-3 |
-| TC-13 | PARTIAL | Trainee Dashboard only (MP-65, MP-61 not built) |
-| TC-14 to TC-16 | PASS | |
-| TC-17 | PASS | After the fixes of F-5 and F-6 |
-
-Totals: 16 PASS, 1 PARTIAL (TC-13). That is 17.
-
-### 4b. Jira description against the criteria
-
-The Jira description agrees with the backlog on the setup, grading, shared list, wording, history and out of scope. It has no criteria of its own and points to the 52 in `acceptance.md`.
-
-## 5. Security, integrity and performance
+One new migration: `20261201_competency_setup`.
 
 | # | Check | Result |
 |---|-------|--------|
-| 1 | Sign-in, role and ownership | PASS |
-| 2 | Bad input | PASS, nothing saved |
-| 3 | `.env` or secrets tracked | None |
-| 4 | Tokens or password hashes in the server log | None found |
-| 5 | All or nothing | PASS |
-| 6 | Two saves at once | PASS (one winner) |
-| 7 | Save against delete, 12 rounds | First run **FAIL** (500 on one side in 12 of 12). After the fix PASS: 20 rounds, one winner each, no 500 |
-| 8 | Save against retire, 12 rounds | First run **FAIL** (9 attempts timed after the retire). After the fix PASS: 20 rounds, 0 after the retire |
-| 9 | Query counts | Fixed. Local figures only |
-| 10 | Values defined on both sides | Limits, methods, categories, statuses |
+| 1 | All 18 migrations on an empty database (`0_init` byte-order mark removed in a copy, TECH-02) | PASS |
+| 2 | `migrate diff` against `schema.prisma` | Only the old drift (3 enums, 5 trainer columns, TECH-03), identical on `origin/dev`. Nothing for the new objects |
+| 3 | Upgrade of a **copy of the shared structure** (read-only dump) with 20 competencies and 60 outcomes | PASS. "No difference detected". Competency, outcome and user rows unchanged. Missing categories added (1 to 3) |
+| 4 | Second `migrate deploy` | Nothing pending |
+| 5 | MP-71's `20261202_grading` on top of it | PASS, rows unchanged, only the old drift on the fresh database |
+| 6 | Rows that break a new unique key (repeated code, repeated number) | Migration fails with a clear message, but **leaves part of its changes** (F-1) |
+| 7 | Foreign keys | History to program and to user: no action. Program to competency to outcome: cascade |
+| 8 | Row level security | On for every table in `public`, including the new one |
+| 9 | Indexes | History indexed by program and time. No index on `trainee_outcome_status.learning_outcome_id` (F-10) |
+| 10 | Shared database, read-only | PostgreSQL 17.6. 17 earlier migrations applied (one older rolled-back row), this one pending. Competency, outcome and result tables empty, 3 categories, row level security on |
 
-## 6. Browser checks (headless Edge)
+## 4. Evidence From Real Use
 
-Seen: other roles kept out, matrix with labels, unsaved warning on Cancel, method message, save, correction reason and attempts, bulk save, failed save keeping values, search and batch after refresh, closed batch read-only, setup add, retire and disabled delete, impact warning, tab and program after refresh, error and Retry, keyboard open of a cell, phone width on both tabs, fixed names in a wide matrix, empty states, Trainee Dashboard wording, no page errors.
+None. The tables are empty on Supabase and the feature is not deployed.
 
-## 7. Tests run (full inventory)
+## 5. Acceptance Criteria
 
-| Group | Count | What it checks |
-|-------|-------|----------------|
-| `competency-progress.spec.ts` | 9 | Result rule and progress counts |
-| `trainer-grades.service.spec.ts` | 21 | Save rules and refusals, attempts, Manila date |
-| `trainer-competencies.service.spec.ts` | 11 | Scope, stale edit, duplicates, delete, retire, order |
-| `grades.dto.controller.spec.ts` | 31 | Input limits, role and guards, logged-in user |
-| Whole backend suite | 276 of 276 | 21 suites |
-| Coverage of the new code | | Progress rule 100%, grading service 90% of lines, **setup service 51%**, setup controller routes not called by a test (F-10) |
-| Break-it check | 15 of 16 caught | Missed: removing the program row lock. A first run had a wrong test filter and was repeated. Source files restored |
-| API and browser script | 83 of 83 | 61 API, 22 browser |
-| Extra checks | 14 of 20 | The 6 failures are findings F-1/F-2 (one check), F-3 (two), F-5, F-6, F-7 |
-| Screen state checks | 4 of 4 | No ongoing batch, no outcome, no trainee, closed batch |
-| Migration and database | | Section 2 |
-| Manual checks by the owner | None yet | UAT-MP-69-1 to 4 NOT RUN |
+| # | Status | Evidence |
+|---|--------|----------|
+| CS-1 | PASS | 15 endpoints: 401 with no login, 403 as admin, registrar, encoder and trainee. Browser: another role goes to /403, no login goes to /landing |
+| CS-2 | PASS | 14 endpoints give 404 on another trainer's program. Cancelled-only and unknown programs 404. A closed-batch program can be set up |
+| CS-3 | PASS | Sent changed_by, updated_by, is_active and program_id were ignored. The logged-in trainer was recorded |
+| CS-4 | PASS | 26 bad bodies, ids and pages gave 400 and saved nothing. Limits accepted (code 20, title 200, note 200, description 500, number 999) |
+| CS-5 | PASS | Empty state seen. Items under Basic, Common, Core, kept after a reload |
+| CS-6 | PASS | Same code accepted in a second program. Each program shows only its own list |
+| CS-7 | PASS | Added in all three categories. Repeats 409, also with spaces, with a retired competency and when sent at the same moment. A code that differs only in case is accepted (F-7) |
+| CS-8 | PASS | Source note saved, returned and shown |
+| CS-9 | PASS | Outcomes added. A repeated number gives 409 |
+| CS-10 | PASS | Edit on old data 409, nothing changed. Two edits at once: one 200, one 409. Browser keeps the typed value. The list is not reloaded after discarding (F-4) |
+| CS-11 | PASS | New order seen by both trainers and on the Trainee Dashboard. An incomplete order is 409. An order sent from an old list is accepted (F-5) |
+| CS-12 | PARTIAL | With a current result: delete 409 for the outcome and its competency, button disabled. Without: deleted. A past result (attempt history) belongs to MP-71 and cannot exist on this branch |
+| CS-13 | PARTIAL | Retired items leave the list totals and the Trainee Dashboard, keep results and come back. "New grading" is MP-71 and was not run |
+| CS-14 | PASS | Counts "3 trainees in 2 ongoing batches" shown before adding and retiring, and it waits. No warning before grading. The result was inserted in the test database |
+| CS-15 | PASS | Result rows identical after add, edit, retire, reactivate and reorder |
+| CS-16 | PASS | All 12 kinds of change recorded with who, when and values. No-change saves wrote nothing |
+| CS-17 | PASS | Newest first, pages of 20 cover every row once, no route changes history. Protected by the application only (F-6) |
+| CS-18 | PASS | With the history insert forced to fail, all 9 kinds of change returned an error and saved nothing |
+| CS-19 | PASS | Deleting a program with history is refused by the foreign key. No import, upload or AI call in the code |
+| CS-20 | PASS | Fresh database and a copy of the shared structure: no difference for the new objects, existing rows unchanged |
+| CS-21 | PASS | Same statement count with 1 and 150 competencies on 4 reads (6, 6, 6, 5) |
+| CS-22 | PASS | Opened from its sidebar item. The program stays in the address and survives a refresh |
+| CS-23 | PASS | Loading, empty and error states with Retry seen. A failed save keeps the values |
+| CS-24 | PASS | Cancel, browser Back and closing the tab ask first |
+| CS-25 | PASS | Keyboard only add, focus kept and returned, no sideways scroll at 390 and 320 px, every button named. Outcome buttons share names (F-8) |
+| CS-26 | PASS | Limits and labels in one file on each side, matching the database. The reorder cap of 200 is written in the DTO only (F-11) |
+
+**Totals: 24 PASS, 2 PARTIAL, 0 NOT MET = 26.**
+
+### Test cases
+
+| Test case | Result | How |
+|-----------|--------|-----|
+| CS-TC-10 | PASS | Headless Edge: sidebar, refresh, leave warnings, requests blocked during a save, keyboard, widths 390 and 320 px (no real phone) |
+| CS-TC-01 | PASS | API: 401, 403, 404 and the recorded trainer |
+| CS-TC-02 | PASS | Browser UAT-MP-69-1 and API: empty state, three categories, two outcomes each, source note, reload |
+| CS-TC-03 | PASS | API and browser: same code in a second program, separate lists |
+| CS-TC-04 | PASS | API: 409 for repeats, 400 for bad values, nothing saved |
+| CS-TC-05 | PASS | API and browser with two trainers: second edit refused, new order shown to both and on the Trainee Dashboard |
+| CS-TC-06 | PASS | API and browser: delete refused with a result, done without, retire and reactivate, results unchanged |
+| CS-TC-07 | PASS | API and browser: counts shown, waits for confirmation, cancel changes nothing |
+| CS-TC-08 | PASS | API: 12 kinds of change, no row for no change, forced failure saved nothing |
+| CS-TC-09 | PASS | All migrations on an empty database and on a copy of the shared structure. Statement log with 1 and 150 competencies |
+
+**10 PASS of 10.**
+
+### User acceptance tests
+
+| Scenario | Audit run | Subject |
+|----------|-----------|---------|
+| UAT-MP-69-1 | PASS | Open Competencies from the menu |
+| UAT-MP-69-2 | PASS | Edit a competency and an outcome |
+| UAT-MP-69-3 | PASS | With a result on an outcome, try to delete it |
+| UAT-MP-69-4 | PASS | Once grading has started, add a competency, add an outcome, retire |
+| UAT-MP-69-5 | PASS | Two trainers of one program edit the same competency |
+| UAT-MP-69-6 | PASS | Read the setup history and open the older page |
+| UAT-MP-69-7 | PASS | Type a long code, save empty fields, a repeated code and number 1000 |
+| UAT-MP-69-8 | PASS | Type, then press Cancel, the browser Back button and close the tab |
+| UAT-MP-69-9 | PASS | Watch loading, block the server, retry, save while offline |
+| UAT-MP-69-10 | PASS | Add with the keyboard only |
+
+**10 PASS of 10. Accepted by a user: 0.**
+
+## 6. Tests Run (Full Inventory)
+
+| Test | Count | What it covers |
+|------|-------|----------------|
+| `trainer-competencies.service.spec.ts` | 12 | Scope, stale edit, repeats, delete, retire, order, row lock |
+| `competency-setup.dto.controller.spec.ts` | 14 | Input limits, role and guards |
+| Whole backend suite | 230 of 230 | 19 suites |
+| Coverage of the new code | | Constants and category order 100%, input rules 97% of lines, **setup service 51%**, controller 60% of lines and no route called, **trainee dashboard service 0%** |
+| Break-it check | **12 of 15 caught** | Missed: the taught-program check inside a change, the repeated-number check (the database key still refuses it), the history order. Source files restored |
+| API script | 112 of 112 | Criteria and test cases, security, concurrency, forced failure, statement counts, answers and log free of hashes and tokens. A first run had 4 wrong expectations in the script (200 instead of 201) and was repeated from an empty database |
+| Browser run (UAT) | 60 of 60 | See `uat.md` |
+| Migration checks | 10 | Section 3 |
+| Security and hygiene | | No `.env` tracked, no secret in the diff, no test accounts or passwords in the repository |
+| Manual checks by the owner | Not recorded | The owner said on 2026-12-01 that they had tested the page, before the code-length and history changes |
 
 ### Where the test data lived and what was cleaned up
 
 | Item | State |
 |------|-------|
-| Database | Throwaway local database `mp69`, **kept running for the owner to look at the page**. Rehearsal databases dropped, structure copy files deleted |
-| Servers | Backend and frontend still running for the same reason |
-| Scripts and test passwords | In a temporary folder outside the repository |
-| Shared database | Read only. 0 test accounts |
+| Databases `aud_fresh`, `aud_dev`, `aud_copy`, `aud_bad`, `aud_e2e` | Dropped |
+| Structure copy of the shared database | Deleted |
+| Audit backend (port 3100) and frontend (port 5174) | Stopped |
+| Scripts, results and screenshots | Temporary folder outside the repository |
+| Local database `mp69` and its cluster | Kept running for the owner to look at the page (made-up data) |
+| Shared database | Read only. 0 audit accounts, 0 audit programs, no new table |
 | Containers and volumes | None used |
 
-## 8. Definition of Done items
+## 7. Definition of Done Items
 
 | Item | Status |
 |------|--------|
-| Acceptance criteria met | PARTIAL: 50 of 52 (section 4) |
-| Unit tests pass and cover the new code | PARTIAL (F-10) |
-| Lint, type-check and build clean | DONE |
-| Migration tested only on a throwaway database | DONE |
-| Migration applied to the shared database | NOT DONE |
-| Browser check | DONE in headless Edge. Owner check not done |
-| Code committed, reviewed and merged | NOT DONE |
-| UAT | 4 PASS in a browser run (`uat.md`). User sign-off pending |
+| Acceptance criteria met | PARTIAL: 24 of 26, 2 wait for MP-71 |
+| Test cases run | DONE, 10 of 10 |
+| UAT run | DONE by the audit. User sign-off NOT DONE |
+| Unit tests cover the new code | PARTIAL (F-3) |
+| Lint, type check and build clean | DONE |
+| Migration tested only on throwaway databases | DONE |
+| Migration applied to the shared database | NOT DONE (needs the project leader) |
+| Code pushed, reviewed and merged | PARTIAL: pushed, not reviewed or merged |
 | Backlog updated | DONE with this audit |
-| Push log updated | Nothing pushed yet |
-| Jira updated | NOT DONE |
+| Jira updated | NOT DONE (F-12) |
 
-## 9. Decisions that change the ticket
+## 8. Product Owner Decisions
 
-| ID | Decision |
-|----|----------|
-| D-1 | A started assessment (In progress) needs a date. The method is optional for it |
-| D-2 | A correction needs a reason when Competent changes to Not Yet Competent **or** In progress |
-| D-3 | The Trainee Dashboard says Competent, Not Yet Competent and In progress instead of Passed, Failed and Pending, and hides retired items |
-| D-4 | Assumed answers kept: grading only while ongoing, no Admin approval, no export, one shared list per program |
+Logged in `backlogs/trainer/decisions.md`. Those that apply here: T-01, T-02, T-03, T-08, T-09, T-10, T-11, T-12. The code follows each of them as far as this ticket goes.
 
-D-1 and D-2 were made while building and need the product owner's agreement.
+Changes to the ticket on 2026-12-01:
+- **D-1** CS-19: history is kept, a program with setup history cannot be deleted (T-09).
+- **D-2** Unit codes up to 20 characters (T-10).
+- **D-3** Grading code and its migration moved to `feature/MP-71` (T-11).
 
-## 10. Findings
+## 9. Findings
 
 | ID | Finding | Severity | Suggested action |
 |----|---------|----------|------------------|
-| F-1 | A grade save and an outcome delete at the same time ended in a server error | High, **fixed** | Grading takes a shared lock on the program row |
-| F-2 | A save could succeed while its outcome was being retired | Medium, **fixed** | The same lock |
-| F-3 | The page left out each competency result, "No outcomes set" and competencies by category | Medium, **fixed** | Result column and totals by category |
-| F-4 | The history of a retired outcome could not be reached | Medium, **fixed** | History button per trainee |
-| F-5 | Browser Back discarded typed values | Medium, **fixed** | The dialog asks first |
-| F-6 | Dialog focus and Escape did not work | Medium, **fixed** | Focus moves in and is kept, Escape closes, focus returns |
-| F-7 | The selector showed another batch for an unlisted batch | Low, **fixed** | The batch from the address is listed |
-| F-8 | The Trainee Dashboard counts Competent outcomes itself instead of using the shared function. MP-65 and MP-61 must use it | Low | Return the progress from the dashboard API |
-| F-9 | Deleting a program removes its setup history | Low | Decide whether history must outlive a program. No page deletes programs |
-| F-10 | The setup service is only partly covered and its routes are not tested one by one. The missing lock is now caught by tests | Low | Add tests |
-| F-11 | Whether real TESDA codes fit in 10 characters is not confirmed | Low | Check real codes before applying the migration |
+| F-1 | The migration is not all or nothing. When a unique key failed, the new history table, columns and wider code stayed | Medium | Wrap the script in `BEGIN` and `COMMIT` before it is applied anywhere. The tables are empty today |
+| F-2 | The latest commit is not pushed and PR #138 shows other code | Medium | **Done** 2026-12-01: pushed. Review still open |
+| F-3 | Weak unit tests: setup service half covered, no controller route called, dashboard change untested, 3 breaks missed | Medium | Add tests |
+| F-4 | After a refused stale edit, discarding leaves the old list on screen, so another edit is refused again until a reload | Low | Reload the list when the dialog closes after a 409 |
+| F-5 | A reorder made from an old list is accepted and replaces the other trainer's order | Low | Ask the owner (gap 1) |
+| F-6 | History is append-only in the application only. Direct SQL can delete rows | Low | Ask the owner (gap 2) |
+| F-7 | `BAS-1` and `bas-1` are both accepted in one program | Low | Ask the owner (gap 3) |
+| F-8 | Every outcome row's buttons are named only "Edit", "Retire" and "Delete" | Low | Add the outcome number to the name |
+| F-9 | With the server unreachable the message is "Failed to fetch" | Low | Show a plain message |
+| F-10 | Result lookups by learning outcome have no index | Low | Add one, here or in MP-71 |
+| F-11 | A reorder accepts at most 200 competencies, but adding has no limit | Low | Put the cap in the constants and apply it on add |
+| F-12 | Jira and parts of `acceptance.md` are out of date: old migration name, one migration, grading tables and a cascade in the schema proposal, old CS-19 text, code length still open | Low | Update both |
+| TECH-08 | Logout calls `/auth/logout` without `/api` and gets 404, so the server session stays | Medium, existing | `technical/logout-wrong-address` |
+| TECH-02, TECH-03 | Byte-order mark in `0_init`, old schema drift | Existing | Already logged |
 
-## 11. Questions for the product owner
+## 10. Questions for the Product Owner
 
-1. Grading after a batch is closed: still not allowed?
-2. Must an Admin approve a trainer's list?
-3. Do real unit codes fit in 10 characters?
-4. Is printing or exporting the grade sheet needed?
-5. Must setup history survive the deletion of a program (F-9)?
-6. Are D-1 and D-2 acceptable?
+1. Should a reorder from an old list be refused, like an edit? Options: refuse (409), or keep "last save wins".
+2. Must the database itself block deleting history? Options: add a trigger, or keep it in the application.
+3. Are codes that differ only in upper and lower case the same code? Options: refuse them, or allow.
+4. The attempt history of an enrollment is now also protected from deletion (built in MP-71 under T-09). Is that intended?
 
-## 12. Release steps still open
+## 11. Release Steps Still Open
 
-1. ~~Fix F-1 to F-7~~ Done 2026-11-30.
-2. Commit, push, open a pull request into `dev` and have it reviewed.
-3. Apply `20261201_grades_competencies` to Supabase with the project leader's approval.
-4. Get user sign-off on the UAT scenarios (run in a browser 2026-11-30). Supabase has no ongoing batch today, so grading needs a trainer to start one.
-5. Update Jira and the push log.
-
-
-## 13. Fixes and second check (2026-11-30)
-
-| Check | Result |
-|-------|--------|
-| Backend tests, lint, type-check, both builds | PASS, 278 of 278 |
-| API and browser script on a fresh database | 83 of 83 |
-| Extra checks, including the fixes | 29 of 29 |
-| Screen state checks | 4 of 4 |
-| Save against delete, 20 rounds | 7 saves won, 13 deletes won, no server error |
-| Save against retire, 20 rounds | 0 results after a retire |
-| Break-it check, with the two lock cases | 17 of 17 caught |
-| Migration | Unchanged, still not applied to Supabase |
-
-Sections 1, 6 and 7 describe the first run. The counts above replace them where they differ.
-
-| User acceptance scenarios | 4 of 4 PASS in a browser run with fresh test accounts, every step through the screens |
+1. Update the title and description of PR #138.
+2. Review and merge PR #138 into `dev` with a merge commit.
+3. With the project leader's approval, apply `20261201_competency_setup` to Supabase together with the deploy.
+4. Get user sign-off in `uat.md`.
+5. Update Jira MP-69.
+6. Then MP-71.
 
 ---
 
-## Update of 2026-12-01 (after this audit)
+## 12. Fixes and Re-test, 2026-12-01 (commit `25916ad`)
 
-- MP-69 and MP-71 were put on separate branches. The one migration became two: `20261201_competency_setup` (MP-69) and `20261202_grading` (MP-71).
-- F-9 fixed: a program with setup history cannot be deleted. The same rule protects the attempt history of an enrollment (MP-71).
-- F-11 fixed: unit codes may be up to 20 characters.
+The sections above describe `bc668db`. These findings changed afterwards.
+
+| Finding | Now |
+|---------|-----|
+| F-1 | **Fixed.** The migration runs in one transaction |
+| F-5 | **No change, decided** (T-21) |
+| F-6 | **Fixed** (T-22). Triggers refuse update, delete and truncate of `competency_setup_history` |
+| F-7 | **Fixed** (T-23). Checked in the service and by a unique index on the lower-case code |
+
+| Re-test | Result |
+|---------|--------|
+| Fresh database | All 18 migrations applied. Only the old drift. Both triggers present, row level security on every table |
+| Upgrade of the `origin/dev` structure with 20 competencies and 60 outcomes | Rows unchanged. The copy of the shared structure was not taken again |
+| Failure with a repeated code, a code differing in capitals, a repeated number | Nothing left behind in all three. After fixing the data, `migrate resolve --rolled-back` and `migrate deploy` succeeded |
+| History protection, as the database owner | Update, delete, truncate, truncate by cascade and deleting a program are all refused |
+| Backend tests | 234 of 234 (service spec now 16). Lint, type check, build and Prisma validate pass |
+| Break-it check on the new code check | 3 of 3 caught |
+| API script | 118 of 118 |
+| UAT browser run | **Not repeated.** No screen code changed |
+
+Limit: an owner of the database can still remove the triggers on purpose. They stop deletion by the application, by scripts and by ordinary SQL.

@@ -4,7 +4,7 @@
 |-------|-------|
 | **Jira** | MP-69 |
 | **Type** | Feature (Competencies page, endpoints, one migration) |
-| **Status** | BUILT, in review (PR #138 into `dev`), not merged. 26 PASS of 26 criteria. Test cases: 10 PASS of 10. Migration `20261201_competency_setup` not applied to Supabase |
+| **Status** | BUILT, in review (PR #138 into `dev`), not merged. 24 PASS, 2 PARTIAL (CS-12, CS-13). Test cases: 10 PASS of 10. Migration `20261201_competency_setup` not applied to Supabase |
 | **Assignee** | Chelsea Cllj |
 | **Route** | `/trainer/competencies`, sidebar item **Competencies** |
 | **Backend** | `/api/trainer/competencies` |
@@ -65,6 +65,8 @@ Each competency added here becomes a group of columns in the grade sheet (MP-71)
 - **History.** Both history tables are append-only. The application has no update or delete for them.
 
 ## Schema Proposal (one migration)
+
+**Added 2026-12-01:** the migration runs in one transaction, one code per program ignoring capital letters, and triggers that refuse any change to the setup history.
 
 - `competency`: add `is_active` (boolean, default true), `updated_at`, `updated_by` (FK to users, nullable). Add **unique** (`program_id`, `competency_code`).
 - `learning_outcome`: add `is_active`, `updated_at`, `updated_by`. Add **unique** (`competency_id`, `outcome_number`).
@@ -134,63 +136,63 @@ Grading trainees (MP-71), the spreadsheet import, suggestions and PDF reading (s
 
 ## Acceptance Criteria
 
-Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades-competencies/audit-dod.md`, numbered GC-1 to GC-52 and TC-01 to TC-17). The new test cases were not run again one by one.
+Statuses and test case results are from the audit of 2026-12-01 (`trainer/grades-competencies/audit-dod.md`). "Was GC" numbers refer to `trainer/grades-competencies/audit-dod-combined-2026-11-30.md`.
 
 ### Access and security
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
-| CS-1 | Only the TRAINER role opens the page and calls the setup endpoints (401 with no login, 403 for other roles) | PASS | Was GC-1, GC-2 |
-| CS-2 | A trainer sets up only programs they teach or taught (a batch that is not cancelled). Any other program returns 404 | PASS | Was GC-3 |
-| CS-3 | The trainer comes from the login. Who changed something is never taken from the request | PASS | Was GC-5 |
-| CS-4 | Input is validated: bad ids, unknown category, empty or too long code, title, note or description, outcome number out of range, extra fields | PASS | Was GC-7 |
+| CS-1 | Only the TRAINER role opens the page and calls the setup endpoints (401 with no login, 403 for other roles) | PASS | 15 endpoints: 401 with no login, 403 as admin, registrar, encoder and trainee. Browser: another role goes to /403, no login goes to /landing |
+| CS-2 | A trainer sets up only programs they teach or taught (a batch that is not cancelled). Any other program returns 404 | PASS | 14 endpoints give 404 on another trainer's program. Cancelled-only and unknown programs 404. A closed-batch program can be set up |
+| CS-3 | The trainer comes from the login. Who changed something is never taken from the request | PASS | Sent changed_by, updated_by, is_active and program_id were ignored. The logged-in trainer was recorded |
+| CS-4 | Input is validated: bad ids, unknown category, empty or too long code, title, note or description, outcome number out of range, extra fields | PASS | 26 bad bodies, ids and pages gave 400 and saved nothing. Limits accepted (code 20, title 200, note 200, description 500, number 999) |
 
 ### Competencies and outcomes
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
-| CS-5 | The list shows by category (Basic, Common, Core) in the chosen order. A program with nothing set up shows an empty state with a way to add | PASS | Was GC-8 |
-| CS-6 | Every program has its own list. A new competency or outcome needs no code change. The same code may exist in two programs | PASS | Was GC-8, GC-9 |
-| CS-7 | The trainer adds a competency with category, code and title. A repeated code in one program is refused (409) | PASS | Was GC-9 |
-| CS-8 | A competency has an optional source note, saved and shown | PASS | Was GC-51 |
-| CS-9 | The trainer adds a learning outcome with a number and description. A repeated number in one competency is refused (409) | PASS | Was GC-10 |
-| CS-10 | The trainer edits a competency or outcome. An edit made on old data returns 409 and changes nothing | PASS | Was GC-11 |
-| CS-11 | The trainer reorders competencies and outcomes. The order is the same everywhere it is shown | PASS | Was GC-12 |
+| CS-5 | The list shows by category (Basic, Common, Core) in the chosen order. A program with nothing set up shows an empty state with a way to add | PASS | Empty state seen. Items under Basic, Common, Core, kept after a reload |
+| CS-6 | Every program has its own list. A new competency or outcome needs no code change. The same code may exist in two programs | PASS | Same code accepted in a second program. Each program shows only its own list |
+| CS-7 | The trainer adds a competency with category, code and title. A repeated code in one program is refused (409), whatever its capital letters | PASS | Added in all three categories. Repeats 409, also with spaces, with a retired competency and when sent at the same moment. A code that differs only in capital letters is refused, also when sent at the same moment (T-23) |
+| CS-8 | A competency has an optional source note, saved and shown | PASS | Source note saved, returned and shown |
+| CS-9 | The trainer adds a learning outcome with a number and description. A repeated number in one competency is refused (409) | PASS | Outcomes added. A repeated number gives 409 |
+| CS-10 | The trainer edits a competency or outcome. An edit made on old data returns 409 and changes nothing | PASS | Edit on old data 409, nothing changed. Two edits at once: one 200, one 409. Browser keeps the typed value. The list is not reloaded after discarding (F-4) |
+| CS-11 | The trainer reorders competencies and outcomes. The order is the same everywhere it is shown | PASS | New order seen by both trainers and on the Trainee Dashboard. An incomplete order is 409. An order sent from an old list is accepted, as decided (T-21) |
 
 ### Protections on the shared list
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
-| CS-12 | An item with no results can be deleted. One with any result, current or past, cannot (409) | PASS | Also in 20 races with a save (audit F-1). Was GC-13 |
-| CS-13 | Retiring hides an item from new grading and from the totals, keeps its results and history, and can be undone | PASS | Was GC-14, GC-36 |
-| CS-14 | Once grading has started, adding or retiring shows how many trainees and batches are affected and asks to confirm | PASS | Was GC-15 |
-| CS-15 | Adding, editing, retiring or reordering never deletes a result | PASS | Was GC-40 |
+| CS-12 | An item with no results can be deleted. One with any result, current or past, cannot (409) | PARTIAL | With a current result: delete 409 for the outcome and its competency, button disabled. Without: deleted. A past result (attempt history) belongs to MP-71 and cannot exist on this branch |
+| CS-13 | Retiring hides an item from new grading and from the totals, keeps its results and history, and can be undone | PARTIAL | Retired items leave the list totals and the Trainee Dashboard, keep results and come back. "New grading" is MP-71 and was not run |
+| CS-14 | Once grading has started, adding or retiring shows how many trainees and batches are affected and asks to confirm | PASS | Counts "3 trainees in 2 ongoing batches" shown before adding and retiring, and it waits. No warning before grading. The result was inserted in the test database |
+| CS-15 | Adding, editing, retiring or reordering never deletes a result | PASS | Result rows identical after add, edit, retire, reactivate and reorder |
 
 ### History and integrity
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
-| CS-16 | Every change writes a history row with who, when, the type and the old and new values. A save that changes nothing writes nothing | PASS | Was GC-16 |
-| CS-17 | The history shows newest first and cannot be edited or deleted by the application | PASS | Was GC-17, GC-41 |
-| CS-18 | A change and its history row are saved together or not at all | PASS | Was GC-18 |
-| CS-19 | The history is never purged. There is no import, file upload or AI call in this ticket. A program that has setup history cannot be deleted | PASS | Decided 2026-12-01 and checked on a local database: the delete is refused by the foreign key. Fixes audit F-9. Was GC-52, GC-45 |
+| CS-16 | Every change writes a history row with who, when, the type and the old and new values. A save that changes nothing writes nothing | PASS | All 12 kinds of change recorded with who, when and values. No-change saves wrote nothing |
+| CS-17 | The history shows newest first. Neither the application nor the database allows it to be edited, deleted or emptied | PASS | Newest first, pages of 20 cover every row once, no route changes history. The database refuses update, delete and truncate (T-22) |
+| CS-18 | A change and its history row are saved together or not at all | PASS | With the history insert forced to fail, all 9 kinds of change returned an error and saved nothing |
+| CS-19 | The history is never purged. There is no import, file upload or AI call in this ticket. A program that has setup history cannot be deleted | PASS | Deleting a program with history is refused by the foreign key. No import, upload or AI call in the code |
 
 ### Database and performance
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
-| CS-20 | The migration applies on a fresh database with no difference from the schema for the new objects, and removes no existing data | PASS | Was GC-44 |
-| CS-21 | Loading the list uses a fixed number of database queries, whatever its size | PASS | Was GC-43 |
+| CS-20 | The migration applies on a fresh database with no difference from the schema for the new objects, and removes no existing data | PASS | Fresh database and a copy of the shared structure: no difference for the new objects, existing rows unchanged |
+| CS-21 | Loading the list uses a fixed number of database queries, whatever its size | PASS | Same statement count with 1 and 150 competencies on 4 reads (6, 6, 6, 5) |
 
 ### Screen
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
-| CS-22 | Competencies is its own sidebar item. The chosen program stays in the address and survives a refresh | PASS | Was GC-46 |
-| CS-23 | Loading, empty and error states exist. A failed save keeps the typed values | PASS | Was GC-47 |
-| CS-24 | Leaving with unsaved values asks first | PASS | Was GC-48 |
-| CS-25 | The page works by keyboard and at phone width, and every button has a name | PASS | Was GC-49 |
-| CS-26 | Limits and labels are defined in one place on each side and match the database | PASS | Was GC-50 |
+| CS-22 | Competencies is its own sidebar item. The chosen program stays in the address and survives a refresh | PASS | Opened from its sidebar item. The program stays in the address and survives a refresh |
+| CS-23 | Loading, empty and error states exist. A failed save keeps the typed values | PASS | Loading, empty and error states with Retry seen. A failed save keeps the values |
+| CS-24 | Leaving with unsaved values asks first | PASS | Cancel, browser Back and closing the tab ask first |
+| CS-25 | The page works by keyboard and at phone width, and every button has a name | PASS | Keyboard only add, focus kept and returned, no sideways scroll at 390 and 320 px, every button named. Outcome buttons share names (F-8) |
+| CS-26 | Limits and labels are defined in one place on each side and match the database | PASS | Limits and labels in one file on each side, matching the database. The reorder cap of 200 is written in the DTO only (F-11) |
 
 ---
 
@@ -200,61 +202,61 @@ Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades
 - **AC:** CS-1 to CS-3
 - **Steps:** Call as each role and with no login. Open another trainer's program. Send a changed-by field.
 - **Expected:** 401, 403 and 404 as listed. The logged-in trainer is recorded.
-- **Result:** PASS, carried over from TC-01, TC-02 of the combined audit
+- **Result:** PASS. Run 2026-12-01, commit `bc668db`. API: 401, 403, 404 and the recorded trainer
 
 ### CS-TC-02
 - **AC:** CS-5 to CS-9
 - **Steps:** Open an empty program. Add a Basic, Common and Core competency, each with two outcomes and one source note.
 - **Expected:** Empty state first, then each item under its category, kept after a refresh.
-- **Result:** PASS, carried over from TC-03 of the combined audit
+- **Result:** PASS. Run 2026-12-01, commit `bc668db`. Browser UAT-MP-69-1 and API: empty state, three categories, two outcomes each, source note, reload
 
 ### CS-TC-03
 - **AC:** CS-6
 - **Steps:** Use the same code in a second program.
 - **Expected:** Accepted. Each program shows only its own list.
-- **Result:** PASS, carried over from TC-04 of the combined audit
+- **Result:** PASS. Run 2026-12-01, commit `bc668db`. API and browser: same code in a second program, separate lists
 
 ### CS-TC-04
 - **AC:** CS-4, CS-7, CS-9
 - **Steps:** Send a repeated code, a repeated number, empty and too long values.
 - **Expected:** 409 for repeats, 400 for bad values, nothing saved.
-- **Result:** PASS, carried over from TC-03 of the combined audit
+- **Result:** PASS. Run 2026-12-01, commit `bc668db`. API: 409 for repeats, 400 for bad values, nothing saved
 
 ### CS-TC-05
 - **AC:** CS-10, CS-11
 - **Steps:** Two trainers of one program edit the same item. Reorder.
 - **Expected:** The second edit is refused. The new order shows everywhere.
-- **Result:** PASS, carried over from TC-14, TC-03 of the combined audit
+- **Result:** PASS. Run 2026-12-01, commit `bc668db`. API and browser with two trainers: second edit refused, new order shown to both and on the Trainee Dashboard
 
 ### CS-TC-06
 - **AC:** CS-12, CS-13, CS-15
 - **Steps:** Try to delete an item with a result and one without. Retire and reactivate.
 - **Expected:** Refused for the first, done for the second. Results are kept.
-- **Result:** PASS, carried over from TC-05 of the combined audit
+- **Result:** PASS. Run 2026-12-01, commit `bc668db`. API and browser: delete refused with a result, done without, retire and reactivate, results unchanged
 
 ### CS-TC-07
 - **AC:** CS-14
 - **Steps:** Add and retire in a program that is being graded.
 - **Expected:** The warning shows the right counts and waits for confirmation.
-- **Result:** PASS, carried over from TC-06 of the combined audit
+- **Result:** PASS. Run 2026-12-01, commit `bc668db`. API and browser: counts shown, waits for confirmation, cancel changes nothing
 
 ### CS-TC-08
 - **AC:** CS-16 to CS-19
 - **Steps:** Make each kind of change and one with no change. Force the history insert to fail.
 - **Expected:** One row per change, none for no change, nothing saved on failure.
-- **Result:** PASS, carried over from TC-15 of the combined audit
+- **Result:** PASS. Run 2026-12-01, commit `bc668db`. API: 12 kinds of change, no row for no change, forced failure saved nothing
 
 ### CS-TC-09
 - **AC:** CS-20, CS-21
 - **Steps:** Apply all migrations to an empty database and compare. Count queries for a small and a large list.
 - **Expected:** No difference for the new objects. Same number of queries.
-- **Result:** PASS, carried over from TC-16 of the combined audit
+- **Result:** PASS. Run 2026-12-01, commit `bc668db`. All migrations on an empty database and on a copy of the shared structure. Statement log with 1 and 150 competencies
 
 ### CS-TC-10
 - **AC:** CS-22 to CS-26
 - **Steps:** Open from the sidebar, refresh, leave with unsaved values, stop the server and save, use the keyboard, open on a phone.
 - **Expected:** State kept, warning shown, values kept, usable by keyboard and phone.
-- **Result:** PASS, carried over from TC-17 of the combined audit
+- **Result:** PASS. Run 2026-12-01, commit `bc668db`. Headless Edge: sidebar, refresh, leave warnings, requests blocked during a save, keyboard, widths 390 and 320 px (no real phone)
 
 ---
 
@@ -269,4 +271,4 @@ Searched 2026-11-23. The search confirmed the three categories and that the Trai
 
 ---
 
-## Summary: 26 PASS of 26 criteria. Test cases: 10 PASS of 10
+## Summary: 24 PASS, 2 PARTIAL (CS-12, CS-13), 0 NOT MET. 26 criteria. Test cases: 10 PASS of 10
