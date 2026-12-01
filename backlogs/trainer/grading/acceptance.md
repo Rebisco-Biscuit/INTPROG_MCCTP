@@ -1,0 +1,246 @@
+# Trainer: Grading (Competent or Not Yet Competent per Learning Outcome)
+
+| Field | Value |
+|-------|-------|
+| **Jira** | MP-71 |
+| **Type** | Feature (Grading page, endpoints, one migration) |
+| **Status** | BUILT on `feature/MP-71`, which builds on `feature/MP-69`. No pull request yet, not merged. Migration not applied to Supabase. 29 PASS, 1 PARTIAL (GR-23). 30 criteria. Test cases: 11 PASS, 1 PARTIAL of 12 |
+| **Assignee** | Chelsea Cllj |
+| **Route** | `/trainer/grades`, sidebar item **Grading** |
+| **Backend** | `/api/trainer/grades` |
+| **Depends on** | MP-69, the competencies and outcomes (`trainer/grades-competencies`), and Class Management (MP-66) |
+| **Feeds** | Trainee Dashboard (MP-30), Trainer Dashboard (MP-65), Trainer clearance (MP-61) |
+| **Migration** | `20261202_grading` (needs `20261201_competency_setup` from MP-69) |
+| **Split** | Taken out of MP-69 on 2026-11-30 |
+
+---
+
+## User Story
+
+**As** a trainer,
+**I want** to grade each trainee of my batch as Competent or NYC (Not Yet Competent) on every learning outcome, with how they were assessed,
+**so that** the system knows each trainee's progress toward the qualification, and the dashboards and clearance can use it.
+
+## What the Trainer Can Do
+
+1. Choose one of the trainer's batches. A **matrix**: trainees as rows, learning outcomes as columns, grouped by category and competency.
+2. Each result is **Competent**, **Not Yet Competent** or not yet assessed, with the **assessment method** (written, practical or oral), the **date checked** and an optional remark.
+3. **Bulk grading.** Pick one outcome and several trainees, set one result, method and date for all (for example after a group demonstration).
+4. **Reassess.** A Not Yet Competent result can be graded again at any time. The new attempt is added to the history and becomes the current result.
+5. **Competency result** is worked out, not typed (see Rules).
+6. **Progress** per trainee and per batch: outcomes and competencies done out of the total, by category.
+7. **History** of every attempt for a trainee and an outcome: who, when, method, result, remark.
+
+The columns come from the program's list (MP-69). A new competency adds a group of columns and a new learning outcome adds a column, marked Not yet assessed, with no code change. Until MP-69 is merged, this can be built and tested with seeded dummy competencies.
+
+## Words on screen (decided 2026-11-23)
+
+| Database value | Shown as |
+|---|---|
+| `PASSED` | Competent |
+| `FAILED` | NYC (Not Yet Competent). The full words show in a tooltip and in exports |
+| no row, or `NOT_YET_ASSESSED` | Not yet assessed |
+| `PENDING` | In progress (the assessment was started, the result is not final) |
+
+The wording is **Competent** and **NYC**, decided by the project leader (Open Question 5). The short form NYC is used on the matrix and badges. The full words "Not Yet Competent" are used in the tooltip, the history and any text sentence.
+
+## Rules
+
+- **Who.** Only `TRAINER`. The trainer comes from the login, never from a query, body or path value.
+- **Grading scope.** A trainer grades only trainees (enrollments) in their own batches. Another trainer's batch returns 404.
+- **Batch status.** Grading needs the batch to be `ONGOING`. After `CLOSED` it is read-only (assumed, the same as attendance, Open Question 6).
+- **Who is graded.** Enrollments with status `ENROLLED`. A trainee who withdrew keeps earlier results, read-only.
+- **Date checked.** Not in the future (Asia/Manila) and not before the batch start date.
+- **Method.** One of `WRITTEN`, `PRACTICAL`, `ORAL`. Required for a Competent or Not Yet Competent result.
+- **Attempts.** Each save of a result that changes the status, the method, the date or the remark adds one history row with the next attempt number. The current row holds the latest. A save that changes nothing writes nothing.
+- **Changing a Competent result** to Not Yet Competent (a correction) needs a reason of 5 to 500 characters, logged.
+- **Competency result** (worked out): **Competent** when every active outcome of the competency has a current result of Competent. **Not Yet Competent** when at least one active outcome is Not Yet Competent and the rest are not all Competent. **In progress** when some have a result and none is Not Yet Competent. **Not assessed** when none has a result. Retired outcomes are ignored.
+- **Qualification progress** = competencies Competent out of active competencies, by category and in total. No score, no percentage grade.
+- **One shared function** works out the competency result and the progress, and is used by the Trainer Dashboard (MP-65), the Trainee Dashboard (MP-30) and the Trainer clearance (MP-61), so the numbers always agree.
+- **All or nothing.** A result, its history row and any update to the current row are saved in one transaction. A bulk grading is all or nothing.
+- **History.** Both history tables are append-only. The application has no update or delete for them.
+
+## Endpoints
+
+All `TRAINER` only (`JwtAuthGuard` and `RolesGuard`).
+
+### Grading (`/api/trainer/grades`)
+
+| Method and path | What |
+|---|---|
+| `GET /batches` | My `ONGOING` batches (and batches with results) |
+| `GET /batches/:batchId/matrix` | Trainees, active outcomes grouped by category and competency, the current results, the competency results and the progress |
+| `PUT /batches/:batchId/results` | Save one or many results (also the bulk case), all or nothing |
+| `GET /batches/:batchId/trainees/:enrollmentId` | One trainee's results and the attempt history |
+| `GET /batches/:batchId/summary` | Progress per trainee and for the batch |
+
+## Open Questions (TBA unless answered)
+
+Numbers are kept from the combined ticket.
+
+| # | Question | Answer or assumption |
+|---|---|---|
+| 2 | How are trainees graded? | **Answered 2026-11-23:** Competent or Not Yet Competent per learning outcome, no numbers |
+| 3 | Is the assessment method recorded? | **Answered 2026-11-23:** yes, written, practical or oral, chosen per result. **Not chosen:** a rule that an outcome needs all three methods |
+| 4 | What happens on Not Yet Competent? | **Answered 2026-11-23:** reassess any time, every attempt kept in a history |
+| 5 | The wording on screen | **Answered 2026-11-23:** Competent and NYC (Not Yet Competent) |
+| 6 | Can grades be corrected after the batch is closed? | **TBA.** Assumed: no, read-only after `CLOSED` |
+| 11 | Can the grade sheet be printed or exported (as in MP-67)? | **TBA.** Not in this ticket |
+| 12 | Does the Admin or Registrar see the structure or the grades? | **Assumed:** no, not in this ticket. The trainee sees their own on the Trainee Dashboard |
+| 13 | What does `PENDING` mean? | **Assumed:** the assessment was started and the result is not final. Shown as In progress |
+
+## Scope
+
+- **Backend:** the trainer grades module and the one shared function for the competency result and progress.
+- **Frontend:** the Grading page (the grade sheet, bulk grading, the attempt history).
+- **Tests:** unit tests for the grading service, DTOs, controller and the shared function.
+
+## Out of Scope
+
+Setting up competencies (MP-69), the Progress page (`/trainer/progress`), numeric grades, printing or exporting the grade sheet, correcting grades after a batch is closed, certificates, and filling the MP-61 clearance checks automatically.
+
+---
+
+## Acceptance Criteria
+
+Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades-competencies/audit-dod.md`, numbered GC-1 to GC-52 and TC-01 to TC-17). The new test cases were not run again one by one.
+
+### Access and security
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| GR-1 | Only the TRAINER role opens the grading page and calls its endpoints (401 with no login, 403 for other roles) | PASS | Was GC-1, GC-2 |
+| GR-2 | A trainer grades and reads only trainees of their own batches. Another trainer's batch or enrollment returns 404. Responses show name and system ID only, no personal data | PASS | Was GC-4, GC-6 |
+| GR-3 | The trainer comes from the login. The assessor is never taken from the request | PASS | Was GC-5 |
+| GR-4 | Input is validated: bad ids, values outside the allowed status and method lists, too long remark or reason, extra fields | PASS | Was GC-7 |
+
+### Grade sheet
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| GR-5 | Choosing an ongoing batch shows enrolled trainees as rows and active outcomes as columns, grouped by category and competency in the setup order, with the current results | PASS | Was GC-19 |
+| GR-6 | A competency or outcome added in the setup appears in the grade sheet of every ongoing batch of that program, as Not yet assessed. A competency with no outcome shows "No outcomes set". A retired one disappears from the sheet | PASS | Was GC-12, GC-34, GC-36, GC-40 |
+
+### Grading
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| GR-7 | A result is Competent, NYC or In progress, with a date checked and an optional remark. Competent and NYC need a method | PASS | In progress has an optional method (audit D-1). Was GC-20 |
+| GR-8 | The date checked is not in the future (Asia/Manila) and not before the batch start date | PASS | Was GC-21 |
+| GR-9 | Only an ONGOING batch can be graded. Otherwise the sheet is read-only and a save returns 409 | PASS | Was GC-22 |
+| GR-10 | Only ENROLLED trainees can be graded. A withdrawn trainee keeps earlier results, read-only | PASS | Was GC-23 |
+| GR-11 | A retired outcome cannot get a new result | PASS | Also in 20 races with a retire (audit F-2). Was GC-24 |
+| GR-12 | Bulk grading sets one outcome for several trainees. It saves all or none | PASS | Was GC-25 |
+| GR-13 | A trainee has at most one current result per outcome, also when two saves arrive together | PASS | Was GC-26 |
+| GR-14 | A save made on old data returns 409 and changes nothing | PASS | Was GC-32 |
+
+### Attempts and history
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| GR-15 | An NYC result can be reassessed at any time. The new attempt becomes the current result | PASS | Was GC-27 |
+| GR-16 | Every save that changes a result adds one history row with the attempt number, result, method, date, remark, who and when. A save that changes nothing writes nothing | PASS | Was GC-28, GC-30 |
+| GR-17 | Changing a Competent result to NYC or In progress needs a reason of 5 to 500 characters | PASS | The In progress case is audit D-2. Was GC-29 |
+| GR-18 | The history shows every attempt of a trainee, newest first, including attempts on retired outcomes | PASS | Was GC-31, GC-14 |
+| GR-19 | The result and its history row are saved together or not at all. History cannot be edited or deleted, and an enrollment with history cannot be deleted | PASS | Was GC-42, GC-41 |
+
+### Result and progress
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| GR-20 | A competency is Competent when every active outcome is Competent. It is NYC when at least one is NYC, In progress when some have a result and none is NYC, and Not yet assessed when none has a result | PASS | Was GC-34, GC-35 |
+| GR-21 | Retired items are ignored. Adding an outcome sets that competency back to In progress and deletes no result | PASS | Was GC-36, GC-40 |
+| GR-22 | Progress shows outcomes and competencies done out of the total, per trainee and for the batch, by category and overall | PASS | Was GC-37 |
+| GR-23 | One shared function works out results and progress, used by grading, the Trainee Dashboard, the Trainer Dashboard (MP-65) and the Trainer clearance (MP-61) | PARTIAL | Grading uses it. The Trainee Dashboard counts itself. MP-65 and MP-61 are not built (audit F-8). Was GC-38 |
+| GR-24 | The trainee sees their own results on the Trainee Dashboard, and nobody else's | PASS | Was GC-39 |
+| GR-25 | There is no numeric score or percentage grade | PASS | Was GC-33 |
+
+### Screen and performance
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| GR-26 | Grading is its own sidebar item. The chosen batch and the search stay in the address and survive a refresh | PASS | Was GC-46 |
+| GR-27 | Loading, empty (no batch, no outcome, no trainee, no match) and error states exist. A failed save keeps the typed values | PASS | Was GC-47 |
+| GR-28 | Leaving with unsaved values asks first | PASS | Was GC-48 |
+| GR-29 | Results have words and icons, not colour alone. The sheet works by keyboard, scrolls inside its own area with the names fixed, and works at phone width | PASS | Was GC-49 |
+| GR-30 | Loading the sheet and saving in bulk use a fixed number of database statements, whatever the class size | PASS | Was GC-43 |
+
+---
+
+## Test Cases
+
+### GR-TC-01
+- **AC:** GR-1 to GR-4
+- **Steps:** Open and call as each role and with no login. Open another trainer's batch. Send bad values and an assessor field.
+- **Expected:** 401, 403 and 404 as listed. 400 for bad values. The assessor is the logged-in trainer.
+- **Result:** PASS, carried over from TC-01, TC-02 of the combined audit
+
+### GR-TC-02
+- **AC:** GR-5, GR-6
+- **Steps:** Open a batch. Add a competency with no outcome, then add an outcome, then retire it.
+- **Expected:** "No outcomes set", then a new column marked Not yet assessed for every trainee, then the column is gone.
+- **Result:** PASS, carried over from TC-06, TC-12 of the combined audit
+
+### GR-TC-03
+- **AC:** GR-7, GR-8
+- **Steps:** Grade Competent, practical, today. Try no method, a future date, a date before the start.
+- **Expected:** The first saves. The others are refused and change nothing.
+- **Result:** PASS, carried over from TC-07 of the combined audit
+
+### GR-TC-04
+- **AC:** GR-9 to GR-11
+- **Steps:** Save on an open, closed and cancelled batch, for a withdrawn trainee and for a retired outcome.
+- **Expected:** All refused. A closed batch is read-only.
+- **Result:** PASS, carried over from TC-08 of the combined audit
+
+### GR-TC-05
+- **AC:** GR-12, GR-13
+- **Steps:** Grade 10 trainees at once, then repeat with one wrong enrollment.
+- **Expected:** 10 saved, then none. One current result per trainee and outcome.
+- **Result:** PASS, carried over from TC-09 of the combined audit
+
+### GR-TC-06
+- **AC:** GR-13, GR-14
+- **Steps:** Save the same result from two browsers and at the same moment.
+- **Expected:** The second is refused with 409. One current result.
+- **Result:** PASS, carried over from TC-14 of the combined audit
+
+### GR-TC-07
+- **AC:** GR-15, GR-16, GR-18
+- **Steps:** NYC written, NYC practical, Competent practical, then save with no change. Retire the outcome and open History.
+- **Expected:** Attempts 1, 2, 3 in order. The no-change save adds nothing. History still shows them.
+- **Result:** PASS, carried over from TC-10, TC-05 of the combined audit
+
+### GR-TC-08
+- **AC:** GR-17
+- **Steps:** Change Competent to NYC without a reason, then with one.
+- **Expected:** Refused, then saved with the reason shown.
+- **Result:** PASS, carried over from TC-11 of the combined audit
+
+### GR-TC-09
+- **AC:** GR-20 to GR-22, GR-25
+- **Steps:** Grade a 3-outcome competency step by step, then retire an outcome and add one.
+- **Expected:** The result and the totals match a hand count.
+- **Result:** PASS, carried over from TC-12 of the combined audit
+
+### GR-TC-10
+- **AC:** GR-23, GR-24
+- **Steps:** Compare the grade sheet with the dashboards as trainer and trainee.
+- **Expected:** Same numbers. The trainee sees only their own.
+- **Result:** PARTIAL, carried over from TC-13 of the combined audit
+
+### GR-TC-11
+- **AC:** GR-19, GR-30
+- **Steps:** Force the history insert to fail. Count statements for 5 and 30 trainees.
+- **Expected:** Nothing saved. Same number of statements.
+- **Result:** PASS, carried over from TC-15, TC-16 of the combined audit
+
+### GR-TC-12
+- **AC:** GR-26 to GR-29
+- **Steps:** Open from the sidebar, refresh, leave with unsaved values, stop the server and save, use the keyboard, open on a phone.
+- **Expected:** State kept, warning shown, values kept, usable by keyboard and phone.
+- **Result:** PASS, carried over from TC-17 of the combined audit
+
+---
+
+## Summary: 29 PASS, 1 PARTIAL (GR-23). 30 criteria. Test cases: 11 PASS, 1 PARTIAL of 12

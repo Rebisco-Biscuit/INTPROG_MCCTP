@@ -44,7 +44,7 @@ interface HistoryEntry {
 
 const resultCounts = {
   _count: {
-    select: { trainee_outcome_status: true },
+    select: { trainee_outcome_status: true, assessment_history: true },
   },
 } satisfies Prisma.learning_outcomeInclude;
 
@@ -145,7 +145,7 @@ export class TrainerCompetenciesService {
         description: o.outcome_description,
         active: o.is_active,
         updatedAt: o.updated_at.toISOString(),
-        results: o._count.trainee_outcome_status,
+        results: o._count.trainee_outcome_status + o._count.assessment_history,
       }));
       return {
         id: row.competency_id,
@@ -720,7 +720,7 @@ export class TrainerCompetenciesService {
     return row;
   }
 
-  /** An outcome with a result cannot be deleted. */
+  /** Current results and past attempts both block a delete. */
   private async assertNoResults(
     tx: Tx,
     where: Prisma.learning_outcomeWhereInput,
@@ -728,7 +728,10 @@ export class TrainerCompetenciesService {
     const used = await tx.learning_outcome.findFirst({
       where: {
         ...where,
-        trainee_outcome_status: { some: {} },
+        OR: [
+          { trainee_outcome_status: { some: {} } },
+          { assessment_history: { some: {} } },
+        ],
       },
       select: { learning_outcome_id: true },
     });

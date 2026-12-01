@@ -160,7 +160,7 @@ backlogs/
 | MP-68 | Trainer Trainee Records: programs and batches covered, trainee search and info, and PDF roster export per batch or program | Chelsea Cllj (Jira default, reassign if needed) | Not Started | Created 2026-11-23. New PDF library (PDFKit) and a small export log table. Depends on MP-50, MP-66, MP-67. See `trainer/trainee-records` |
 | MP-69 | Trainer Competency Setup: define the competencies and learning outcomes of each program, with retire rules and setup history | Chelsea Cllj | In Progress | In review, PR #138. 26 PASS of 26 criteria. Test cases: 10 PASS of 10. One migration, not applied to Supabase. Blocks MP-71. See `trainer/grades-competencies` |
 | MP-70 | Trainer Graduating List: trainees cleared by the Trainer and the Registrar, per batch, with the clearance stage of each trainee, print and PDF | Chelsea Cllj (Jira default, reassign if needed) | Not Started | Created 2026-11-23. Read-only, no migration. Depends on MP-60 to MP-63 and the PDF builder of MP-68. See `trainer/graduating-list` |
-| MP-71 | Trainer Grading: grade trainees per learning outcome (Competent or Not Yet Competent) with assessment method, attempt history and progress | Chelsea Cllj | To Do | Split from MP-69 on 2026-11-30. Built, in review in PR #138. 29 PASS, 1 PARTIAL (GR-23). 30 criteria. Test cases: 11 PASS, 1 PARTIAL of 12. See `trainer/grading` |
+| MP-71 | Trainer Grading: grade trainees per learning outcome (Competent or Not Yet Competent) with assessment method, attempt history and progress | Chelsea Cllj | To Do | Split from MP-69 on 2026-11-30. Built on `feature/MP-71`, no pull request yet. 29 PASS, 1 PARTIAL (GR-23). 30 criteria. Test cases: 11 PASS, 1 PARTIAL of 12. See `trainer/grading` |
 
 ### Technical Debt
 
