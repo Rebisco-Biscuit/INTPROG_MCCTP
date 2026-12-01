@@ -4,7 +4,7 @@
 |-------|-------|
 | **Jira** | MP-71 |
 | **Type** | Feature (Grading page, endpoints, one migration) |
-| **Status** | BUILT on `feature/MP-71`, which includes the released MP-69 (merged from `dev` 2026-12-01). Pushed, no pull request, not merged. Migration `20261202_grading` not applied to Supabase. 35 PASS, 1 PARTIAL (GR-23). 36 criteria, CSV export (GR-31 to GR-36) built 2026-12-01. Test cases: 15 PASS of 15, 14 run again in a browser 2026-12-01. UAT: 5 PASS of 5, accepted by Chelsea Colaljo (project leader), 2026-12-01 |
+| **Status** | BUILT on `feature/MP-71`, which includes the released MP-69 (merged from `dev` 2026-12-01). Pushed, pull request into `dev` opened 2026-12-01, not merged. Migration `20261202_grading` not applied to Supabase, rehearsed cleanly on a copy of its structure. 35 PASS, 1 PARTIAL (GR-23). 36 criteria, CSV export (GR-31 to GR-36) built 2026-12-01. Test cases: 15 PASS of 15, 14 run again in a browser 2026-12-01. UAT: 5 PASS of 5, accepted by Chelsea Colaljo (project leader), 2026-12-01 |
 | **Assignee** | Chelsea Cllj |
 | **Route** | `/trainer/grades`, sidebar item **Grading** |
 | **Backend** | `/api/trainer/grades` |
