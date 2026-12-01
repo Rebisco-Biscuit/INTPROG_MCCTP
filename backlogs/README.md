@@ -56,6 +56,7 @@ backlogs/
     trainee-records/acceptance.md                — MP-68: Trainee Records, programs and batches covered, roster search and PDF export per batch or program (NOT STARTED). 38 criteria, 15 test cases
     grades-competencies/acceptance.md            — MP-69: Competency Setup, the trainer defines the competencies and learning outcomes of each program (ON STAGING). 26 criteria, 10 test cases. Audit of staging: trainer/grades-competencies/audit-dod.md. Earlier: trainer/grades-competencies/audit-dod-dev-2026-12-01.md, trainer/grades-competencies/audit-dod-branch-2026-12-01.md and trainer/grades-competencies/audit-dod-combined-2026-11-30.md. Decisions: trainer/decisions.md
     grading/acceptance.md                        — MP-71: Grading, Competent or Not Yet Competent per learning outcome with method, attempt history and progress (BUILT, pull request into `dev`). 36 criteria, 15 test cases
+    grading/audit-dod.md                         — MP-71: final Definition of Done audit, 2026-12-01 on `67555dc`. Ready to merge; 35 PASS, 1 PARTIAL; findings F-1 to F-7
     graduating-list/acceptance.md                — MP-70: Graduating List, trainees cleared by the Trainer and the Registrar, per batch, with the clearance stage and PDF (NOT STARTED). 32 criteria, 11 test cases
   trainee/
     dashboard/acceptance.md                      — Trainee Dashboard (placeholder, 7 pages planned)
