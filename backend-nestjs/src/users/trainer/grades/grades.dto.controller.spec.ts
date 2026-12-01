@@ -72,16 +72,19 @@ describe('grading input', () => {
   });
 });
 
-describe.each([[TrainerGradesController, 'trainer/grades']])('%p', (controller, path) => {
-  it('is for logged-in trainers only', () => {
-    expect(Reflect.getMetadata('path', controller)).toBe(path);
-    expect(Reflect.getMetadata('roles', controller)).toEqual(['TRAINER']);
-    const guards = Reflect.getMetadata('__guards__', controller) as {
-      name: string;
-    }[];
-    expect(guards.map((g) => g.name)).toEqual(['JwtAuthGuard', 'RolesGuard']);
-  });
-});
+describe.each([[TrainerGradesController, 'trainer/grades']])(
+  '%p',
+  (controller, path) => {
+    it('is for logged-in trainers only', () => {
+      expect(Reflect.getMetadata('path', controller)).toBe(path);
+      expect(Reflect.getMetadata('roles', controller)).toEqual(['TRAINER']);
+      const guards = Reflect.getMetadata('__guards__', controller) as {
+        name: string;
+      }[];
+      expect(guards.map((g) => g.name)).toEqual(['JwtAuthGuard', 'RolesGuard']);
+    });
+  },
+);
 
 describe('TrainerGradesController', () => {
   it('passes the logged-in user, not anything from the request', async () => {
@@ -89,5 +92,30 @@ describe('TrainerGradesController', () => {
     const controller = new TrainerGradesController(service as never);
     await controller.save({ id: 'me' } as never, ID, { results: [] });
     expect(service.save).toHaveBeenCalledWith('me', ID, { results: [] });
+  });
+
+  it('sends the export as a CSV download for the logged-in user', async () => {
+    const service = {
+      exportCsv: jest.fn().mockResolvedValue({
+        fileName: 'Batch_grades_2026-12-01.csv',
+        content: 'csv',
+      }),
+    };
+    const headers: Record<string, string> = {};
+    const res = {
+      setHeader: (name: string, value: string) => (headers[name] = value),
+    };
+    const controller = new TrainerGradesController(service as never);
+
+    await expect(
+      controller.export({ id: 'me' } as never, ID, res as never),
+    ).resolves.toBe('csv');
+    expect(service.exportCsv).toHaveBeenCalledWith('me', ID);
+    expect(headers).toEqual({
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition':
+        'attachment; filename="Batch_grades_2026-12-01.csv"',
+      'Cache-Control': 'no-store',
+    });
   });
 });
