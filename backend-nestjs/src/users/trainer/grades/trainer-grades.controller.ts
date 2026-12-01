@@ -5,8 +5,10 @@ import {
   Param,
   ParseUUIDPipe,
   Put,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../auth/guards/roles.guard';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
@@ -34,6 +36,23 @@ export class TrainerGradesController {
     @Param('batchId', ParseUUIDPipe) batchId: string,
   ) {
     return this.grades.matrix(user.id, batchId);
+  }
+
+  /** The grade sheet as a CSV download. */
+  @Get('batches/:batchId/export')
+  async export(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('batchId', ParseUUIDPipe) batchId: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const file = await this.grades.exportCsv(user.id, batchId);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${file.fileName}"`,
+    );
+    res.setHeader('Cache-Control', 'no-store');
+    return file.content;
   }
 
   @Get('batches/:batchId/summary')
