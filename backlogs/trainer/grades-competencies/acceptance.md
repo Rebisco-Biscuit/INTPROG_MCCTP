@@ -4,7 +4,7 @@
 |-------|-------|
 | **Jira** | MP-69 |
 | **Type** | Feature (Competencies page, endpoints, one migration) |
-| **Status** | MERGED into `dev` (PR #138, `6397f54`, 2026-12-01), not on `staging` or `main`. 24 PASS, 2 PARTIAL (CS-12, CS-13). Test cases: 10 PASS of 10. Migration `20261201_competency_setup` applied to Supabase on 2026-12-01. No review or user sign-off recorded |
+| **Status** | On `dev` and `staging` (PR #138, #143), not on `main`. Review fixes on `dev` only (PR #144). 24 PASS, 2 PARTIAL (CS-12, CS-13). Test cases: 10 PASS of 10. UAT signed off by Chelsea Colaljo (project leader), 2026-12-01. Migration `20261201_competency_setup` applied to Supabase on 2026-12-01. Code review done, not independent |
 | **Assignee** | Chelsea Cllj |
 | **Route** | `/trainer/competencies`, sidebar item **Competencies** |
 | **Backend** | `/api/trainer/competencies` |
@@ -136,7 +136,7 @@ Grading trainees (MP-71), the spreadsheet import, suggestions and PDF reading (s
 
 ## Acceptance Criteria
 
-Statuses and test case results are from the audit of 2026-12-01 (`trainer/grades-competencies/audit-dod.md`). "Was GC" numbers refer to `trainer/grades-competencies/audit-dod-combined-2026-11-30.md`.
+Statuses and test case results are from the audit of `staging` on 2026-12-01 (`trainer/grades-competencies/audit-dod.md`). "Was GC" numbers refer to `trainer/grades-competencies/audit-dod-combined-2026-11-30.md`.
 
 ### Access and security
 
@@ -202,61 +202,61 @@ Statuses and test case results are from the audit of 2026-12-01 (`trainer/grades
 - **AC:** CS-1 to CS-3
 - **Steps:** Call as each role and with no login. Open another trainer's program. Send a changed-by field.
 - **Expected:** 401, 403 and 404 as listed. The logged-in trainer is recorded.
-- **Result:** PASS. Run 2026-12-01 on `dev`, commit `6397f54`. API: 401, 403, 404 and the recorded trainer
+- **Result:** PASS. Run 2026-12-01 on `staging`, commit `129042a`. API: 401, 403, 404 and the recorded trainer
 
 ### CS-TC-02
 - **AC:** CS-5 to CS-9
 - **Steps:** Open an empty program. Add a Basic, Common and Core competency, each with two outcomes and one source note.
 - **Expected:** Empty state first, then each item under its category, kept after a refresh.
-- **Result:** PASS. Run 2026-12-01 on `dev`, commit `6397f54`. Browser UAT-MP-69-1 and API: empty state, three categories, two outcomes each, source note, reload
+- **Result:** PASS. Run 2026-12-01 on `staging`, commit `129042a`. Browser UAT-MP-69-1 and API: empty state, three categories, two outcomes each, source note, reload
 
 ### CS-TC-03
 - **AC:** CS-6
 - **Steps:** Use the same code in a second program.
 - **Expected:** Accepted. Each program shows only its own list.
-- **Result:** PASS. Run 2026-12-01 on `dev`, commit `6397f54`. API and browser: same code in a second program, separate lists
+- **Result:** PASS. Run 2026-12-01 on `staging`, commit `129042a`. API and browser: same code in a second program, separate lists
 
 ### CS-TC-04
 - **AC:** CS-4, CS-7, CS-9
 - **Steps:** Send a repeated code, a repeated number, empty and too long values.
 - **Expected:** 409 for repeats, 400 for bad values, nothing saved.
-- **Result:** PASS. Run 2026-12-01 on `dev`, commit `6397f54`. API: 409 for repeats, 400 for bad values, nothing saved
+- **Result:** PASS. Run 2026-12-01 on `staging`, commit `129042a`. API: 409 for repeats, 400 for bad values, nothing saved
 
 ### CS-TC-05
 - **AC:** CS-10, CS-11
 - **Steps:** Two trainers of one program edit the same item. Reorder.
 - **Expected:** The second edit is refused. The new order shows everywhere.
-- **Result:** PASS. Run 2026-12-01 on `dev`, commit `6397f54`. API and browser with two trainers: second edit refused, new order shown to both and on the Trainee Dashboard
+- **Result:** PASS. Run 2026-12-01 on `staging`, commit `129042a`. API and browser with two trainers: second edit refused, new order shown to both and on the Trainee Dashboard
 
 ### CS-TC-06
 - **AC:** CS-12, CS-13, CS-15
 - **Steps:** Try to delete an item with a result and one without. Retire and reactivate.
 - **Expected:** Refused for the first, done for the second. Results are kept.
-- **Result:** PASS. Run 2026-12-01 on `dev`, commit `6397f54`. API and browser: delete refused with a result, done without, retire and reactivate, results unchanged
+- **Result:** PASS. Run 2026-12-01 on `staging`, commit `129042a`. API and browser: delete refused with a result, done without, retire and reactivate, results unchanged
 
 ### CS-TC-07
 - **AC:** CS-14
 - **Steps:** Add and retire in a program that is being graded.
 - **Expected:** The warning shows the right counts and waits for confirmation.
-- **Result:** PASS. Run 2026-12-01 on `dev`, commit `6397f54`. API and browser: counts shown, waits for confirmation, cancel changes nothing
+- **Result:** PASS. Run 2026-12-01 on `staging`, commit `129042a`. API and browser: counts shown, waits for confirmation, cancel changes nothing
 
 ### CS-TC-08
 - **AC:** CS-16 to CS-19
 - **Steps:** Make each kind of change and one with no change. Force the history insert to fail.
 - **Expected:** One row per change, none for no change, nothing saved on failure.
-- **Result:** PASS. Run 2026-12-01 on `dev`, commit `6397f54`. API: 12 kinds of change, no row for no change, forced failure saved nothing
+- **Result:** PASS. Run 2026-12-01 on `staging`, commit `129042a`. API: 12 kinds of change, no row for no change, forced failure saved nothing
 
 ### CS-TC-09
 - **AC:** CS-20, CS-21
 - **Steps:** Apply all migrations to an empty database and compare. Count queries for a small and a large list.
 - **Expected:** No difference for the new objects. Same number of queries.
-- **Result:** PASS. Run 2026-12-01 on `dev`, commit `6397f54`. All migrations on an empty database and on a copy of the shared structure. Statement log with 1 and 150 competencies
+- **Result:** PASS. Run 2026-12-01 on `staging`, commit `129042a`. All migrations on an empty database and on a copy of the shared structure. Statement log with 1 and 150 competencies
 
 ### CS-TC-10
 - **AC:** CS-22 to CS-26
 - **Steps:** Open from the sidebar, refresh, leave with unsaved values, stop the server and save, use the keyboard, open on a phone.
 - **Expected:** State kept, warning shown, values kept, usable by keyboard and phone.
-- **Result:** PASS. Run 2026-12-01 on `dev`, commit `6397f54`. Headless Edge: sidebar, refresh, leave warnings, requests blocked during a save, keyboard, widths 390 and 320 px (no real phone)
+- **Result:** PASS. Run 2026-12-01 on `staging`, commit `129042a`. Headless Edge: sidebar, refresh, leave warnings, requests blocked during a save, keyboard, widths 390 and 320 px (no real phone)
 
 ---
 
