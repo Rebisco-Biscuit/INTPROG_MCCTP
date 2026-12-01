@@ -54,7 +54,7 @@ backlogs/
     class-management/acceptance.md               — MP-66: Class Management, the trainer confirms the real start date of a batch and marks it started (DONE, on main). 44 criteria, 16 test cases
     attendance/acceptance.md                     — MP-67: Attendance Tracking, sessions, hours and attendance per trainee with a correction history (NOT STARTED). 52 criteria, 17 test cases
     trainee-records/acceptance.md                — MP-68: Trainee Records, programs and batches covered, roster search and PDF export per batch or program (NOT STARTED). 38 criteria, 15 test cases
-    grades-competencies/acceptance.md            — MP-69: Competency Setup, the trainer defines the competencies and learning outcomes of each program (BUILT, in review). 26 criteria, 10 test cases. Combined audit with MP-71: trainer/grades-competencies/audit-dod.md
+    grades-competencies/acceptance.md            — MP-69: Competency Setup, the trainer defines the competencies and learning outcomes of each program (ON STAGING). 26 criteria, 10 test cases. Audit of staging: trainer/grades-competencies/audit-dod.md. Earlier: trainer/grades-competencies/audit-dod-dev-2026-12-01.md, trainer/grades-competencies/audit-dod-branch-2026-12-01.md and trainer/grades-competencies/audit-dod-combined-2026-11-30.md. Decisions: trainer/decisions.md
     grading/acceptance.md                        — MP-71: Grading, Competent or Not Yet Competent per learning outcome with method, attempt history and progress (BUILT, in review). 30 criteria, 12 test cases
     graduating-list/acceptance.md                — MP-70: Graduating List, trainees cleared by the Trainer and the Registrar, per batch, with the clearance stage and PDF (NOT STARTED). 32 criteria, 11 test cases
   trainee/
@@ -78,6 +78,7 @@ backlogs/
     id-card-sequence-collision/acceptance.md     — TECH-05: an ID card number clash returns a server error (LOGGED, not fixed)
     search-wildcards/acceptance.md               — TECH-06: a search for % or _ matches every row in the withdrawal lists (LOGGED, not fixed)
     nul-character-server-error/acceptance.md     — TECH-07: a NUL character in a text field gives a server error (LOGGED, not fixed)
+    logout-wrong-address/acceptance.md           — TECH-08: logout calls the wrong address and the session stays (LOGGED, not fixed)
 ```
 
 ---
@@ -158,9 +159,9 @@ backlogs/
 | MP-66 | Trainer Class Management: confirm the real start date of a batch, mark it started and close it, reflected for trainees, Registrar and Admin | Aubrien Fuentes | Done, on `main` (PR #124) | 44 PASS. All 16 test cases passed on a local database (2026-11-30). Migration applied to Supabase 2026-11-30. Closing leaves enrollments `ENROLLED` (D-12). UAT accepted 2026-11-30. Open: unit tests, the capacity limit of 25. Created 2026-11-23. One migration (history table, two batch columns). Depends on MP-22 and the enrollment overlap rule. See `trainer/class-management` |
 | MP-67 | Trainer Attendance Tracking: record class sessions, hours and attendance per trainee, with a correction history | Chelsea Cllj (Jira default, reassign if needed) | Not Started | Created 2026-11-23. One migration (hours, unique keys, history). Depends on MP-66. Feeds MP-65, MP-61, MP-30. See `trainer/attendance` |
 | MP-68 | Trainer Trainee Records: programs and batches covered, trainee search and info, and PDF roster export per batch or program | Chelsea Cllj (Jira default, reassign if needed) | Not Started | Created 2026-11-23. New PDF library (PDFKit) and a small export log table. Depends on MP-50, MP-66, MP-67. See `trainer/trainee-records` |
-| MP-69 | Trainer Competency Setup: define the competencies and learning outcomes of each program, with retire rules and setup history | Chelsea Cllj | In Progress | In review, PR #138. 26 PASS of 26 criteria. Test cases: 10 PASS of 10. One migration, not applied to Supabase. Blocks MP-71. See `trainer/grades-competencies` |
+| MP-69 | Trainer Competency Setup: define the competencies and learning outcomes of each program, with retire rules and setup history | Chelsea Cllj | Done (Jira) | On `dev` and `staging` (PR #138, #143, 2026-12-01), not on `main`. 24 PASS, 2 PARTIAL (CS-12, CS-13). Test cases: 10 PASS of 10. UAT: 10 PASS, signed off by the project leader 2026-12-01. Review fixes on `dev` (PR #144). Migration applied to Supabase 2026-12-01. No review recorded. Blocks MP-71. See `trainer/grades-competencies` |
 | MP-70 | Trainer Graduating List: trainees cleared by the Trainer and the Registrar, per batch, with the clearance stage of each trainee, print and PDF | Chelsea Cllj (Jira default, reassign if needed) | Not Started | Created 2026-11-23. Read-only, no migration. Depends on MP-60 to MP-63 and the PDF builder of MP-68. See `trainer/graduating-list` |
-| MP-71 | Trainer Grading: grade trainees per learning outcome (Competent or Not Yet Competent) with assessment method, attempt history and progress | Chelsea Cllj | To Do | Split from MP-69 on 2026-11-30. Built on `feature/MP-71`, no pull request yet. 29 PASS, 1 PARTIAL (GR-23). 30 criteria. Test cases: 11 PASS, 1 PARTIAL of 12. See `trainer/grading` |
+| MP-71 | Trainer Grading: grade trainees per learning outcome (Competent or Not Yet Competent) with assessment method, attempt history and progress | Chelsea Cllj | In Progress | Split from MP-69 on 2026-11-30. On `feature/MP-71`, which includes the released MP-69 (merged from `dev` on 2026-12-01). No pull request yet. 29 PASS, 1 PARTIAL (GR-23) from the combined audit of 2026-11-30, not run again. See `trainer/grading` |
 
 ### Technical Debt
 
@@ -172,6 +173,7 @@ backlogs/
 | TECH-03 | Migration history disagrees with `schema.prisma` and Supabase | Medium | Logged, not fixed | 3 enums and 5 trainer columns. Supabase already matches the schema. See `technical/migration-schema-drift` |
 | TECH-05 | An ID card number clash returns a server error | Low | Logged, not fixed | `generateIdCardNumber` never checks the number is free, so a clash on `id_card_number` is a 500. Found in the MP-42 audit. See `technical/id-card-sequence-collision` |
 | TECH-06 | A search for `%` or `_` matches every row in the withdrawal lists | Low | Logged, not fixed | Prisma `contains` does not escape the wildcards. Found in the audit of `dev` before staging (`shared/withdrawal/audit-dev-pre-staging-mp49.md`). See `technical/search-wildcards/acceptance.md`. Also found in the MP-53 Uniform Distribution list search (audit 2026-11-23) |
+| TECH-08 | Logout does not reach the server | Medium | Logged, not fixed | Wrong address, 404. See `technical/logout-wrong-address` |
 | TECH-07 | A NUL character in a text field gives a server error | Low | Logged, not fixed | Seen on the clearance and withdrawal submits (MP-60 audit, 2026-11-27). See `technical/nul-character-server-error/acceptance.md` |
 | SEC-01  | Announcements API exposed the poster's password hash | High | Fixed, on dev and staging. Main pending | `include: { users: true }` returned the whole user row to every role. See `technical/announcements-password-hash-exposure` |
 | SEC-02  | `multer` denial-of-service advisory (GHSA-q7qp-rjg7-q26m) in `backend-nestjs` | High | Logged, not fixed | Deferred by choice. `npm audit fix` is available. See `technical/multer-dos-advisory` |

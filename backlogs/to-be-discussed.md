@@ -384,7 +384,7 @@ The clearance form shows "Date completed" (the batch end date) only when the enr
 
 | Field | Value |
 |-------|-------|
-| **Related** | Combined audit (`trainer/grades-competencies/audit-dod.md`). MP-69: rows 1, 3, 5. MP-71: rows 2, 4, 6, 7 |
+| **Related** | Audits `trainer/grades-competencies/audit-dod.md`, `trainer/grades-competencies/audit-dod-branch-2026-12-01.md` and `trainer/grades-competencies/audit-dod-combined-2026-11-30.md`. MP-69: rows 1, 3, 5, 8 to 10. MP-71: rows 2, 4, 6, 7, 11 |
 | **Added** | 2026-11-30 |
 | **Status** | OPEN GAP, to be answered before the release |
 
@@ -394,9 +394,13 @@ The clearance form shows "Date completed" (the batch end date) only when the enr
 | 2 | Can grades be corrected after a batch is closed? | No, read-only | To be answered |
 | 3 | Must an Admin approve a trainer's list before it is used? | No | To be answered |
 | 4 | Is printing or exporting the grade sheet needed? | Not built | To be answered |
-| 5 | Must the setup history survive the deletion of a program? | It is deleted with the program. No page deletes programs (F-9, criterion 52) | To be answered |
+| 5 | Must the setup history survive the deletion of a program? | The program cannot be deleted while it has history | Answered 2026-12-01: history is not deleted |
 | 6 | Does a started assessment (In progress) need a date? | Yes, the method is optional (D-1) | To be answered |
 | 7 | Is a reason needed when Competent changes to In progress, as well as to Not Yet Competent? | Yes (D-2) | To be answered |
+| 8 | Refuse a reorder made from an old list? | Last save wins | Answered 2026-12-01: that is fine |
+| 9 | Must the database block deleting history? | The database blocks it | Answered 2026-12-01: yes, it is crucial for auditing |
+| 10 | Are codes that differ only in case the same code? | Yes | Answered 2026-12-01: engineering decision, the same code |
+| 11 | Protect the attempt history of an enrollment from deletion too? | Yes | To be answered on MP-71 |
 
 ---
 

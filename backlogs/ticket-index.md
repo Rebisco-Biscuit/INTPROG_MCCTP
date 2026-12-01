@@ -2,7 +2,7 @@
 
 Every MP ticket in Jira on 2026-11-27 (62), with the folder that holds its criteria (`acceptance.md`) and user acceptance tests (`uat.md`).
 
-- All UATs are **NOT RUN**, except MP-66 (4 PASS, accepted 2026-11-30), MP-69 and MP-71 (1 and 3 PASS in a browser run on 2026-11-30, user sign-off pending).
+- All UATs are **NOT RUN**, except MP-66 (4 PASS, accepted 2026-11-30), MP-69 (10 PASS, signed off by the project leader 2026-12-01) and MP-71 (3 PASS in a browser run on 2026-11-30), user sign-off pending for both.
 - MP-5 and MP-6 criteria are in `shared/authentication`. The registrar and encoder dashboard files are listed under MP-6.
 - **MP-67** results on this branch are the older ones. The review of 2026-11-27 is on `feature/MP-67`.
 
