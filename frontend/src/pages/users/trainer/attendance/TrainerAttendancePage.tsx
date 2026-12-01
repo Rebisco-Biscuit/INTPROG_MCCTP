@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type MouseEvent,
 } from "react";
@@ -55,21 +56,42 @@ export default function TrainerAttendancePage() {
     null,
   );
   const [loadingHistory, setLoadingHistory] = useState(false);
+  // The batch and date last asked for, and the number of that load. Answers to
+  // an earlier load are ignored.
+  const selection = useRef({ batchId: "", date: today });
+  const latestLoad = useRef(0);
 
   const loadSession = useCallback(
-    async (
-      id = batchId,
-      selectedDate = date,
-      batchReadOnly?: boolean,
-    ) => {
+    async (id: string, selectedDate: string, batchReadOnly?: boolean) => {
       if (!id) return;
+      const load = ++latestLoad.current;
+      const isStale = () => load !== latestLoad.current;
+      const batchChanged = selection.current.batchId !== id;
+      selection.current = { batchId: id, date: selectedDate };
       setLoading(true);
       setError(null);
+      // Nothing from the earlier date stays on screen while this one loads,
+      // or after it fails.
+      setDetail(null);
+      setEntries([]);
+      setHours(0);
+      setTopics("");
+      setReason("");
+      setHistory(null);
+      if (batchChanged) {
+        setSessions([]);
+        setMissingDates([]);
+        setSummary(null);
+      }
       try {
         const [nextSessions, nextSummary] = await Promise.all([
           trainerApi.attendanceSessions(id),
           trainerApi.attendanceSummary(id),
         ]);
+        if (isStale()) return;
+        setSessions(nextSessions.sessions);
+        setMissingDates(nextSessions.missingDates);
+        setSummary(nextSummary);
         let sessionDate = selectedDate;
         const isReadOnly =
           batchReadOnly ??
@@ -83,6 +105,7 @@ export default function TrainerAttendancePage() {
             throw new Error("This read-only batch has no saved sessions.");
           }
           sessionDate = latestSavedSession.date;
+          selection.current = { batchId: id, date: sessionDate };
           setDate(sessionDate);
         }
         const params = new URLSearchParams(window.location.search);
@@ -90,27 +113,29 @@ export default function TrainerAttendancePage() {
         params.set("date", sessionDate);
         window.history.replaceState(null, "", `?${params.toString()}`);
         const nextDetail = await trainerApi.attendanceSession(id, sessionDate);
+        if (isStale()) return;
         setDetail(nextDetail);
         setEntries(nextDetail.entries);
         setHours(nextDetail.session?.hours ?? nextDetail.suggestedHours);
         setTopics(nextDetail.session?.topics ?? "");
-        setSessions(nextSessions.sessions);
-        setMissingDates(nextSessions.missingDates);
-        setSummary(nextSummary);
-        setReason("");
-        setHistory(null);
       } catch (reasonValue) {
+        if (isStale()) return;
         setError(
           reasonValue instanceof Error
             ? reasonValue.message
             : "Unable to load attendance.",
         );
       } finally {
-        setLoading(false);
+        if (!isStale()) setLoading(false);
       }
     },
-    [batchId, batches, date],
+    [batches],
   );
+
+  // After a save or a delete: load what is selected now, which may have changed
+  // while the request was running.
+  const reloadSelected = () =>
+    loadSession(selection.current.batchId, selection.current.date);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -227,7 +252,7 @@ export default function TrainerAttendancePage() {
       setMessage(
         `Attendance saved at ${new Date(result.updatedAt).toLocaleTimeString()}.`,
       );
-      await loadSession();
+      await reloadSelected();
     } catch (reasonValue) {
       setError(
         reasonValue instanceof Error
@@ -293,8 +318,10 @@ export default function TrainerAttendancePage() {
     if (!detail?.session) return;
     setLoadingHistory(true);
     setError(null);
+    const load = latestLoad.current;
     try {
-      setHistory(await trainerApi.attendanceHistory(batchId, date));
+      const rows = await trainerApi.attendanceHistory(batchId, date);
+      if (load === latestLoad.current) setHistory(rows);
     } catch (reasonValue) {
       setError(
         reasonValue instanceof Error
@@ -313,7 +340,7 @@ export default function TrainerAttendancePage() {
     try {
       await trainerApi.deleteAttendanceSession(batchId, date);
       setMessage("Empty session deleted.");
-      await loadSession();
+      await reloadSelected();
     } catch (reasonValue) {
       setError(
         reasonValue instanceof Error
@@ -476,7 +503,7 @@ export default function TrainerAttendancePage() {
                         max={ATTENDANCE_LIMITS.maxSessionHours}
                         step={ATTENDANCE_LIMITS.sessionHoursStep}
                         value={hours}
-                        disabled={detail?.readOnly}
+                        disabled={!detail || detail.readOnly}
                         onChange={(event) =>
                           setHours(Number(event.target.value))
                         }
@@ -484,12 +511,14 @@ export default function TrainerAttendancePage() {
                       />
                     </label>
                   </div>
-                  <p className="mt-3 text-xs text-slate-500">
-                    {detail?.scheduled
-                      ? "Scheduled class day"
-                      : "Extra session day"}{" "}
-                    · Default hours come from the program schedule.
-                  </p>
+                  {detail && (
+                    <p className="mt-3 text-xs text-slate-500">
+                      {detail.scheduled
+                        ? "Scheduled class day"
+                        : "Extra session day"}{" "}
+                      · Default hours come from the program schedule.
+                    </p>
+                  )}
                   {detail?.readOnly && (
                     <p className="mt-3 border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                       This batch is not ongoing. Saved attendance is read-only.
@@ -518,7 +547,7 @@ export default function TrainerAttendancePage() {
                     Topics covered (optional)
                     <textarea
                       value={topics}
-                      disabled={detail?.readOnly}
+                      disabled={!detail || detail.readOnly}
                       maxLength={ATTENDANCE_LIMITS.maxRemarkLength}
                       onChange={(event) => setTopics(event.target.value)}
                       className="mt-1 min-h-20 w-full border border-slate-300 px-3 py-2.5 text-sm disabled:bg-slate-100"

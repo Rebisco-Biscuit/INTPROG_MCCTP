@@ -71,3 +71,8 @@ CREATE INDEX "idx_attendance_history_enrollment"
 
 CREATE INDEX "idx_attendance_history_batch_date"
   ON "attendance_history" ("batch_id", "session_date", "changed_at" DESC);
+
+-- Row level security, as on every other table. No policies: the backend connects
+-- as the table owner. This migration can be applied after the one that enables it
+-- on the existing tables, so the new table turns it on itself.
+ALTER TABLE "attendance_history" ENABLE ROW LEVEL SECURITY;
