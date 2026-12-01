@@ -78,6 +78,8 @@ On 2026-12-01 the code was separated: MP-69 on `feature/MP-69` (PR #138), MP-71 
 | O-43 | Done | Get user sign-off on the UAT scenarios (MP-69: 10, MP-71: 5) | MP-69: **signed off by Chelsea Colaljo (project leader), 2026-12-01, 10 of 10 PASS**. MP-71: **signed off by Chelsea Colaljo (project leader), 2026-12-01, 5 of 5 PASS** |
 | O-44 | Check | After release, check grading on the deployed site | Supabase had no ongoing batch on 2026-11-30, so a trainer must start one first |
 | O-45 | Do | Use the shared progress function in the Trainee Dashboard, the Trainer Dashboard (MP-65) and the Trainer clearance (MP-61) | Audit F-8, criterion 38 |
+| O-46 | Do | New ticket: the database refuses to delete enrollments (T-27). A trigger refusing DELETE and TRUNCATE on `enrollments`, in its own branch and migration off `dev` | Decided 2026-12-01. No app code deletes enrollments, batches, trainees or users, so no feature changes. Test on a Docker copy of the Supabase structure first. Needs a Jira ticket |
+| O-47 | Tidy | The Docker test database `mp69_uat` lost the enrollment of UAT-S06 (Grace Torres) in Cookery 2026 Batch A | Removed by a test delete on 2026-12-01 that led to T-27. Dummy data, the UAT is already signed off. Re-enroll her if the database is used again |
 | O-46 | Do | Add unit tests for the rest of the setup service, its routes and the dashboard change | Audit of 2026-12-01, F-3 |
 | O-48 | Done | `20261201_competency_setup` runs in one transaction | Fixed 2026-12-01, F-1 |
 | O-50 | Do | On `feature/MP-71`: merge the fixes of MP-69, make `20261202_grading` all or nothing and answer T-20 | MP-71 |
