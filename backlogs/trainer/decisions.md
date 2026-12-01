@@ -38,4 +38,4 @@ A structured record of decisions that affect the Trainer, with the reason for ea
 | T-16 | MP-71 | Can grades be corrected after a batch is closed? | No, read-only |
 | T-18 | MP-71 | `PENDING` means an assessment in progress, with a date and an optional method | Built |
 | T-19 | MP-71 | A reason is needed when Competent changes to In progress | Yes |
-| T-20 | MP-71 | The attempt history of an enrollment is also protected from deletion (follows from T-09). To be answered on MP-71 | Protected |
+| T-20 | MP-71 | The attempt history of an enrollment is also protected from deletion (follows from T-09). Answered on MP-71: the history has no delete or edit endpoint, and its foreign key to `enrollments` is `ON DELETE NO ACTION`, so an enrollment with history cannot be deleted (GR-19) | Protected |
