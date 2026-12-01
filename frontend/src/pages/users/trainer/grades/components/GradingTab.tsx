@@ -25,6 +25,8 @@ export default function GradingTab({ batchId, search, onChange, onToast }: Gradi
   const [picked, setPicked] = useState<string[]>([])
   const [dialog, setDialog] = useState<{ ids: string[]; outcomeId?: string } | null>(null)
   const [historyOf, setHistoryOf] = useState<MatrixTrainee | null>(null)
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -69,6 +71,35 @@ export default function GradingTab({ batchId, search, onChange, onToast }: Gradi
   }
 
   const current = matrix?.batch.id === selected ? matrix : null
+
+  /** The whole batch, whatever the search. The file name matches the server's. */
+  async function exportCsv() {
+    if (!current) return
+    setExporting(true)
+    setExportError(null)
+    try {
+      const file = await gradesApi.exportCsv(current.batch.id)
+      const name =
+        current.batch.batchName
+          .normalize('NFKD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^A-Za-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '') || 'batch'
+      const url = URL.createObjectURL(file)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${name}_grades_${current.today}.csv`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+      onToast('Grade sheet exported.')
+    } catch (e) {
+      setExportError(errorText(e))
+    } finally {
+      setExporting(false)
+    }
+  }
   const term = search.trim().toLowerCase()
   const shown: MatrixTrainee[] =
     current?.trainees.filter((t) => `${t.name} ${t.systemId ?? ''}`.toLowerCase().includes(term)) ?? []
@@ -123,6 +154,11 @@ export default function GradingTab({ batchId, search, onChange, onToast }: Gradi
       {current && columns.length > 0 && shown.length > 0 && (
         <>
           <BatchOverview totals={current.totals} />
+          {exportError && (
+            <p role="alert" className="border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+              Export failed: {exportError}
+            </p>
+          )}
           <GradeTable
             matrix={current}
             trainees={shown}
@@ -130,6 +166,8 @@ export default function GradingTab({ batchId, search, onChange, onToast }: Gradi
             onPick={setPicked}
             onGrade={(ids, outcomeId) => setDialog({ ids, outcomeId })}
             onHistory={setHistoryOf}
+            onExport={() => void exportCsv()}
+            exporting={exporting}
           />
         </>
       )}
