@@ -95,3 +95,44 @@ export interface CreateClearanceInput {
   purpose_of_request: string
   certified: boolean
 }
+
+// ---- Trainer (MP-61)
+
+/** The trainer's list views. `DECIDED` is the Request history table. */
+export type TrainerClearanceView = 'WAITING' | 'ALL' | 'VALIDATED_BY_ME' | 'REJECTED_BY_ME' | 'DECIDED'
+
+export interface TrainerClearanceListItem extends ClearanceListItem {
+  trainee: { name: string | null; systemId: string | null }
+  /** This trainer's own decision, read from the history. */
+  myDecision: { decision: 'VALIDATED' | 'REJECTED'; at: string } | null
+}
+
+export interface TrainerClearanceListResponse {
+  data: TrainerClearanceListItem[]
+  meta: { page: number; limit: number; total: number; totalPages: number }
+}
+
+export interface TrainerClearanceChecks {
+  hoursComplete: boolean
+  assessmentsComplete: boolean
+  portfolioSubmitted: boolean
+  toolsReturned: boolean
+}
+
+export interface TrainerClearanceDetail extends ClearanceDetail {
+  canDecide: boolean
+  trainerChecks: TrainerClearanceChecks
+  trainerRemarks: string | null
+}
+
+export interface TrainerClearanceFilterOptions {
+  views: TrainerClearanceView[]
+  batches: { id: string; batchName: string; programName: string }[]
+}
+
+export type TrainerClearanceDecision = 'VALIDATE' | 'REJECT'
+
+export interface TrainerClearanceDecisionInput extends Partial<TrainerClearanceChecks> {
+  decision: TrainerClearanceDecision
+  remarks?: string
+}
