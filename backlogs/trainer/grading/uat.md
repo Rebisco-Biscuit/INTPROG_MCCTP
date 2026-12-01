@@ -29,3 +29,8 @@ Run these on a test environment with test accounts. Do not create test data on t
 - Run by the project leader in a browser on a throwaway Docker database (`mp69_uat`), not on Supabase. Accounts: trainer UAT-T1 (main), UAT-T2 (other trainer), trainee UAT-S01, and UAT-A1, UAT-R1, UAT-E1 for the role checks. The test accounts were given one shared test password on that database only.
 - All five scenarios and the browser test cases GR-TC-01 to GR-TC-15 passed. Results are in `acceptance.md`.
 - UAT-MP-71-5: the closed batch Welding 2026 Batch A was graded first and then closed in Classes, because the seeded closed batch has no trainees.
+
+## Audit Run of 2026-12-01 (`67555dc`)
+
+- NOT RUN in a browser by the audit: no browser could be driven. The same steps passed through the API in the end-to-end run (GR-TC-03, 05, 07, 08, 10, 13, 14). See `audit-dod.md`.
+- The project leader's acceptance above (5 of 5, `3fe8138`) stands. The app code is the same at `67555dc`; only the migration (database block on the history, T-26) and backlog files changed.
