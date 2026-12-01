@@ -41,3 +41,14 @@ ALTER TABLE "outcome_assessment_history" ADD CONSTRAINT "outcome_assessment_hist
 
 -- Row level security, as for every table in "public".
 ALTER TABLE "outcome_assessment_history" ENABLE ROW LEVEL SECURITY;
+
+-- The attempt history is kept for auditing, as the setup history is: the
+-- database refuses to change, delete or empty it (decision T-26).
+-- "refuse_history_change" comes from 20261201_competency_setup.
+CREATE TRIGGER "outcome_assessment_history_no_change"
+BEFORE UPDATE OR DELETE ON "outcome_assessment_history"
+FOR EACH ROW EXECUTE FUNCTION "refuse_history_change"();
+
+CREATE TRIGGER "outcome_assessment_history_no_truncate"
+BEFORE TRUNCATE ON "outcome_assessment_history"
+FOR EACH STATEMENT EXECUTE FUNCTION "refuse_history_change"();
