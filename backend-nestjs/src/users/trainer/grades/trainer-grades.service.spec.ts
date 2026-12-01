@@ -273,6 +273,41 @@ describe('TrainerGradesService.save', () => {
       NotFoundException,
     );
   });
+
+  describe('exportCsv', () => {
+    it('exports the trainer’s own batch, including a closed one, and writes nothing', async () => {
+      prisma.batch.findFirst.mockResolvedValue({
+        ...batchRow,
+        batch_name: 'Cookery 2026 Batch A',
+        batch_status: 'CLOSED',
+      });
+
+      const file = await service.exportCsv(USER, BATCH);
+
+      expect(prisma.batch.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: BATCH, trainer: { user_id: USER } },
+        }),
+      );
+      expect(file.fileName).toBe(
+        `Cookery-2026-Batch-A_grades_${manilaToday()}.csv`,
+      );
+      expect(file.content.startsWith('\uFEFF"System ID"')).toBe(true);
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(prisma.$executeRaw).not.toHaveBeenCalled();
+      expect(
+        prisma.outcome_assessment_history.createMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('refuses another trainer’s batch', async () => {
+      prisma.batch.findFirst.mockResolvedValue(null);
+
+      await expect(service.exportCsv(USER, BATCH)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
 });
 
 describe('manilaToday', () => {
