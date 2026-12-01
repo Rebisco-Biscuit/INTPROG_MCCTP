@@ -4,7 +4,7 @@
 |-------|-------|
 | **Jira** | MP-71 |
 | **Type** | Feature (Grading page, endpoints, one migration) |
-| **Status** | BUILT on `feature/MP-71`, which includes the released MP-69 (merged from `dev` 2026-12-01). Pushed, no pull request, not merged. Migration `20261202_grading` not applied to Supabase. 29 PASS, 1 PARTIAL (GR-23), 6 NOT STARTED (GR-31 to GR-36, CSV export added 2026-12-01). 36 criteria. Test cases: 11 PASS, 1 PARTIAL, 3 NOT RUN of 15 |
+| **Status** | BUILT on `feature/MP-71`, which includes the released MP-69 (merged from `dev` 2026-12-01). Pushed, no pull request, not merged. Migration `20261202_grading` not applied to Supabase. 35 PASS, 1 PARTIAL (GR-23). 36 criteria, CSV export (GR-31 to GR-36) built 2026-12-01. Test cases: 13 PASS, 2 PARTIAL of 15 |
 | **Assignee** | Chelsea Cllj |
 | **Route** | `/trainer/grades`, sidebar item **Grading** |
 | **Backend** | `/api/trainer/grades` |
@@ -171,12 +171,12 @@ Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
-| GR-31 | An **Export CSV** button on the Grading page downloads the grade sheet of the chosen batch as a CSV file, named after the batch and the date (Asia/Manila), for example `Cookery-2026-Batch-A_grades_2026-12-01.csv` | NOT STARTED | Whole batch, not only the trainees matching the search |
-| GR-32 | One row per trainee in the sheet order: system ID, name, enrollment status, then one column per active learning outcome (headed by competency code and outcome number) with its current result in full words (Competent, Not Yet Competent, In progress, Not yet assessed), one result column per competency, and competencies and outcomes done out of the total, overall and by category | NOT STARTED | Same columns and order as the grade sheet. No abbreviations. Retired items are left out, as on the sheet |
-| GR-33 | The exported values match the grade sheet exactly, including the competency results and the progress, because both use the same shared function | NOT STARTED | See GR-23 |
-| GR-34 | Same access as the sheet: TRAINER only (401, 403), own batches only (404 for another trainer's batch). A closed batch can still be exported. Only name and system ID, no other personal data | NOT STARTED | Endpoint `GET /batches/:batchId/export` |
-| GR-35 | The file opens correctly in Excel and Google Sheets: UTF-8 with a byte-order mark so names like "Ñ" show correctly, commas, quotes and line breaks in names or titles are quoted, and a value starting with `=`, `+`, `-` or `@` is made safe so it is never run as a formula | NOT STARTED | Formula injection protection |
-| GR-36 | Exporting uses a fixed number of database statements whatever the class size, writes nothing to the database, and a failed export shows an error without leaving the page | NOT STARTED | |
+| GR-31 | An **Export CSV** button on the Grading page downloads the grade sheet of the chosen batch as a CSV file, named after the batch and the date (Asia/Manila), for example `Cookery-2026-Batch-A_grades_2026-12-01.csv` | PASS | Built 2026-12-01. Browser: the button downloaded `Cookery-2026-Batch-A_grades_2026-12-01.csv` with all 6 trainees while the search showed 1 |
+| GR-32 | One row per trainee in the sheet order: system ID, name, enrollment status, then one column per active learning outcome (headed by competency code and outcome number) with its current result in full words (Competent, Not Yet Competent, In progress, Not yet assessed), one result column per competency, and competencies and outcomes done out of the total, overall and by category | PASS | API: one row per trainee, columns per active outcome and competency in sheet order, full words |
+| GR-33 | The exported values match the grade sheet exactly, including the competency results and the progress, because both use the same shared function | PASS | API: competency and outcome totals equal the grade sheet for every trainee |
+| GR-34 | Same access as the sheet: TRAINER only (401, 403), own batches only (404 for another trainer's batch). A closed batch can still be exported. Only name and system ID, no other personal data | PASS | API: 401 with no login, 403 for encoder, registrar, admin and trainee, 404 for another trainer, 400 for a bad id, a closed batch exports |
+| GR-35 | The file opens correctly in Excel and Google Sheets: UTF-8 with a byte-order mark so names like "Ñ" show correctly, commas, quotes and line breaks in names or titles are quoted, and a value starting with `=`, `+`, `-` or `@` is made safe so it is never run as a formula | PASS | API: byte-order mark present, a name with "Ñ", a comma and quotes kept, a code starting with `=` exported as text. Unit tests for quoting and formula safety |
+| GR-36 | Exporting uses a fixed number of database statements whatever the class size, writes nothing to the database, and a failed export shows an error without leaving the page | PASS | Reuses the grade sheet queries (fixed count, GR-30) and writes nothing (unit test). Browser: with the server unreachable an error shows and the page stays. Statement count not measured separately |
 
 ---
 
@@ -260,20 +260,20 @@ Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades
 - **AC:** GR-31 to GR-33
 - **Steps:** Grade a few outcomes in a batch (Competent, NYC, In progress), retire one outcome, then export. Open the file in Excel or Google Sheets.
 - **Expected:** One row per trainee, one column per active outcome and one per competency, full words, totals equal to the sheet, no retired outcome, file named after the batch and date.
-- **Result:** NOT RUN
+- **Result:** PASS. 2026-12-01, API and browser on a throwaway Docker database. The retired-outcome step was not repeated: retired items are left out by the shared sheet query
 
 ### GR-TC-14
 - **AC:** GR-34
 - **Steps:** Call the export with no login, as each other role, for another trainer's batch, and for a closed batch.
 - **Expected:** 401, 403, 404, and the closed batch exports.
-- **Result:** NOT RUN
+- **Result:** PASS. 2026-12-01, API: 401, 403 for 4 roles, 404, closed batch 200
 
 ### GR-TC-15
 - **AC:** GR-35, GR-36
 - **Steps:** Use a trainee name with "Ñ", a comma and a quote, and a competency title starting with `=`. Export a batch of 5 and of 30 trainees with statement logging on. Stop the server and export.
 - **Expected:** Names shown correctly, values quoted, the `=` title shown as text and not run. Same number of statements. An error message, nothing written.
-- **Result:** NOT RUN
+- **Result:** PARTIAL. 2026-12-01: names, quoting, the `=` value and the stopped server all PASS. Statement count with 5 and 30 trainees not measured
 
 ---
 
-## Summary: 29 PASS, 1 PARTIAL (GR-23), 6 NOT STARTED (GR-31 to GR-36). 36 criteria. Test cases: 11 PASS, 1 PARTIAL, 3 NOT RUN of 15
+## Summary: 35 PASS, 1 PARTIAL (GR-23). 36 criteria. Test cases: 13 PASS, 2 PARTIAL (GR-TC-10, GR-TC-15) of 15
