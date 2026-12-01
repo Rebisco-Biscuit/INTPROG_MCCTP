@@ -21,6 +21,7 @@ import TrainerDashboard from '../pages/users/trainer/TrainerDashboard'
 import TrainerAnnouncementsPage from '../pages/users/trainer/announcements/TrainerAnnouncementsPage'
 import TrainerWithdrawalPage from '../pages/users/trainer/withdrawal/TrainerWithdrawalPage'
 import TrainerClassesPage from '../pages/users/trainer/classes/TrainerClassesPage'
+import TrainerCompetenciesPage from '../pages/users/trainer/competencies/TrainerCompetenciesPage'
 
 import TraineeDashboard from '../pages/users/trainee/dashboard/TraineeDashboard'
 import TraineeAnnouncementsPage from '../pages/users/trainee/announcements/TraineeAnnouncementsPage'
@@ -385,6 +386,15 @@ return ( <Routes>
     element={
       <ProtectedRoute allowedRoles={['TRAINER']}>
         <TrainerClassesPage />
+      </ProtectedRoute>
+    }
+  />
+
+  <Route
+    path="/trainer/competencies"
+    element={
+      <ProtectedRoute allowedRoles={['TRAINER']}>
+        <TrainerCompetenciesPage />
       </ProtectedRoute>
     }
   />

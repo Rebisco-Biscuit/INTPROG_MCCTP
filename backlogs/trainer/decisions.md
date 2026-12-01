@@ -1,0 +1,41 @@
+# Trainer Decision Log
+
+A structured record of decisions that affect the Trainer, with the reason for each, so the team can check later why something was built the way it was.
+
+**How to add an entry:** add a row with the next ID, never delete an old one. If a decision changes, set the old one to `SUPERSEDED` and name the new ID.
+
+**Status values:** `DECIDED` (final), `OPEN` (assumed or asked, not confirmed), `SUPERSEDED`.
+
+## Decided
+
+| ID | Date | Ticket | Decided by | Decision and reason | Recorded in |
+|----|------|--------|------------|---------------------|-------------|
+| T-01 | 2026-11-23 | MP-69 | Project leader | The trainer defines the competencies and outcomes, not the Admin, and types them by hand. Reason: each program has its own units | `trainer/grades-competencies/acceptance.md` questions 1 and 10, Jira MP-69 |
+| T-02 | 2026-11-23 | MP-69 | Project leader | One shared list per program, with protections: no delete after results, retire instead, setup history, impact warning, stale-edit check. Not a list per batch, not locked after grading | Question 8, Jira MP-69 |
+| T-03 | 2026-11-23 | MP-69 | Project leader | Everything typed is kept in the setup history for a later suggestion or import feature. No PDF reading or retrieval with AI for now | Question 10, Jira MP-69 |
+| T-04 | 2026-11-23 | MP-71 | Project leader | Results are Competent or Not Yet Competent per learning outcome, no numbers. The method (written, practical, oral) is recorded per result | `trainer/grading/acceptance.md` questions 2 and 3 |
+| T-05 | 2026-11-23 | MP-71 | Project leader | A Not Yet Competent result can be reassessed at any time and every attempt is kept | Question 4 |
+| T-06 | 2026-11-23 | MP-71 | Project leader | The words on screen are Competent and NYC (Not Yet Competent) | Question 5 |
+| T-07 | 2026-11-23 | MP-69, MP-71 | Ticket owner | Migrations are run and tested only on a Docker or throwaway database. Applying one to the shared database needs the project leader | Jira MP-69 comment |
+| T-08 | 2026-11-30 | MP-69, MP-71 | Ticket owner | Grading is split into MP-71. Each has its own sidebar item and page | Jira MP-69, `acceptance.md` |
+| T-09 | 2026-12-01 | MP-69 | Ticket owner | History is not deleted. Replaces the behaviour where deleting a program removed its setup history | `acceptance.md` CS-19 |
+| T-10 | 2026-12-01 | MP-69 | Ticket owner | Unit codes may be 10 to 20 characters, built as a limit of 20. Reason: for safety | Question 7 |
+| T-11 | 2026-12-01 | MP-69, MP-71 | Ticket owner | MP-69 holds only its own task. The grading code goes on another feature branch | `feature/MP-71` |
+| T-12 | 2026-12-01 | All | Ticket owner | An audit also runs and logs the test cases and the UAT, tests every migration on a throwaway database, and logs every product owner decision | Audit procedure |
+| T-21 | 2026-12-01 | MP-69 | Ticket owner | A reorder made from an old list is accepted, the last save wins | `trainer/grades-competencies/acceptance.md` CS-11 |
+| T-22 | 2026-12-01 | MP-69 | Ticket owner | The database itself, on Supabase, blocks deleting history. Reason: it is crucial for auditing. Built as a block on delete, update and truncate | CS-17, migration `20261201_competency_setup` |
+| T-23 | 2026-12-01 | MP-69 | Engineering decision, delegated by the ticket owner | Unit codes that differ only in capital letters are the same code. The code is stored as typed. Reason: a unit code identifies one unit, and a second spelling would split its results | CS-7 |
+| T-24 | 2026-12-01 | MP-69 | Project leader (chlseacllj) | Apply `20261201_competency_setup` to Supabase after it passed on a throwaway database. Done the same day. This is the approval T-07 asks for. chlseacllj confirmed the same day that they are the project leader | `trainer/grades-competencies/audit-dod.md` section 8 |
+
+## Open
+
+| ID | Ticket | Assumption or question | Built as |
+|----|--------|------------------------|----------|
+| T-13 | MP-69 | Must the Admin approve a trainer's list? (question 9) | No |
+| T-14 | MP-69, MP-71 | Do the Admin or Registrar see the list or the grades? (question 12) | No |
+| T-15 | MP-69 | An optional source note on a competency (proposed, not confirmed) | Built |
+| T-16 | MP-71 | Can grades be corrected after a batch is closed? | No, read-only |
+| T-17 | MP-71 | Printing or exporting the grade sheet | Not built |
+| T-18 | MP-71 | `PENDING` means an assessment in progress, with a date and an optional method | Built |
+| T-19 | MP-71 | A reason is needed when Competent changes to In progress | Yes |
+| T-20 | MP-71 | The attempt history of an enrollment is also protected from deletion (follows from T-09). To be answered on MP-71 | Protected |
