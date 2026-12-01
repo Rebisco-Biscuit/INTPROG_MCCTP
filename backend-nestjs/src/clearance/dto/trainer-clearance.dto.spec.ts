@@ -1,0 +1,156 @@
+import 'reflect-metadata';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { TrainerClearanceDecisionDto } from './trainer-clearance-decision.dto';
+import { TrainerClearanceQueryDto } from './trainer-clearance-query.dto';
+
+const allChecks = {
+  hoursComplete: true,
+  assessmentsComplete: true,
+  portfolioSubmitted: true,
+  toolsReturned: true,
+};
+
+const errorsOf = async (type: new () => object, body: object) =>
+  validate(plainToInstance(type, body), { whitelist: true });
+const failures = async (type: new () => object, body: object) =>
+  (await errorsOf(type, body)).map((e) => e.property);
+
+describe('trainer clearance decision', () => {
+  const decide = (body: object) => failures(TrainerClearanceDecisionDto, body);
+
+  it('accepts a validate with all four checks, with or without remarks', async () => {
+    await expect(
+      decide({ decision: 'VALIDATE', ...allChecks }),
+    ).resolves.toEqual([]);
+    await expect(
+      decide({ decision: 'VALIDATE', ...allChecks, remarks: 'Complete' }),
+    ).resolves.toEqual([]);
+  });
+
+  it.each(Object.keys(allChecks))(
+    'refuses a validate with %s false or missing',
+    async (key) => {
+      await expect(
+        decide({ decision: 'VALIDATE', ...allChecks, [key]: false }),
+      ).resolves.toEqual([key]);
+      const without: Record<string, unknown> = {
+        decision: 'VALIDATE',
+        ...allChecks,
+      };
+      delete without[key];
+      await expect(decide(without)).resolves.toEqual([key]);
+    },
+  );
+
+  it('refuses a check that is not a boolean', async () => {
+    await expect(
+      decide({ decision: 'VALIDATE', ...allChecks, toolsReturned: 'yes' }),
+    ).resolves.toEqual(['toolsReturned']);
+  });
+
+  it('accepts a reject with a reason and no checks, or with checks false', async () => {
+    await expect(
+      decide({ decision: 'REJECT', remarks: 'Tools not returned' }),
+    ).resolves.toEqual([]);
+    await expect(
+      decide({
+        decision: 'REJECT',
+        remarks: 'Tools not returned',
+        hoursComplete: true,
+        toolsReturned: false,
+      }),
+    ).resolves.toEqual([]);
+  });
+
+  it('refuses a reject with no reason, an empty one or only spaces', async () => {
+    for (const remarks of [undefined, '', '   ']) {
+      await expect(decide({ decision: 'REJECT', remarks })).resolves.toEqual([
+        'remarks',
+      ]);
+    }
+  });
+
+  it('limits remarks to 1,000 characters (T-28) and refuses the NUL character', async () => {
+    await expect(
+      decide({ decision: 'REJECT', remarks: 'x'.repeat(1000) }),
+    ).resolves.toEqual([]);
+    await expect(
+      decide({ decision: 'REJECT', remarks: 'x'.repeat(1001) }),
+    ).resolves.toEqual(['remarks']);
+    await expect(
+      decide({ decision: 'VALIDATE', ...allChecks, remarks: 'a\u0000b' }),
+    ).resolves.toEqual(['remarks']);
+  });
+
+  it('trims the remarks', () => {
+    const dto = plainToInstance(TrainerClearanceDecisionDto, {
+      decision: 'REJECT',
+      remarks: '  Tools not returned  ',
+    });
+    expect(dto.remarks).toBe('Tools not returned');
+  });
+
+  it('refuses an unknown decision', async () => {
+    await expect(
+      decide({ decision: 'APPROVE', ...allChecks }),
+    ).resolves.toContain('decision');
+  });
+
+  it('drops fields the trainer does not own (status, validator, Registrar and Encoder)', () => {
+    const dto = plainToInstance(TrainerClearanceDecisionDto, {
+      decision: 'VALIDATE',
+      ...allChecks,
+      status: 'RELEASED',
+      trainerValidatedBy: 'someone-else',
+      registrar_validated_by: 'someone-else',
+    });
+    // The global pipe runs with whitelist: true, which strips the unknown fields.
+    return validate(dto, { whitelist: true }).then((errors) => {
+      expect(errors).toEqual([]);
+      expect(dto).not.toHaveProperty('status');
+      expect(dto).not.toHaveProperty('trainerValidatedBy');
+      expect(dto).not.toHaveProperty('registrar_validated_by');
+    });
+  });
+});
+
+describe('trainer clearance list query', () => {
+  const query = (body: object) => failures(TrainerClearanceQueryDto, body);
+
+  it('accepts every view, a batch, a search and paging', async () => {
+    for (const status of [
+      'WAITING',
+      'ALL',
+      'VALIDATED_BY_ME',
+      'REJECTED_BY_ME',
+      'DECIDED',
+    ]) {
+      await expect(
+        query({
+          status,
+          batchId: '66666666-6666-4666-8666-666666666666',
+          search: 'ana',
+          page: '2',
+          limit: '50',
+        }),
+      ).resolves.toEqual([]);
+    }
+  });
+
+  it('refuses an unknown view, a bad batch id, a long search and bad paging', async () => {
+    await expect(query({ status: 'PENDING' })).resolves.toEqual(['status']);
+    await expect(query({ batchId: 'batch-1' })).resolves.toEqual(['batchId']);
+    await expect(query({ search: 'x'.repeat(101) })).resolves.toEqual([
+      'search',
+    ]);
+    await expect(query({ page: '0' })).resolves.toEqual(['page']);
+    await expect(query({ limit: '51' })).resolves.toEqual(['limit']);
+  });
+
+  it('trims the search', () => {
+    expect(
+      plainToInstance(TrainerClearanceQueryDto, { search: '  ana  ' }).search,
+    ).toBe('ana');
+  });
+});
