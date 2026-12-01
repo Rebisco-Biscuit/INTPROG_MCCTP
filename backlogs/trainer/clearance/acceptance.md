@@ -10,7 +10,8 @@
 | **Related** | The Registrar step (MP-62) and the Encoder step (MP-63). FUNC-006 and FUNC-007 (attendance and competency, for automatic checks later) |
 | **Interface** | Trainer: `/trainer/clearance-requests`. "Clearance" sidebar link under Training |
 | **Overview** | `shared/clearance-request/acceptance.md` (CL-19 to CL-22 there are the short version of this file) |
-| **Added** | 2026-11-23 |
+| **Added** | 2026-11-23. Test cases TC-11 to TC-16 added 2026-12-01 for the criteria that had none |
+| **Schema** | The trainer columns (`trainer_validated_by`, `trainer_validated_at`, `trainer_remarks` and the four checks) and `clearance_status_history` are already in the MP-60 migration `20261127_clearance_request_pipeline`, on `dev`. No new migration is expected |
 
 ---
 
@@ -49,6 +50,8 @@ The Trainer confirms four things. **All four must be confirmed to validate.** If
 | 3 | When attendance and competency records exist, should the checks fill in by themselves? | **Assumed:** later. Out of scope here. The boxes are ticked by hand |
 | 4 | Must a reject name which check failed? | **Assumed:** the reason is free text and required. The checks that were ticked are saved with it |
 | 5 | If a batch has an assistant trainer, can they act? | **Assumed:** no. Only the trainer assigned to the batch, as in MP-48 |
+| 6 | How long can the trainer's remark or reject reason be? (added 2026-12-01) | **Assumed:** 1,000 characters, the same as the Registrar and Admin remarks of the withdrawal |
+| 7 | Should the database itself refuse changes to `clearance_status_history`, as it now does for the setup history (T-22) and the grading history (T-26)? (added 2026-12-01) | **Assumed:** no, append-only by convention as written in CT-21, until decided. It would need a small migration |
 
 ## Scope
 
@@ -144,7 +147,7 @@ The Trainer confirms four things. **All four must be confirmed to validate.** If
 | CT-15 | Reject sets `REJECTED` and the clearance status `NOT_CLEARED`, and saves the reason and who and when. The checks do not have to be ticked | NOT STARTED | |
 | CT-16 | The trainer can act only when the status is `PENDING_VALIDATION`. `TRAINER_VALIDATED`, `REGISTRAR_VALIDATED`, `PROCESSED`, `RELEASED`, `REJECTED` and `CANCELLED` return 400 and change nothing | NOT STARTED | |
 | CT-17 | Validate and Reject each have a confirm step. Reject cannot be confirmed without a reason | NOT STARTED | |
-| CT-18 | After a validate, the request leaves "Waiting for me", the Registrar can see it, and the trainee's progress moves to the Registrar stage. After a reject the trainee sees the reason | NOT STARTED | |
+| CT-18 | After a validate, the request leaves "Waiting for me", the Registrar can see it, and the trainee's progress moves to the Registrar stage. After a reject the trainee sees the reason | NOT STARTED | "The Registrar can see it" can be checked on screen only once MP-62 is built. Until then: the status is `TRAINER_VALIDATED`, the state MP-62 lists |
 
 ### The Logs and the History Table
 
@@ -210,6 +213,54 @@ The Trainer confirms four things. **All four must be confirmed to validate.** If
 - **Expected:** Exactly one wins. The loser gets 400. The status is either `CANCELLED` or `TRAINER_VALIDATED`, with exactly one matching history row. The same trainer validating twice from two tabs validates once.
 
 ### TC-10: Logs
+- **Note:** Needs the Registrar and Encoder steps (MP-62, MP-63). Until they are built, run it with the trainer's own validate and reject rows only.
 - **Precondition:** A request validated by this trainer, then taken through the Registrar and Encoder steps.
 - **Steps:** Open the request from the Request history table.
 - **Expected:** The timeline shows every step in order with name, role, time and remark. There are no Validate or Reject buttons. No endpoint can edit or delete a row.
+
+---
+
+The test cases below were added on 2026-12-01 for the criteria that had no test case, or only part of one.
+
+### TC-11: No sensitive data in any response
+- **AC:** CT-4
+- **Precondition:** A request from a trainee who has parents, a beneficiary and insurance on record.
+- **Steps:** As the trainer, call the list, the filter options and the detail of the request. Open the side panel.
+- **Expected:** No `password_hash` anywhere. The detail shows name, system ID, contact number, address, program, batch, certificate and purpose. No parents, beneficiary or insurance data in any response or on the screen.
+
+### TC-12: The list, its filters and the address
+- **AC:** CT-5, CT-6, CT-7
+- **Precondition:** A trainer with two batches, requests in several statuses, more than one page of requests, and trainees whose names share a word.
+- **Steps:**
+  1. Open the page. Check the default view and the order.
+  2. Open the status filter and look at the options. Choose each one.
+  3. Choose a batch in the batch filter. Look at the batch options.
+  4. Search with two words of one trainee's name, then with one matching and one non-matching word, then with a system ID.
+  5. Go to page 2. Reload the page. Copy the address into a new tab.
+- **Expected:** The default view is "Waiting for me" (`PENDING_VALIDATION`), oldest first. The status options are All, Waiting, Validated by me and Rejected by me. The batch filter offers only this trainer's batches and filters by them. A row matches only when every word matches. Each row shows control number, trainee name and system ID, program, batch, certificate requested, date requested and status. Status, batch, search and page come back after the reload and in the new tab. A page holds at most 50 rows.
+
+### TC-13: Loading, empty and error states, and the read-only form
+- **AC:** CT-8, CT-9
+- **Steps:**
+  1. Open the page on a slow connection (browser throttling). Then as a trainer with no waiting request. Then with the server stopped.
+  2. With the server running, open a request that has "Other" ticked with its text.
+- **Expected:** A loading state, then "No requests are waiting for you", then an error message with a way to try again. The panel shows the control number, trainee information, the certificates with the "Other" text, the purpose, the student's certification date and the date requested, and none of these can be edited.
+
+### TC-14: The client cannot set what it does not own
+- **AC:** CT-13, CT-14
+- **Precondition:** A request in `PENDING_VALIDATION`.
+- **Steps:**
+  1. Validate with a remark of 1,001 characters, then of 1,000 (see open question 6).
+  2. Validate with the four checks and also `status: RELEASED`, `trainerValidatedBy` set to another trainer, and Registrar and Encoder fields in the body.
+- **Expected:** 1,001 characters: 400, nothing changes. 1,000: saved. With the extra fields: status `TRAINER_VALIDATED`, `trainer_validated_by` is the logged-in trainer, the Registrar and Encoder fields stay empty.
+
+### TC-15: All or nothing
+- **AC:** CT-19
+- **Precondition:** A throwaway database. A request in `PENDING_VALIDATION`.
+- **Steps:** Make the history insert fail (for example a temporary trigger on `clearance_status_history`), then validate. Remove the trigger and validate again.
+- **Expected:** The first validate fails and the request is still `PENDING_VALIDATION`, with no check saved and no history row. The second validate succeeds with exactly one history row.
+
+### TC-16: Quality and the withdrawal page
+- **AC:** CT-23, CT-24
+- **Steps:** Run backend and frontend lint, type check, build and tests. Run the Trainer withdrawal unit tests and open the Trainer withdrawal page: list, side panel, validate and reject.
+- **Expected:** 0 problems, every test passes, and the unit tests cover validate, reject, a missing check, a missing reason, every wrong status, batch scope and concurrency. The withdrawal page and its endpoints work as before.
