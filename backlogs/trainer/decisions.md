@@ -26,6 +26,7 @@ A structured record of decisions that affect the Trainer, with the reason for ea
 | T-22 | 2026-12-01 | MP-69 | Ticket owner | The database itself, on Supabase, blocks deleting history. Reason: it is crucial for auditing. Built as a block on delete, update and truncate | CS-17, migration `20261201_competency_setup` |
 | T-23 | 2026-12-01 | MP-69 | Engineering decision, delegated by the ticket owner | Unit codes that differ only in capital letters are the same code. The code is stored as typed. Reason: a unit code identifies one unit, and a second spelling would split its results | CS-7 |
 | T-24 | 2026-12-01 | MP-69 | Project leader (chlseacllj) | Apply `20261201_competency_setup` to Supabase after it passed on a throwaway database. Done the same day. This is the approval T-07 asks for. chlseacllj confirmed the same day that they are the project leader | `trainer/grades-competencies/audit-dod.md` section 8 |
+| T-25 | 2026-12-01 | MP-71 | Project leader | The grade sheet can be exported as a CSV file (GR-31 to GR-36). Printing is not part of it | `trainer/grading/acceptance.md` question 11. Replaces open item T-17 |
 
 ## Open
 
@@ -35,7 +36,6 @@ A structured record of decisions that affect the Trainer, with the reason for ea
 | T-14 | MP-69, MP-71 | Do the Admin or Registrar see the list or the grades? (question 12) | No |
 | T-15 | MP-69 | An optional source note on a competency (proposed, not confirmed) | Built |
 | T-16 | MP-71 | Can grades be corrected after a batch is closed? | No, read-only |
-| T-17 | MP-71 | Printing or exporting the grade sheet | Not built |
 | T-18 | MP-71 | `PENDING` means an assessment in progress, with a date and an optional method | Built |
 | T-19 | MP-71 | A reason is needed when Competent changes to In progress | Yes |
 | T-20 | MP-71 | The attempt history of an enrollment is also protected from deletion (follows from T-09). To be answered on MP-71 | Protected |
