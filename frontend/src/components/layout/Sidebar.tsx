@@ -201,9 +201,9 @@ const sidebarConfig: Record<
             icon: 'fa-solid fa-chart-line',
           },
           {
-            label: 'Grades & Competencies',
-            path: '/trainer/grades',
-            icon: 'fa-solid fa-clipboard-check',
+            label: 'Competencies',
+            path: '/trainer/competencies',
+            icon: 'fa-solid fa-list-check',
           },
           {
             label: 'Withdrawal Requests',
