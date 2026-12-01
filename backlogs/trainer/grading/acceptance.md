@@ -4,7 +4,7 @@
 |-------|-------|
 | **Jira** | MP-71 |
 | **Type** | Feature (Grading page, endpoints, one migration) |
-$129 PASS, 1 PARTIAL (GR-23), 6 NOT STARTED (GR-31 to GR-36, CSV export added 2026-12-01). 36 criteria. Test cases: 11 PASS, 1 PARTIAL, 3 NOT RUN of 15 |
+| **Status** | BUILT on `feature/MP-71`, which includes the released MP-69 (merged from `dev` 2026-12-01). Pushed, no pull request, not merged. Migration `20261202_grading` not applied to Supabase. 29 PASS, 1 PARTIAL (GR-23), 6 NOT STARTED (GR-31 to GR-36, CSV export added 2026-12-01). 36 criteria. Test cases: 11 PASS, 1 PARTIAL, 3 NOT RUN of 15 |
 | **Assignee** | Chelsea Cllj |
 | **Route** | `/trainer/grades`, sidebar item **Grading** |
 | **Backend** | `/api/trainer/grades` |
