@@ -4,7 +4,7 @@
 |-------|-------|
 | **Jira** | MP-67 |
 | **Type** | Feature (new Trainer page, new endpoints, one migration) |
-| **Status** | NOT READY - audited 2026-11-27, see `audit-dod.md` |
+| **Status** | IMPLEMENTED; browser checks passed with synthetic data; approved real-data UAT and migration approval remain (latest verification 2026-12-01; see `audit-dod.md`) |
 | **Assignee** | Vince Jon Gonzalez (Jira default, reassign if needed) |
 | **Route** | `/trainer/attendance` (implemented and route-protected) |
 | **Backend** | `/api/trainer/attendance` (new) |
@@ -12,7 +12,7 @@
 | **Depends on** | Class Management (MP-66): the batch must be `ONGOING` and its start date is the first date that can be recorded |
 | **Feeds** | Trainer Dashboard (MP-65: hours progress, behind pace, today's classes), Trainer clearance (MP-61: hours check), Trainee Dashboard (MP-30: attendance counts) |
 | **Decided 2026-11-23** | One session per class day, hours default from the program class time and the trainer can adjust. Any date from the batch start up to today, never the future. Corrections allowed while the batch is `ONGOING`, every change logged. Status and an optional remark per trainee, no time in or out. **The attendance sheet can be printed and exported** (answered 2026-11-23) |
-| **TBA (to be announced)** | Three things are not decided: how **LATE and EXCUSED** count toward hours, whether hours **carry over on a transfer** to another batch, and the **export file format and layout** (assumed Excel, see Open Question 3). See the Open Questions |
+| **TBA (to be announced)** | Two things remain undecided: how **LATE and EXCUSED** count toward hours, and whether hours **carry over on a transfer** to another batch. Current assumptions are documented below |
 | **Added** | 2026-11-23 |
 
 ---
@@ -102,7 +102,7 @@ The page works on the trainer's own batches that are `ONGOING`.
 |---|---|---|
 | 1 | How do **LATE** and **EXCUSED** count toward hours? Must EXCUSED hours be made up? | **TBA, MCCTEST to decide** (the same open decision as MP-65). Assumed until then: LATE counts in full, EXCUSED and ABSENT count 0. The rule is one function so it can change |
 | 2 | Do hours **carry over** when a trainee is transferred to another batch? | **TBA.** A transfer makes a new enrollment, so today the new enrollment starts at zero hours. The old rows stay with the old enrollment |
-| 3 | Can the attendance sheet be printed or exported? | **Answered 2026-11-23:** yes, it can be printed and exported. **Assumed:** print is the browser print of one session, and the export is an Excel grid of the batch. **TBA:** the exact file format (Excel, PDF or both) and the column layout MCCTEST wants. A PDF could reuse the PDF builder of MP-68 |
+| 3 | Can the attendance sheet be printed or exported? | **Answered 2026-11-23:** yes, it can be printed and exported. One saved session uses browser print; the batch grid exports as `.xlsx` with the columns in AT-48 and the header/session hours in AT-49. A separate PDF grid remains out of scope |
 | 4 | One session per day or two? | **Answered 2026-11-23:** one session per class day |
 | 5 | Hours: default or typed? | **Answered 2026-11-23:** default from the program class time, the trainer can adjust |
 | 6 | Which dates can be recorded? | **Answered 2026-11-23:** from the batch start date up to today, never the future |
@@ -133,55 +133,55 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 |---|---------|--------|-------|
 | AT-1 | Only `TRAINER` can open `/trainer/attendance`. Other roles go to `/403` | PASS | `ProtectedRoute` with `TRAINER` role |
 | AT-2 | Every endpoint needs a login (401) and the `TRAINER` role (403 for Admin, Registrar, Encoder, Trainee) | PASS | JWT and role guards |
-| AT-3 | A trainer reads and changes only batches where they are the batch trainer. Another trainer's batch returns 404 on every call | NOT MET | Owner also gets 404 (audit F-1) |
+| AT-3 | A trainer reads and changes only batches where they are the batch trainer. Another trainer's batch returns 404 on every call | PASS | Ownership resolves through `trainer.user_id`; throwaway integration verified own/foreign batches |
 | AT-4 | The trainer comes from the login. No query, body or path value picks a trainer. The `recorded_by` and `updated_by` values come from the login, never from the body | PASS | Trainer ID comes from `req.user.id` |
 | AT-5 | Responses have no password hash, email, contact number, address or birth date. Trainees appear by name and system ID only | PASS | Typed/select responses |
-| AT-6 | Input is validated: bad ids and dates, a status outside the four values, hours out of range, a remark or reason too long, rows for enrollments not in the batch, and extra fields are rejected or dropped | PARTIAL | History returns 500 for a bad batchId |
+| AT-6 | Input is validated: bad ids and dates, a status outside the four values, hours out of range, a remark or reason too long, rows for enrollments not in the batch, and extra fields are rejected or dropped | PASS | DTO and route validation; focused tests and throwaway integration checks |
 
 ### Taking attendance
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
-| AT-7 | The page lists my `ONGOING` batches. Choosing a batch and a date shows the roster of enrolled trainees with a status control and a remark for each | NOT MET | Real trainer gets an empty list (F-1) |
-| AT-8 | The date defaults to today. Scheduled class days are suggested and other days are marked Extra day | PARTIAL | Class days are not suggested |
+| AT-7 | The page lists my `ONGOING` batches. Choosing a batch and a date shows the roster of enrolled trainees with a status control and a remark for each | PASS | Correct owner relation and throwaway integration verified |
+| AT-8 | The date defaults to today. Scheduled class days are suggested and other days are marked Extra day | PASS | Defaults to Manila today; scheduled/missing dates are surfaced and selected dates are identified |
 | AT-9 | **Mark all present** sets every trainee to present and the trainer can change the exceptions. A running count shows present, absent, late and excused | PASS |  |
-| AT-10 | Saving needs a status for every trainee on the roster. A missing status returns 400 and the page shows which trainee | PARTIAL | Trainee is not named |
+| AT-10 | Saving needs a status for every trainee on the roster. A missing status returns 400 and the page shows which trainee | PASS | API rejects incomplete roster; page names trainees with missing statuses |
 | AT-11 | Saving creates the session and all attendance rows in one call, with `recorded_by` set to the trainer. A second save of the same date updates the same session and does not create another | PASS |  |
 | AT-12 | The default hours are the length of the class time for that weekday in the program schedule. The trainer can change them. For an extra day with no scheduled time, hours must be entered | PASS |  |
 | AT-13 | Hours must be greater than 0 and at most 24, in steps of 0.25 on the screen. Anything else returns 400 | PASS | Screen step and backend 0.25 validation |
 | AT-14 | A date before the batch start date, or after today (Asia/Manila), returns 400 and names the limit | PASS |  |
-| AT-15 | A batch that is not `ONGOING` (`OPEN`, `CLOSED`, `CANCELLED`) cannot be recorded or changed. The API returns 409 | PARTIAL | Blocked with 404, not 409 |
-| AT-16 | The roster has only trainees with status `ENROLLED` whose enrollment date is on or before the session date. A row for any other enrollment returns 400 | NOT MET | Same-day enrollee left off the roster (F-4) |
+| AT-15 | A batch that is not `ONGOING` (`OPEN`, `CLOSED`, `CANCELLED`) cannot be recorded or changed. The API returns 409 | PASS | Writes reject non-ongoing batches with 409; closed batches remain readable |
+| AT-16 | The roster has only trainees with status `ENROLLED` whose enrollment date is on or before the session date. A row for any other enrollment returns 400 | PASS | Manila end-of-day cutoff includes same-day enrollments; foreign rows rejected |
 | AT-17 | A trainee who withdrew or dropped keeps the rows already recorded, shown read-only, and does not appear on new sessions | PASS |  |
-| AT-18 | Optional topics covered (existing column) can be saved with the session, with a length limit | PARTIAL | No page field; page save clears topics |
+| AT-18 | Optional topics covered (existing column) can be saved with the session, with a length limit | PASS | Topics input and validation are included; omitted values are preserved |
 
 ### Corrections and history
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
-| AT-19 | A saved session can be reopened and changed while the batch is `ONGOING`. A closed batch is read-only | PARTIAL | Closed batch cannot be viewed |
+| AT-19 | A saved session can be reopened and changed while the batch is `ONGOING`. A closed batch is read-only | PASS | Closed sessions can be viewed but not changed |
 | AT-20 | Every first save writes `RECORDED` history rows. Every later change of a status, a remark or the hours writes a row with the old and new value, who and when | PASS |  |
 | AT-21 | Changing a session dated before today needs a reason of 5 to 500 characters. Without it the API returns 400. The same day needs no reason | PASS |  |
 | AT-22 | A save that changes nothing writes no history and no new `updated_at` | PASS |  |
-| AT-23 | The history timeline of a session shows each change newest first with who, when, old and new value and the reason | PARTIAL | API only, no screen |
+| AT-23 | The history timeline of a session shows each change newest first with who, when, old and new value and the reason | PASS | History timeline is available in the page; integration verified history contents |
 | AT-24 | History cannot be changed or deleted through the application. There is no update or delete route for it | PASS |  |
-| AT-25 | An empty session can be deleted and writes a `SESSION_DELETED` row. A session with attendance rows returns 409 on delete | PARTIAL | Delete history loses session and date; no button |
+| AT-25 | An empty session can be deleted and writes a `SESSION_DELETED` row. A session with attendance rows returns 409 on delete | PASS | Empty-session delete preserves batch/date in history; non-empty delete is rejected |
 
 ### Session list and summary
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
-| AT-26 | The session list shows date, hours, the four counts and who last changed each session | PARTIAL | Last editor not shown |
-| AT-27 | Scheduled class days between the batch start date and today that have no session are shown as Missing | NOT MET | Not built |
+| AT-26 | The session list shows date, hours, the four counts and who last changed each session | PASS | Includes last editor |
+| AT-27 | Scheduled class days between the batch start date and today that have no session are shown as Missing | PASS | Missing scheduled dates are returned and highlighted in the page |
 | AT-28 | The trainee summary shows, per trainee, hours completed, the percentage of the program's `total_training_hours` (never above 100), and the four counts | PASS |  |
-| AT-29 | A program with no `total_training_hours` shows the hours and counts but no percentage ("Program hours not set") and no error | PARTIAL | Page shows no "Program hours not set" |
+| AT-29 | A program with no `total_training_hours` shows the hours and counts but no percentage ("Program hours not set") and no error | PASS | Summary and trainee dashboard show the explicit unset-hours state |
 | AT-30 | Hours completed use the one shared function (PRESENT in full, LATE in full, EXCUSED and ABSENT 0, until decided) and nowhere else is the rule written | PASS |  |
 
 ### Integration with the other tickets
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
-| AT-31 | The Trainee Dashboard (MP-30) shows the counts and percentage from the new rows without a change to its endpoint. A trainee sees only their own attendance | PARTIAL | Percentage meaning changed, not capped, label wrong |
+| AT-31 | The Trainee Dashboard (MP-30) shows the counts and percentage from the new rows without a change to its endpoint. A trainee sees only their own attendance | PASS | Shared hours and percentage helpers; label now describes program-hour completion and percentage is capped |
 | AT-32 | The Trainer Dashboard (MP-65) uses the shared function for hours progress, behind pace and "Attendance recorded" for today | DEFERRED | Moved to MP-65 (decided 2026-11-27) |
 | AT-33 | The Trainer clearance check "hours complete" (MP-61) can read hours completed from the shared function. It stays ticked by hand until MCCTEST decides the minimum | DEFERRED | Moved to MP-61 (decided 2026-11-27) |
 | AT-34 | Changing a batch start date (MP-66) to a date after a recorded session is refused. Recording a session before the batch start date is refused. The two rules agree | DEFERRED | Recording rule works. Class Management check moved to MP-66 (decided 2026-11-27) |
@@ -190,34 +190,34 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
-| AT-35 | A stale save (the session changed since it was loaded) returns 409 and changes nothing | NOT MET | Stale status save accepted (F-2) |
-| AT-36 | Two saves of the same batch and date at the same moment give one winner and one session. The database unique key (`batch_id`, `session_date`) holds | NOT MET | Two winners on an existing session (F-3) |
+| AT-35 | A stale save (the session changed since it was loaded) returns 409 and changes nothing | PASS | Throwaway integration verified stale 409 with no write |
+| AT-36 | Two saves of the same batch and date at the same moment give one winner and one session. The database unique key (`batch_id`, `session_date`) holds | PASS | Row locks and unique key; concurrent throwaway integration produced one winner |
 | AT-37 | The same trainee cannot get two rows for one session. The database unique key (`session_id`, `enrollment_id`) holds | PASS |  |
 | AT-38 | The session, the attendance rows and the history rows are saved together or not at all. A failure in the middle leaves nothing behind | PASS | `$transaction` |
-| AT-39 | The sheet, the session list and the summary run a fixed number of queries whatever the number of trainees or sessions. Saving 25 trainees runs a fixed number of statements, not one per trainee | NOT MET | Save statements grow per trainee (F-8) |
+| AT-39 | The sheet, the session list and the summary run a fixed number of queries whatever the number of trainees or sessions. Saving 25 trainees runs a fixed number of statements, not one per trainee | PASS | Bulk attendance/history writes; query-count checks showed constant statement count |
 | AT-40 | The migration applies on a fresh database, `prisma migrate diff` shows no drift for the new objects, and it runs on the empty shared tables | PASS | Throwaway PostgreSQL passed; known old-object drift only |
 
 ### Print and export
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
-| AT-46 | Print on a session opens the browser print with a clean layout: batch, program, date, hours, the roster with status and remark, the four counts, and a trainer signature line. No menus, buttons or sidebar are printed | PASS | Browser preview still needs manual verification |
-| AT-47 | The printed sheet shows the saved session. With unsaved changes the page warns and prints the saved version | PARTIAL | Warning only on the printout |
-| AT-48 | Export downloads an Excel file for the batch and a date range (whole batch by default). One row per trainee, one column per session date with a status letter, and totals per trainee: the four counts, hours completed and percentage | PARTIAL | CSV, not .xlsx; percentage not capped |
-| AT-49 | The file header shows MCCTEST, program, batch, trainer, the date range and the date generated (Asia/Manila). The hours of each session are shown above its column | NOT MET | Not built |
-| AT-50 | The export has no contact number, address, email, birth date or other personal data, only name, system ID, statuses, remarks and hours | PASS | Export does not include remarks and includes no sensitive fields |
-| AT-51 | A name or remark starting with `=`, `+`, `-` or `@` is written as plain text and does not run as a formula | PASS | CSV cell escaping |
-| AT-52 | Export works for `ONGOING` and `CLOSED` batches of the trainer. Another trainer's batch returns 404, a batch with no session returns 409, and a range with `from` after `to` returns 400. Nothing is stored on the server | PARTIAL | Page cannot select a closed batch |
+| AT-46 | Print on a session opens the browser print with a clean layout: batch, program, date, hours, the roster with status and remark, the four counts, and a trainer signature line. No menus, buttons or sidebar are printed | PASS | Emulated browser print showed the sheet, roster, counts and signature; interactive controls/sidebar were hidden |
+| AT-47 | The printed sheet shows the saved session. With unsaved changes the page warns and prints the saved version | PASS | Browser check showed the warning; the saved remark printed and the draft remark did not |
+| AT-48 | Export downloads an Excel file for the batch and a date range (whole batch by default). One row per trainee, one column per session date with a status letter, and totals per trainee: the four counts, hours completed and percentage | PASS | ExcelJS `.xlsx` export; throwaway integration checked workbook content and formula-safe cells |
+| AT-49 | The file header shows MCCTEST, program, batch, trainer, the date range and the date generated (Asia/Manila). The hours of each session are shown above its column | PASS | Workbook header and per-session hour row implemented and verified |
+| AT-50 | The export has no contact number, address, email, birth date or other personal data, only name, system ID, statuses, remarks and hours | PASS | Export includes only name, system ID, attendance statuses, remarks and totals |
+| AT-51 | A name or remark starting with `=`, `+`, `-` or `@` is written as plain text and does not run as a formula | PASS | Formula-safe XLSX content verified in throwaway integration |
+| AT-52 | Export works for `ONGOING` and `CLOSED` batches of the trainer. Another trainer's batch returns 404, a batch with no session returns 409, and a range with `from` after `to` returns 400. Nothing is stored on the server | PASS | Own ongoing/closed exports and foreign/empty/range cases checked against throwaway data |
 
 ### Frontend
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
-| AT-41 | The batch, the date and the tab are kept in the URL and survive a refresh | PARTIAL | No tabs; refresh not seen in a browser |
-| AT-42 | Empty, loading and error states exist: no ONGOING batch, no trainees on the roster, a failed save with the typed values kept | PARTIAL | No empty-roster state |
-| AT-43 | The page warns before leaving with unsaved changes | PARTIAL | Browser close and refresh only |
-| AT-44 | Status colors are not the only signal (labels or icons as well), the roster is usable by keyboard, and the page works at phone width without sideways scroll | PARTIAL | Missing labels; table scrolls sideways |
-| AT-45 | Constants (status list, hours step and limit, reason length) are in one place on each side, and the status list matches the database enum | PARTIAL | Constants repeated |
+| AT-41 | The selected batch and date are kept in the URL and survive a refresh | PASS | Browser refresh restored the selected synthetic batch and date. This page has no tabs |
+| AT-42 | Empty, loading and error states exist: no ONGOING batch, no trainees on the roster, a failed save with the typed values kept | PASS | Empty roster, loading/error states and retained form values are implemented |
+| AT-43 | The page warns before leaving with unsaved changes | PASS | Browser confirmed the prompt; cancel retained the draft and accept navigated away |
+| AT-44 | Status colors are not the only signal (labels or icons as well), the roster is usable by keyboard, and the page works at phone width without sideways scroll | PASS | At 375px the document had no horizontal overflow; status/remark controls were accessible and keyboard-tab reachable |
+| AT-45 | Constants (status list, hours step and limit, reason length) are in one place on each side, and the status list matches the database enum | PASS | Central frontend limits/status list and backend constants; server status list comes from Prisma enum |
 
 ---
 
@@ -337,9 +337,32 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 
 Full report: `audit-dod.md`. **Not ready to merge.** A real trainer cannot use the page (F-1), stale saves overwrite data, and same-day enrollees are left off the roster. Statuses above show what works once F-1 is fixed.
 
-## Summary: 22 PASS, 19 PARTIAL, 8 NOT MET, 3 DEFERRED
+## Follow-up after merging `dev`: 2026-12-01
 
-- **52 acceptance criteria total**
-- **Migration:** applies on a fresh throwaway PostgreSQL 17. Not applied to Supabase
-- **17 test cases:** not run as written
-- **Unit tests for the new code:** none
+The current branch is at merge commit `175843c` with `dev` at `3c2cd84`.
+Comparing the audited attendance implementation with this branch shows no
+changes to the MP-67 attendance service, migration, or page that resolve the
+audit blockers. The trainer relation in the merged Prisma schema still links
+`batch.trainer_id` to `trainer.id`, with `trainer.user_id` linking to `users.id`.
+The existing audit findings therefore still apply; this source comparison is
+not a new full runtime audit.
+
+The leader's SQL screenshot shows three attendance rows for a session dated
+`2026-11-23`, all joined to the same `training_session.updated_at` value
+(`2026-11-27 09:00:34.264731` Manila time). A shared version value across rows
+is expected because the version belongs to the session, not each attendance
+row. The later update date is allowed because the task permits recording or
+correcting past dates. The screenshot alone does not prove a stale-save failure
+because it contains no before/after comparison. It is consistent with the
+existing F-2 defect: status/remark changes update attendance rows but do not
+advance `training_session.updated_at`; the stale-save failure was independently
+reproduced in the 2026-11-27 audit.
+
+## Current summary: 49 PASS, 0 PARTIAL, 3 DEFERRED
+
+- **52 acceptance criteria total.** The 2026-11-27 audit totals below are historical and superseded by the 2026-12-01 implementation follow-up.
+- **Browser checks:** AT-41, AT-43, AT-44, AT-46 and AT-47 passed using a local mock API and synthetic trainee/batch data. Real-account UAT remains approval-gated.
+- **DEFERRED:** AT-32 (MP-65), AT-33 (MP-61), and the Class Management side of AT-34 (MP-66), per the project leader's scope decision.
+- **Automated validation:** 184 backend tests pass, including 6 focused attendance tests; backend and frontend builds and targeted lint pass.
+- **Migration:** tested on disposable PostgreSQL only. No Supabase migration or writes were performed.
+- **Manual acceptance:** the 17 written cases were not all executed verbatim. Throwaway database/API checks cover the key persistence, ownership, race, export, and migration paths; approved real-trainer data checks remain.

@@ -203,3 +203,83 @@ The ticket has none. From the Jira migration comment:
 3. Apply the migration to Supabase only with the project leader's approval, **before** the new code runs there: the changed Trainee Dashboard reads `training_session.hours`.
 4. Just before applying, check that `training_session` is still empty. With any row the migration fails.
 5. Remove or keep out the untracked `text.txt`.
+
+---
+
+## Follow-up after merging `dev`: 2026-12-01
+
+The current branch is at merge commit `175843c` with `dev` at `3c2cd84`.
+Comparing the audited attendance implementation with this branch shows no
+changes to the MP-67 attendance service, migration, or page that resolve the
+audit blockers. The merged Prisma schema still links `batch.trainer_id` to
+`trainer.id`, with `trainer.user_id` linking to `users.id`. The findings above
+therefore remain open. This source comparison is not a new full runtime audit.
+
+The leader's SQL screenshot shows three attendance rows for a session dated
+`2026-11-23`, all joined to the same `training_session.updated_at` value
+(`2026-11-27 09:00:34.264731` Manila time). A shared version value across rows
+is expected because the version belongs to the session, not each attendance
+row. The later update date is allowed because the task permits recording or
+correcting past dates. The screenshot alone does not prove a stale-save failure
+because it contains no before/after comparison. It is consistent with the
+existing F-2 defect: status/remark changes update attendance rows but do not
+advance `training_session.updated_at`; that stale-save failure was independently
+reproduced in the 2026-11-27 audit.
+
+## Implementation follow-up: 2026-12-01
+
+This section supersedes the earlier "NOT READY" verdict for the current
+worktree. The older findings above are retained as the historical audit record.
+
+### Fixes completed
+
+- Corrected trainer ownership to resolve `batch.trainer_id` through
+  `trainer.user_id`; writes are limited to owned `ONGOING` batches.
+- Added transaction locks/version checks for stale saves and concurrent
+  same-date writes; bulk attendance/history writes keep statement counts fixed.
+- Corrected the Manila end-of-day enrollment cutoff and retained withdrawn
+  attendance as read-only history.
+- Completed session topics, correction history, empty-session deletion,
+  last-editor display, missing scheduled days, trainee summary, and closed-batch
+  read-only browsing.
+- Added an `.xlsx` attendance grid with session-hour headers, scoped date ranges,
+  totals, formula-safe strings, and no contact or sensitive personal fields.
+- Completed the responsive roster controls, incomplete-status names, URL state,
+  unsaved-change warnings, and trainee dashboard hours-progress label/percentage.
+- Added focused attendance tests and a shared capped hours-percentage helper.
+
+### Latest verification
+
+| Check | Result |
+|---|---|
+| Backend Jest | **184 tests passed, 17 suites**; the focused attendance suite is 6/6 |
+| Backend build | PASS |
+| Frontend TypeScript/Vite build | PASS; existing Vite config and large-chunk warnings remain |
+| Targeted ESLint on changed backend/frontend files | PASS |
+| Browser checks | PASS with synthetic local API data for AT-41, AT-43, AT-44, AT-46 and AT-47 (refresh, unsaved navigation, 375px/keyboard, print layout and saved-vs-draft print) |
+| Disposable PostgreSQL migration test | All migrations applied to the throwaway PostgreSQL database; attendance objects have no drift. Known legacy TECH-03 drift remains |
+| Cleanup | Removed only the named `mp-migrate-test` container and its anonymous volume after testing |
+| Throwaway integration checks | Ownership, same-day enrollment, scheduled hours, save/correction, stale 409, concurrent winner, history, shared hours, `.xlsx` content/formula safety, delete rules, and closed-batch read-only/export checked |
+| Shared Supabase | **Untouched**; no migration or writes were run |
+| Browser/real-trainer UAT | **Pending**; see partial criteria below |
+
+### Current acceptance status
+
+**49 PASS, 0 PARTIAL, 3 DEFERRED = 52.** AT-32 (MP-65), AT-33 (MP-61), and
+the Class Management portion of AT-34 (MP-66) remain intentionally deferred
+to their owning tickets. AT-41, AT-43, AT-44, AT-46, and AT-47 passed browser
+checks with synthetic data; real trainer/batch UAT remains approval-gated.
+
+The 17 acceptance test cases have not all been executed verbatim. Existing
+throwaway API/database integration checks cover the data and concurrency paths;
+browser UAT and the requested real-trainer/batch checks must be completed after
+project-leader approval. The `.xlsx` format now meets the acceptance criteria;
+the leader only needs to confirm whether the provided column layout matches the
+paper sheet they expect.
+
+### Release gate
+
+Do not run the migration on Supabase during development. Obtain project-leader
+approval before any shared-database migration or real-account UAT; confirm the
+migration target and that the target database is still suitable immediately
+before applying it. No Supabase operation was performed during this follow-up.

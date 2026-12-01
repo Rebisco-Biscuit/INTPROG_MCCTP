@@ -26,18 +26,31 @@ ALTER TABLE "attendance"
   ADD CONSTRAINT "attendance_updated_by_fkey"
   FOREIGN KEY ("updated_by") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
+CREATE TYPE "attendance_change_enum" AS ENUM (
+  'RECORDED',
+  'STATUS_CHANGED',
+  'REMARK_CHANGED',
+  'HOURS_CHANGED',
+  'TOPICS_CHANGED',
+  'SESSION_DELETED'
+);
+
 CREATE TABLE "attendance_history" (
   "id" UUID NOT NULL DEFAULT gen_random_uuid(),
   "session_id" UUID,
+  "batch_id" UUID NOT NULL,
+  "session_date" DATE NOT NULL,
   "attendance_id" UUID,
   "enrollment_id" UUID,
-  "event_type" VARCHAR(30) NOT NULL,
+  "event_type" "attendance_change_enum" NOT NULL,
   "old_status" "attendance_status_enum",
   "new_status" "attendance_status_enum",
   "old_remarks" TEXT,
   "new_remarks" TEXT,
   "old_hours" DECIMAL(5,2),
   "new_hours" DECIMAL(5,2),
+  "old_topics" TEXT,
+  "new_topics" TEXT,
   "changed_by" UUID NOT NULL,
   "changed_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "reason" TEXT,
@@ -55,3 +68,6 @@ CREATE INDEX "idx_attendance_history_session"
 
 CREATE INDEX "idx_attendance_history_enrollment"
   ON "attendance_history" ("enrollment_id", "changed_at" DESC);
+
+CREATE INDEX "idx_attendance_history_batch_date"
+  ON "attendance_history" ("batch_id", "session_date", "changed_at" DESC);

@@ -56,7 +56,7 @@ export class AttendanceController {
     return this.service.summary(req.user.id, batchId);
   }
 
-  @Get('batches/:batchId/export')
+  @Get('batches/:batchId/export.xlsx')
   async export(
     @Req() req: { user: AuthenticatedUser },
     @Param('batchId', ParseUUIDPipe) batchId: string,
@@ -64,15 +64,23 @@ export class AttendanceController {
     @Query('to') to: string | undefined,
     @Res() response: Response,
   ) {
-    const csv = await this.service.exportCsv(req.user.id, batchId, from, to);
+    const workbook = await this.service.exportXlsx(
+      req.user.id,
+      batchId,
+      from,
+      to,
+    );
     response
       .status(200)
-      .header('Content-Type', 'text/csv; charset=utf-8')
+      .header(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      )
       .header(
         'Content-Disposition',
-        `attachment; filename="attendance-${batchId}.csv"`,
+        `attachment; filename="attendance-${batchId}.xlsx"`,
       )
-      .send(`\uFEFF${csv}`);
+      .send(workbook);
   }
 
   @Patch('batches/:batchId/session')
@@ -97,7 +105,7 @@ export class AttendanceController {
   history(
     @Req() req: { user: AuthenticatedUser },
     @Param('date') date: string,
-    @Query('batchId') batchId: string,
+    @Query('batchId', ParseUUIDPipe) batchId: string,
   ) {
     return this.service.history(req.user.id, batchId, date);
   }

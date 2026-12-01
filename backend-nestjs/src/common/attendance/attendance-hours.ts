@@ -23,3 +23,14 @@ export function completedAttendanceHours(
     0,
   );
 }
+
+export function completedAttendancePercentage(
+  hoursCompleted: number,
+  totalTrainingHours: number | null,
+): number | null {
+  if (totalTrainingHours === null || totalTrainingHours <= 0) return null;
+  return Math.min(
+    100,
+    Math.round((hoursCompleted / totalTrainingHours) * 10000) / 100,
+  );
+}

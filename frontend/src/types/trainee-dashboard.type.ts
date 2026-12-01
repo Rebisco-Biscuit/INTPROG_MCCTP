@@ -50,6 +50,7 @@ export interface DashboardAttendance {
   counts: Record<AttendanceStatus, number>
   totalSessions: number
   hoursCompleted: number
+  totalTrainingHours: number | null
   attendancePercentage: number | null
   recent: DashboardAttendanceRecord[]
 }

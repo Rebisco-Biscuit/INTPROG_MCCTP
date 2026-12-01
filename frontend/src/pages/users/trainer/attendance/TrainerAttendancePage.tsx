@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type MouseEvent,
+} from "react";
 import Header from "../../../../components/layout/Header";
 import Sidebar from "../../../../components/layout/Sidebar";
 import Footer from "../../../../components/layout/Footer";
@@ -6,10 +12,14 @@ import {
   trainerApi,
   type AttendanceDetail,
   type AttendanceEntry,
+  type AttendanceSessionHistory,
   type AttendanceStatus,
 } from "../../../../api/users/trainer.api";
+import {
+  ATTENDANCE_LIMITS,
+  ATTENDANCE_STATUSES,
+} from "./attendance.constants";
 
-const statuses: AttendanceStatus[] = ["PRESENT", "ABSENT", "LATE", "EXCUSED"];
 const today = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Manila",
   year: "numeric",
@@ -26,9 +36,11 @@ export default function TrainerAttendancePage() {
   const [detail, setDetail] = useState<AttendanceDetail | null>(null);
   const [entries, setEntries] = useState<AttendanceEntry[]>([]);
   const [hours, setHours] = useState(0);
+  const [topics, setTopics] = useState("");
   const [sessions, setSessions] = useState<
-    Awaited<ReturnType<typeof trainerApi.attendanceSessions>>
+    Awaited<ReturnType<typeof trainerApi.attendanceSessions>>["sessions"]
   >([]);
+  const [missingDates, setMissingDates] = useState<string[]>([]);
   const [summary, setSummary] = useState<Awaited<
     ReturnType<typeof trainerApi.attendanceSummary>
   > | null>(null);
@@ -39,28 +51,54 @@ export default function TrainerAttendancePage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [history, setHistory] = useState<AttendanceSessionHistory[] | null>(
+    null,
+  );
+  const [loadingHistory, setLoadingHistory] = useState(false);
 
   const loadSession = useCallback(
-    async (id = batchId, selectedDate = date) => {
+    async (
+      id = batchId,
+      selectedDate = date,
+      batchReadOnly?: boolean,
+    ) => {
       if (!id) return;
-      const params = new URLSearchParams(window.location.search);
-      params.set("batch", id);
-      params.set("date", selectedDate);
-      window.history.replaceState(null, "", `?${params.toString()}`);
       setLoading(true);
       setError(null);
       try {
-        const [nextDetail, nextSessions, nextSummary] = await Promise.all([
-          trainerApi.attendanceSession(id, selectedDate),
+        const [nextSessions, nextSummary] = await Promise.all([
           trainerApi.attendanceSessions(id),
           trainerApi.attendanceSummary(id),
         ]);
+        let sessionDate = selectedDate;
+        const isReadOnly =
+          batchReadOnly ??
+          batches.find((batch) => batch.id === id)?.status !== "ONGOING";
+        if (
+          isReadOnly &&
+          !nextSessions.sessions.some((session) => session.date === sessionDate)
+        ) {
+          const latestSavedSession = nextSessions.sessions[0];
+          if (!latestSavedSession) {
+            throw new Error("This read-only batch has no saved sessions.");
+          }
+          sessionDate = latestSavedSession.date;
+          setDate(sessionDate);
+        }
+        const params = new URLSearchParams(window.location.search);
+        params.set("batch", id);
+        params.set("date", sessionDate);
+        window.history.replaceState(null, "", `?${params.toString()}`);
+        const nextDetail = await trainerApi.attendanceSession(id, sessionDate);
         setDetail(nextDetail);
         setEntries(nextDetail.entries);
         setHours(nextDetail.session?.hours ?? nextDetail.suggestedHours);
-        setSessions(nextSessions);
+        setTopics(nextDetail.session?.topics ?? "");
+        setSessions(nextSessions.sessions);
+        setMissingDates(nextSessions.missingDates);
         setSummary(nextSummary);
         setReason("");
+        setHistory(null);
       } catch (reasonValue) {
         setError(
           reasonValue instanceof Error
@@ -71,7 +109,7 @@ export default function TrainerAttendancePage() {
         setLoading(false);
       }
     },
-    [batchId, date],
+    [batchId, batches, date],
   );
 
   useEffect(() => {
@@ -91,7 +129,11 @@ export default function TrainerAttendancePage() {
               : today;
           setBatchId(selected.id);
           setDate(selectedDate);
-          void loadSession(selected.id, selectedDate);
+          void loadSession(
+            selected.id,
+            selectedDate,
+            selected.status !== "ONGOING",
+          );
         } else {
           setLoading(false);
         }
@@ -123,6 +165,7 @@ export default function TrainerAttendancePage() {
   const isDirty = useMemo(() => {
     if (!detail) return false;
     if (hours !== (detail.session?.hours ?? detail.suggestedHours)) return true;
+    if (topics !== (detail.session?.topics ?? "")) return true;
     return entries.some((entry) => {
       const saved = detail.entries.find(
         (savedEntry) => savedEntry.enrollmentId === entry.enrollmentId,
@@ -132,7 +175,7 @@ export default function TrainerAttendancePage() {
         entry.remark !== (saved?.remark ?? "")
       );
     });
-  }, [detail, entries, hours]);
+  }, [detail, entries, hours, topics]);
 
   useEffect(() => {
     if (!isDirty) return;
@@ -172,6 +215,7 @@ export default function TrainerAttendancePage() {
       const result = await trainerApi.saveAttendance(batchId, {
         sessionDate: date,
         hours,
+        topics,
         entries: entries.map((entry) => ({
           enrollmentId: entry.enrollmentId,
           status: entry.status,
@@ -206,7 +250,7 @@ export default function TrainerAttendancePage() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `attendance-${batchId}.csv`;
+      link.download = `attendance-${batchId}.xlsx`;
       link.click();
       URL.revokeObjectURL(url);
     } catch (reasonValue) {
@@ -217,12 +261,84 @@ export default function TrainerAttendancePage() {
       );
     }
   };
+  const chooseDate = (nextDate: string) => {
+    if (
+      isDirty &&
+      !window.confirm("Discard your unsaved attendance changes?")
+    ) {
+      return;
+    }
+    setDate(nextDate);
+    void loadSession(batchId, nextDate, detail?.readOnly);
+  };
+  const chooseBatch = (nextBatchId: string) => {
+    if (
+      isDirty &&
+      !window.confirm("Discard your unsaved attendance changes?")
+    ) {
+      return;
+    }
+    setBatchId(nextBatchId);
+    const nextBatch = batches.find((batch) => batch.id === nextBatchId);
+    void loadSession(nextBatchId, date, nextBatch?.status !== "ONGOING");
+  };
+  const discardChanges = () => {
+    if (!detail) return;
+    setEntries(detail.entries);
+    setHours(detail.session?.hours ?? detail.suggestedHours);
+    setTopics(detail.session?.topics ?? "");
+    setReason("");
+  };
+  const loadHistory = async () => {
+    if (!detail?.session) return;
+    setLoadingHistory(true);
+    setError(null);
+    try {
+      setHistory(await trainerApi.attendanceHistory(batchId, date));
+    } catch (reasonValue) {
+      setError(
+        reasonValue instanceof Error
+          ? reasonValue.message
+          : "Unable to load session history.",
+      );
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
+  const deleteEmptySession = async () => {
+    if (!detail?.session || !window.confirm("Delete this empty session?")) {
+      return;
+    }
+    setError(null);
+    try {
+      await trainerApi.deleteAttendanceSession(batchId, date);
+      setMessage("Empty session deleted.");
+      await loadSession();
+    } catch (reasonValue) {
+      setError(
+        reasonValue instanceof Error
+          ? reasonValue.message
+          : "Unable to delete session.",
+      );
+    }
+  };
+  const confirmLeave = (event: MouseEvent<HTMLDivElement>) => {
+    if (!isDirty || !(event.target instanceof Element)) return;
+    const link = event.target.closest("a[href]");
+    const href = link?.getAttribute("href");
+    if (!href || new URL(href, window.location.href).href === window.location.href) {
+      return;
+    }
+    if (!window.confirm("Discard your unsaved attendance changes?")) {
+      event.preventDefault();
+    }
+  };
   const selectedBatch = batches.find((batch) => batch.id === batchId);
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-slate-900">
       <style>{`@media print { .attendance-interactive { display: none !important; } #attendance-print-sheet { display: block !important; } } #attendance-print-sheet { display: none; }`}</style>
-      {detail && (
+      {detail?.session && (
         <div id="attendance-print-sheet" className="p-8 text-slate-950">
           {isDirty && (
             <p className="mb-4 border border-amber-400 p-2 text-sm">
@@ -260,7 +376,10 @@ export default function TrainerAttendancePage() {
           </p>
         </div>
       )}
-      <div className="attendance-interactive flex min-h-screen flex-col">
+      <div
+        className="attendance-interactive flex min-h-screen flex-col"
+        onClickCapture={confirmLeave}
+      >
       <Header />
       <div className="relative flex min-h-0 flex-1">
         <Sidebar variant="trainer" />
@@ -282,6 +401,7 @@ export default function TrainerAttendancePage() {
                 <button
                   type="button"
                   onClick={printSheet}
+                  disabled={!detail?.session}
                   className="border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700"
                 >
                   Print sheet
@@ -292,7 +412,7 @@ export default function TrainerAttendancePage() {
                     onClick={() => void exportAttendance()}
                     className="border border-blue-900 bg-blue-900 px-4 py-2 text-sm font-semibold text-white"
                   >
-                    Export CSV
+                    Export Excel
                   </button>
                 )}
               </div>
@@ -302,6 +422,14 @@ export default function TrainerAttendancePage() {
                 {error}
               </div>
             )}
+            {isDirty && detail?.session && (
+              <p
+                className="mb-5 border border-amber-200 bg-amber-50 px-5 py-3 text-sm text-amber-900"
+                role="status"
+              >
+                You have unsaved changes. Printing will show the saved session.
+              </p>
+            )}
             {message && (
               <div className="mb-5 border border-green-200 bg-green-50 px-5 py-3 text-sm text-green-700">
                 {message}
@@ -309,7 +437,7 @@ export default function TrainerAttendancePage() {
             )}
             {!batches.length && !loading ? (
               <div className="border border-slate-200 bg-white p-8 text-sm text-slate-500">
-                No ongoing batches are assigned to you.
+                No batches with attendance access are assigned to you.
               </div>
             ) : (
               <div className="space-y-6">
@@ -319,10 +447,7 @@ export default function TrainerAttendancePage() {
                       Batch
                       <select
                         value={batchId}
-                        onChange={(event) => {
-                          setBatchId(event.target.value);
-                          void loadSession(event.target.value, date);
-                        }}
+                        onChange={(event) => chooseBatch(event.target.value)}
                         className="mt-1 w-full border border-slate-300 bg-white px-3 py-2.5 text-sm"
                       >
                         {batches.map((batch) => (
@@ -339,10 +464,7 @@ export default function TrainerAttendancePage() {
                         value={date}
                         max={today}
                         min={selectedBatch?.startDate}
-                        onChange={(event) => {
-                          setDate(event.target.value);
-                          void loadSession(batchId, event.target.value);
-                        }}
+                        onChange={(event) => chooseDate(event.target.value)}
                         className="mt-1 w-full border border-slate-300 px-3 py-2.5 text-sm"
                       />
                     </label>
@@ -350,10 +472,11 @@ export default function TrainerAttendancePage() {
                       Hours
                       <input
                         type="number"
-                        min="0.01"
-                        max="24"
-                        step="0.25"
+                        min={ATTENDANCE_LIMITS.minSessionHours}
+                        max={ATTENDANCE_LIMITS.maxSessionHours}
+                        step={ATTENDANCE_LIMITS.sessionHoursStep}
                         value={hours}
+                        disabled={detail?.readOnly}
                         onChange={(event) =>
                           setHours(Number(event.target.value))
                         }
@@ -367,6 +490,40 @@ export default function TrainerAttendancePage() {
                       : "Extra session day"}{" "}
                     · Default hours come from the program schedule.
                   </p>
+                  {detail?.readOnly && (
+                    <p className="mt-3 border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                      This batch is not ongoing. Saved attendance is read-only.
+                    </p>
+                  )}
+                  {detail?.entries.length === 0 && (
+                    <p className="mt-3 border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
+                      No enrolled trainees are on this roster for the selected
+                      date.
+                    </p>
+                  )}
+                  {entries.some((entry) => !entry.status) && (
+                    <p
+                      className="mt-3 text-sm text-red-700"
+                      role="status"
+                      aria-live="polite"
+                    >
+                      Select a status for:{" "}
+                      {entries
+                        .filter((entry) => !entry.status)
+                        .map((entry) => entry.traineeName)
+                        .join(", ")}
+                    </p>
+                  )}
+                  <label className="mt-4 block max-w-2xl text-sm font-medium text-slate-700">
+                    Topics covered (optional)
+                    <textarea
+                      value={topics}
+                      disabled={detail?.readOnly}
+                      maxLength={ATTENDANCE_LIMITS.maxRemarkLength}
+                      onChange={(event) => setTopics(event.target.value)}
+                      className="mt-1 min-h-20 w-full border border-slate-300 px-3 py-2.5 text-sm disabled:bg-slate-100"
+                    />
+                  </label>
                   <div className="mt-4 grid max-w-xl gap-4 sm:grid-cols-2">
                     <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                       Export from
@@ -407,13 +564,14 @@ export default function TrainerAttendancePage() {
                         <button
                           type="button"
                           onClick={setAllPresent}
+                          disabled={detail.readOnly || entries.length === 0}
                           className="border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-900"
                         >
                           Mark all present
                         </button>
                       </div>
                       <div className="grid grid-cols-2 gap-3 border-b border-slate-200 p-5 sm:grid-cols-4">
-                        {statuses.map((status) => (
+                        {ATTENDANCE_STATUSES.map((status) => (
                           <div key={status} className="bg-slate-50 p-3">
                             <p className="text-xs uppercase tracking-wider text-slate-500">
                               {status}
@@ -424,7 +582,7 @@ export default function TrainerAttendancePage() {
                           </div>
                         ))}
                       </div>
-                      <div className="overflow-x-auto">
+                      <div className="hidden overflow-x-auto sm:block">
                         <table className="w-full min-w-[700px] text-left text-sm">
                           <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
                             <tr>
@@ -446,8 +604,9 @@ export default function TrainerAttendancePage() {
                                 </td>
                                 <td className="px-5 py-3">
                                   <select
-                                    disabled={entry.readOnly}
+                                    disabled={entry.readOnly || detail.readOnly}
                                     value={entry.status ?? ""}
+                                    aria-label={`Attendance status for ${entry.traineeName}`}
                                     onChange={(event) =>
                                       updateEntry(entry.enrollmentId, {
                                         status: event.target
@@ -459,21 +618,22 @@ export default function TrainerAttendancePage() {
                                     <option value="" disabled>
                                       Select status
                                     </option>
-                                    {statuses.map((status) => (
+                                    {ATTENDANCE_STATUSES.map((status) => (
                                       <option key={status}>{status}</option>
                                     ))}
                                   </select>
                                 </td>
                                 <td className="px-5 py-3">
                                   <input
-                                    disabled={entry.readOnly}
+                                    disabled={entry.readOnly || detail.readOnly}
                                     value={entry.remark}
+                                    aria-label={`Attendance remark for ${entry.traineeName}`}
                                     onChange={(event) =>
                                       updateEntry(entry.enrollmentId, {
                                         remark: event.target.value,
                                       })
                                     }
-                                    maxLength={500}
+                                    maxLength={ATTENDANCE_LIMITS.maxRemarkLength}
                                     className="w-full border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
                                     placeholder="Optional"
                                   />
@@ -483,12 +643,67 @@ export default function TrainerAttendancePage() {
                           </tbody>
                         </table>
                       </div>
+                      <div className="space-y-3 p-4 sm:hidden">
+                        {entries.map((entry) => (
+                          <article
+                            key={entry.enrollmentId}
+                            className="space-y-3 border border-slate-200 p-3"
+                          >
+                            <p className="font-medium text-slate-900">
+                              {entry.traineeName}
+                              {entry.readOnly && (
+                                <span className="ml-2 text-xs text-slate-400">
+                                  (read-only)
+                                </span>
+                              )}
+                            </p>
+                            <label className="block text-sm text-slate-700">
+                              Attendance status
+                              <select
+                                disabled={entry.readOnly || detail.readOnly}
+                                value={entry.status ?? ""}
+                                onChange={(event) =>
+                                  updateEntry(entry.enrollmentId, {
+                                    status: event.target
+                                      .value as AttendanceStatus,
+                                  })
+                                }
+                                className="mt-1 w-full border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-100"
+                              >
+                                <option value="" disabled>
+                                  Select status
+                                </option>
+                                {ATTENDANCE_STATUSES.map((status) => (
+                                  <option key={status}>{status}</option>
+                                ))}
+                              </select>
+                            </label>
+                            <label className="block text-sm text-slate-700">
+                              Remark (optional)
+                              <input
+                                disabled={entry.readOnly || detail.readOnly}
+                                value={entry.remark}
+                                maxLength={ATTENDANCE_LIMITS.maxRemarkLength}
+                                onChange={(event) =>
+                                  updateEntry(entry.enrollmentId, {
+                                    remark: event.target.value,
+                                  })
+                                }
+                                className="mt-1 w-full border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
+                              />
+                            </label>
+                          </article>
+                        ))}
+                      </div>
                       {date < today && (
                         <div className="border-t border-slate-200 p-5">
                           <label className="text-sm font-medium text-slate-700">
                             Reason for changing a past session
                             <input
                               value={reason}
+                              disabled={detail.readOnly}
+                              minLength={ATTENDANCE_LIMITS.minCorrectionReasonLength}
+                              maxLength={ATTENDANCE_LIMITS.maxCorrectionReasonLength}
                               onChange={(event) =>
                                 setReason(event.target.value)
                               }
@@ -498,11 +713,49 @@ export default function TrainerAttendancePage() {
                           </label>
                         </div>
                       )}
-                      <div className="flex justify-end border-t border-slate-200 p-5">
+                      <div className="flex flex-wrap justify-between gap-3 border-t border-slate-200 p-5">
+                        <div className="flex flex-wrap gap-2">
+                          {detail.session && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => void loadHistory()}
+                                disabled={loadingHistory}
+                                className="border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700"
+                              >
+                                {loadingHistory ? "Loading history..." : "View history"}
+                              </button>
+                              {!detail.readOnly &&
+                                detail.entries.every((entry) => !entry.status) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => void deleteEmptySession()}
+                                    className="border border-red-300 px-4 py-2.5 text-sm font-semibold text-red-700"
+                                  >
+                                    Delete empty session
+                                  </button>
+                                )}
+                            </>
+                          )}
+                          {isDirty && !detail.readOnly && (
+                            <button
+                              type="button"
+                              onClick={discardChanges}
+                              className="border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700"
+                            >
+                              Cancel changes
+                            </button>
+                          )}
+                        </div>
                         <button
                           type="button"
                           onClick={() => void save()}
-                          disabled={saving}
+                          disabled={
+                            saving ||
+                            detail.readOnly ||
+                            entries.length === 0 ||
+                            entries.some((entry) => !entry.status)
+                          }
                           className="border border-blue-900 bg-blue-900 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
                         >
                           {saving ? "Saving..." : "Save attendance"}
@@ -522,11 +775,8 @@ export default function TrainerAttendancePage() {
                           <button
                             type="button"
                             key={session.id}
-                            onClick={() => {
-                              setDate(session.date);
-                              void loadSession(batchId, session.date);
-                            }}
-                            className="flex w-full items-center justify-between border-b border-slate-100 py-2 text-left text-sm hover:bg-slate-50"
+                            onClick={() => chooseDate(session.date)}
+                            className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-100 py-2 text-left text-sm hover:bg-slate-50"
                           >
                             <span>
                               {session.date}{" "}
@@ -537,8 +787,12 @@ export default function TrainerAttendancePage() {
                               )}
                             </span>
                             <span className="text-slate-500">
-                              {session.hours}h · {session.counts.PRESENT}{" "}
-                              present
+                              {session.hours}h · P {session.counts.PRESENT} · A{" "}
+                              {session.counts.ABSENT} · L {session.counts.LATE}{" "}
+                              · E {session.counts.EXCUSED}
+                            </span>
+                            <span className="ml-3 text-xs text-slate-400">
+                              Last updated by {session.updatedBy}
                             </span>
                           </button>
                         ))}
@@ -548,6 +802,26 @@ export default function TrainerAttendancePage() {
                         No saved sessions yet.
                       </p>
                     )}
+                    {missingDates.length > 0 && (
+                      <div className="mt-4 border-t border-amber-200 pt-4">
+                        <h3 className="text-sm font-semibold text-amber-900">
+                          Scheduled days without a session
+                        </h3>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {missingDates.map((missingDate) => (
+                            <button
+                              type="button"
+                              key={missingDate}
+                              disabled={detail?.readOnly}
+                              onClick={() => chooseDate(missingDate)}
+                              className="border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-900 disabled:opacity-50"
+                            >
+                              {missingDate}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </section>
                   <section className="border border-slate-200 bg-white p-5 shadow-sm">
                     <h2 className="mb-4 text-lg font-bold text-slate-950">
@@ -555,9 +829,14 @@ export default function TrainerAttendancePage() {
                     </h2>
                     {summary?.trainees.length ? (
                       <div className="space-y-3">
+                        {summary.totalProgramHours === null && (
+                          <p className="text-sm text-amber-800">
+                            Program hours not set.
+                          </p>
+                        )}
                         {summary.trainees.map((trainee) => (
                           <div
-                            key={trainee.traineeName}
+                            key={trainee.enrollmentId}
                             className="border-b border-slate-100 pb-3"
                           >
                             <div className="flex justify-between gap-3 text-sm">
@@ -589,6 +868,94 @@ export default function TrainerAttendancePage() {
               </div>
             )}
           </div>
+          {history && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="attendance-history-title"
+            >
+              <section className="max-h-[85vh] w-full max-w-4xl overflow-auto bg-white p-5 shadow-xl">
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <h2
+                    id="attendance-history-title"
+                    className="text-xl font-bold text-slate-950"
+                  >
+                    Change history · {date}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setHistory(null)}
+                    className="border border-slate-300 px-3 py-2 text-sm"
+                  >
+                    Close
+                  </button>
+                </div>
+                {history.length === 0 ? (
+                  <p className="text-sm text-slate-500">
+                    No recorded changes for this session.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {history.map((event) => {
+                      const changes = [
+                        event.old_status !== event.new_status
+                          ? `Status: ${event.old_status ?? "—"} → ${event.new_status ?? "—"}`
+                          : null,
+                        event.old_remarks !== event.new_remarks
+                          ? `Remark: ${event.old_remarks ?? "—"} → ${event.new_remarks ?? "—"}`
+                          : null,
+                        event.old_hours !== event.new_hours
+                          ? `Hours: ${event.old_hours ?? "—"} → ${event.new_hours ?? "—"}`
+                          : null,
+                        event.old_topics !== event.new_topics
+                          ? `Topics: ${event.old_topics ?? "—"} → ${event.new_topics ?? "—"}`
+                          : null,
+                      ].filter(Boolean);
+                      const trainee = detail?.entries.find(
+                        (entry) => entry.enrollmentId === event.enrollment_id,
+                      );
+                      return (
+                        <article
+                          key={event.id}
+                          className="border border-slate-200 p-3 text-sm"
+                        >
+                          <p className="font-semibold text-slate-900">
+                            {event.event_type.replaceAll("_", " ")}
+                            {trainee ? ` · ${trainee.traineeName}` : ""}
+                          </p>
+                          <p className="mt-1 text-slate-600">
+                            {new Date(event.changed_at).toLocaleString(
+                              "en-PH",
+                              { timeZone: "Asia/Manila" },
+                            )}{" "}
+                            ·{" "}
+                            {[
+                              event.users.first_name,
+                              event.users.middle_name,
+                              event.users.last_name,
+                            ]
+                              .filter(Boolean)
+                              .join(" ")}
+                          </p>
+                          {changes.length > 0 && (
+                            <p className="mt-1 break-words text-slate-700">
+                              {changes.join(" · ")}
+                            </p>
+                          )}
+                          {event.reason && (
+                            <p className="mt-1 text-slate-600">
+                              Reason: {event.reason}
+                            </p>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            </div>
+          )}
         </main>
       </div>
       <Footer />

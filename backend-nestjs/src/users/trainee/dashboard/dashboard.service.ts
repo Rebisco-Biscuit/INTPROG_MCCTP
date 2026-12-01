@@ -20,7 +20,10 @@ import type {
   DashboardSession,
   TraineeDashboardPayload,
 } from './dashboard.types';
-import { completedAttendanceHours } from '../../../common/attendance/attendance-hours';
+import {
+  completedAttendanceHours,
+  completedAttendancePercentage,
+} from '../../../common/attendance/attendance-hours';
 
 /** Statuses that tie the trainee to a batch's live schedule. */
 const ACTIVE_STATUSES: enrollment_status_enum[] = [
@@ -237,11 +240,13 @@ export class DashboardService {
       counts,
       totalSessions,
       hoursCompleted,
-      attendancePercentage:
-        totalTrainingHours && Number(totalTrainingHours) > 0
-          ? Math.round((hoursCompleted / Number(totalTrainingHours)) * 10000) /
-            100
-          : null,
+      totalTrainingHours: totalTrainingHours
+        ? Number(totalTrainingHours)
+        : null,
+      attendancePercentage: completedAttendancePercentage(
+        hoursCompleted,
+        totalTrainingHours ? Number(totalTrainingHours) : null,
+      ),
       recent: recent.map((record) => ({
         id: record.id,
         sessionDate: toDateOnly(record.training_session.session_date),

@@ -18,6 +18,7 @@ const NO_ATTENDANCE: DashboardAttendance = {
   counts: { PRESENT: 0, ABSENT: 0, LATE: 0, EXCUSED: 0 },
   totalSessions: 0,
   hoursCompleted: 0,
+  totalTrainingHours: null,
   attendancePercentage: null,
   recent: [],
 };

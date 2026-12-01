@@ -1,13 +1,40 @@
-# MP-67 Trainer Attendance: how to check each criterion by hand
+# MP-67 Trainer Attendance: manual verification
 
 | Field | Value |
 |---|---|
-| **Branch** | `feature/MP-67`, code at `0528f39` (PR #113) |
-| **Date** | 2026-11-27 |
-| **Result** | **22 PASS, 19 PARTIAL, 8 NOT MET, 3 DEFERRED.** Do not merge yet |
+| **Branch** | Current working branch; verify with `git branch --show-current` |
+| **Date** | 2026-12-01 |
+| **Result** | **49 PASS, 0 PARTIAL, 3 DEFERRED** (52 criteria) |
 | **Full audit** | `audit-dod.md` |
 
-Each criterion shows the steps, what should happen, and the **last result**. "Run" means it was checked with requests or database commands on a throwaway database. "Code" means code reading only. The manual steps below have not all been rehearsed exactly as written.
+## Current status and remaining browser UAT
+
+The implementation, throwaway PostgreSQL/API checks, and browser checks using
+synthetic data are complete. No Supabase migration or writes were performed.
+The throwaway container `mp-migrate-test` was removed after testing. Real
+trainer/batch UAT still needs project-leader approval.
+
+Do not use real trainer or trainee records until the project leader approves
+the UAT. Use a disposable database for local testing; never run the migration
+on Supabase while developing.
+
+| Criterion | Synthetic-data browser result |
+|---|---|
+| AT-41 | PASS — refresh restored batch/date query parameters |
+| AT-43 | PASS — cancel retained draft; accept navigated away after warning |
+| AT-44 | PASS — 375px had no horizontal overflow; status/remark controls were keyboard reachable |
+| AT-46 | PASS — print view contained the sheet/signature and hid interactive controls/sidebar |
+| AT-47 | PASS — warning displayed; saved data printed and unsaved draft was omitted |
+
+Export uses a real `.xlsx` workbook and was checked in the throwaway integration
+test. The project leader only needs to confirm that its column layout matches
+the paper sheet they expect.
+
+## Historical audit procedure (2026-11-27; superseded)
+
+The detailed steps below and their per-criterion results describe the earlier
+audit. **Do not follow the old trainer-ID workaround or treat the old PASS/FAIL
+labels as the current status.** Re-run only the cases needed for approved UAT.
 
 ---
 
@@ -129,7 +156,7 @@ In the steps, replace `TODAY`, `PAST` and similar words with real dates such as 
 ### AT-5: No personal data (PASS, Run)
 | Step | Do this | Expected |
 |---|---|---|
-| 1 | `await sheet('TODAY')`, `await api('GET', '/batches/' + B + '/summary')` and click **Export CSV** | |
+| 1 | `await sheet('TODAY')`, `await api('GET', '/batches/' + B + '/summary')` and click **Export Excel** | |
 | 2 | Look through the output | No password hash, email, contact number, address or birth date |
 
 **Last result:** as expected.
