@@ -67,15 +67,15 @@ Closed since 2026-11-09: the migration `20261106_trainee_enrollment_transfers` w
 
 Open questions for MP-60 are items 18, 19 and 20 of `to-be-discussed.md`.
 
-## MP-69 and MP-71, Competency Setup and Grading (MP-69 on `dev`, added 2026-11-30)
+## MP-69 and MP-71, Competency Setup and Grading (MP-69 on `staging`, added 2026-11-30)
 
 On 2026-12-01 the code was separated: MP-69 on `feature/MP-69` (PR #138), MP-71 on `feature/MP-71`, which builds on MP-69.
 
 | ID | Type | Item | Detail |
 |----|------|------|--------|
-| O-41 | Do | Record a review of the merged MP-69 change (PR #138), then review and merge MP-71 | Audit of `dev`, F-13 |
+| O-41 | Done | Review findings R-1 to R-8 fixed (PR #144, merged into `dev` 2026-12-01). Next: review and merge MP-71 | Review of PR #138, not independent |
 | O-42 | Do | Apply `20261202_grading` to Supabase with the MP-71 merge | `20261201_competency_setup` applied 2026-12-01. Needs the project leader |
-| O-43 | Check | Get user sign-off on the UAT scenarios (MP-69: 1, MP-71: 3) | MP-69: 10 PASS in an audit run on 2026-12-01. MP-71: 3 PASS on 2026-11-30. None accepted by a user. Tracked in MP-72 (created 2026-12-01, assigned to chlseacllj) |
+| O-43 | Check | Get user sign-off on the UAT scenarios (MP-69: 10, MP-71: 3) | MP-69: **signed off by Chelsea Colaljo (project leader), 2026-12-01, 10 of 10 PASS**. MP-71: not yet |
 | O-44 | Check | After release, check grading on the deployed site | Supabase had no ongoing batch on 2026-11-30, so a trainer must start one first |
 | O-45 | Do | Use the shared progress function in the Trainee Dashboard, the Trainer Dashboard (MP-65) and the Trainer clearance (MP-61) | Audit F-8, criterion 38 |
 | O-46 | Do | Add unit tests for the rest of the setup service, its routes and the dashboard change | Audit of 2026-12-01, F-3 |
@@ -83,7 +83,7 @@ On 2026-12-01 the code was separated: MP-69 on `feature/MP-69` (PR #138), MP-71 
 | O-50 | Do | On `feature/MP-71`: merge the fixes of MP-69, make `20261202_grading` all or nothing and answer T-20 | MP-71 |
 | O-49 | Done | PR #138 pushed, retitled and merged into `dev` on 2026-12-01 | `6397f54` |
 | O-51 | Done | Project leader's approval of the applied migration recorded | chlseacllj, 2026-12-01 (T-24) |
-| O-52 | Do | Promote `dev` to `staging` and `main`, then check the deployed Competencies page and Trainee Dashboard | Audit of `dev` |
+| O-52 | Do | Promote `dev` (with the PR #144 fixes) to `staging` and `main`, then check the deployed Competencies page and Trainee Dashboard | Audit of `staging`, sign-off 2026-12-01 |
 | O-47 | Do | Move MP-69 and MP-71 in Jira when PR #138 is merged and accepted | Split in Jira on 2026-11-30: MP-69 In Progress, MP-71 To Do |
 
 Open questions for MP-69 and MP-71 are item 21 of `to-be-discussed.md`.
