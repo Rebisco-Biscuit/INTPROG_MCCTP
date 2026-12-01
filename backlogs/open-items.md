@@ -67,15 +67,15 @@ Closed since 2026-11-09: the migration `20261106_trainee_enrollment_transfers` w
 
 Open questions for MP-60 are items 18, 19 and 20 of `to-be-discussed.md`.
 
-## MP-69 and MP-71, Competency Setup and Grading (MP-69 on `staging`, added 2026-11-30)
+## MP-69 and MP-71, Competency Setup and Grading (MP-69 on `main`, MP-71 in a pull request into `dev`, added 2026-11-30)
 
 On 2026-12-01 the code was separated: MP-69 on `feature/MP-69` (PR #138), MP-71 on `feature/MP-71`, which builds on MP-69.
 
 | ID | Type | Item | Detail |
 |----|------|------|--------|
 | O-41 | Done | Review findings R-1 to R-8 fixed (PR #144, merged into `dev` 2026-12-01). Next: review and merge MP-71 | Review of PR #138, not independent |
-| O-42 | Do | Apply `20261202_grading` to Supabase with the MP-71 merge | `20261201_competency_setup` applied 2026-12-01. Needs the project leader |
-| O-43 | Check | Get user sign-off on the UAT scenarios (MP-69: 10, MP-71: 3) | MP-69: **signed off by Chelsea Colaljo (project leader), 2026-12-01, 10 of 10 PASS**. MP-71: not yet |
+| O-42 | Do | Apply `20261202_grading` to Supabase with the MP-71 merge | `20261201_competency_setup` applied 2026-12-01. Needs the project leader. Checked 2026-12-01: no duplicate results on Supabase (the table is empty), and the migration applied cleanly on a Docker copy of the Supabase structure (`trainer/grading/acceptance.md`, Migration Rehearsal) |
+| O-43 | Done | Get user sign-off on the UAT scenarios (MP-69: 10, MP-71: 5) | MP-69: **signed off by Chelsea Colaljo (project leader), 2026-12-01, 10 of 10 PASS**. MP-71: **signed off by Chelsea Colaljo (project leader), 2026-12-01, 5 of 5 PASS** |
 | O-44 | Check | After release, check grading on the deployed site | Supabase had no ongoing batch on 2026-11-30, so a trainer must start one first |
 | O-45 | Do | Use the shared progress function in the Trainee Dashboard, the Trainer Dashboard (MP-65) and the Trainer clearance (MP-61) | Audit F-8, criterion 38 |
 | O-46 | Do | Add unit tests for the rest of the setup service, its routes and the dashboard change | Audit of 2026-12-01, F-3 |
