@@ -99,8 +99,9 @@ export default function CompetencyCard({
                 <button
                   type="button"
                   aria-label={o.active ? 'Retire' : 'Reactivate'}
-                  title={o.active ? 'Retire' : 'Reactivate'}
+                  title={o.active ? 'Retire' : c.active ? 'Reactivate' : 'Reactivate the competency first'}
                   className={quietButtonClass}
+                  disabled={!o.active && !c.active}
                   onClick={() => onChange(o.active ? 'retire' : 'reactivate', o)}
                 >
                   {o.active ? <Archive size={16} aria-hidden="true" /> : <ArchiveRestore size={16} aria-hidden="true" />}

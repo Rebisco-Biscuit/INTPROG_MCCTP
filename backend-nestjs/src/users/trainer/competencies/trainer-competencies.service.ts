@@ -29,6 +29,7 @@ import {
 const PROGRAM_NOT_FOUND = 'Program not found.';
 const COMPETENCY_NOT_FOUND = 'Competency not found.';
 const OUTCOME_NOT_FOUND = 'Learning outcome not found.';
+const RETIRED_COMPETENCY = 'This competency is retired. Reactivate it first.';
 const HAS_RESULTS =
   'This has assessment results, so it cannot be deleted. Retire it instead.';
 
@@ -263,6 +264,13 @@ export class TrainerCompetenciesService {
       ) {
         throw new ConflictException('That code or number is already used.');
       }
+      // A result saved after the check above blocks the delete in the database.
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2003'
+      ) {
+        throw new ConflictException(HAS_RESULTS);
+      }
       throw error;
     }
     return this.structure(userId, programId);
@@ -470,8 +478,28 @@ export class TrainerCompetenciesService {
     return this.change(userId, programId, async (tx) => {
       const row = await this.lockedCompetency(tx, competencyId);
       await this.assertNoResults(tx, { competency_id: competencyId });
+      // Its outcomes are deleted with it, so each one is recorded as well.
+      const outcomes = await tx.learning_outcome.findMany({
+        where: { competency_id: competencyId },
+        orderBy: [{ sort_order: 'asc' }, { outcome_number: 'asc' }],
+        select: {
+          learning_outcome_id: true,
+          outcome_number: true,
+          outcome_description: true,
+        },
+      });
       await tx.competency.delete({ where: { competency_id: competencyId } });
       return [
+        ...outcomes.map((outcome) => ({
+          entity_type: competency_entity_enum.OUTCOME,
+          entity_id: outcome.learning_outcome_id,
+          change_type: competency_change_enum.DELETED,
+          old_values: {
+            competency: row.competency_code,
+            number: outcome.outcome_number,
+            description: outcome.outcome_description,
+          },
+        })),
         {
           entity_type: competency_entity_enum.COMPETENCY,
           entity_id: competencyId,
@@ -494,9 +522,7 @@ export class TrainerCompetenciesService {
     return this.change(userId, programId, async (tx) => {
       const competency = await this.lockedCompetency(tx, competencyId);
       if (!competency.is_active) {
-        throw new ConflictException(
-          'This competency is retired. Reactivate it to add outcomes.',
-        );
+        throw new ConflictException(RETIRED_COMPETENCY);
       }
       await this.assertNumberFree(tx, competencyId, dto.number);
       const last = await tx.learning_outcome.aggregate({
@@ -579,6 +605,9 @@ export class TrainerCompetenciesService {
       if (row.is_active === active) {
         throw new ConflictException(STALE_SETUP_MESSAGE);
       }
+      if (active && !row.competency.is_active) {
+        throw new ConflictException(RETIRED_COMPETENCY);
+      }
       await tx.learning_outcome.update({
         where: { learning_outcome_id: outcomeId },
         data: { is_active: active, updated_by: userId, updated_at: new Date() },
@@ -633,6 +662,7 @@ export class TrainerCompetenciesService {
           competency_id: true,
           competency_code: true,
           sort_order: true,
+          competency_category: { select: { category_name: true } },
           learning_outcome: {
             select: {
               learning_outcome_id: true,
@@ -657,6 +687,35 @@ export class TrainerCompetenciesService {
         });
       if (!complete) throw new ConflictException(STALE_SETUP_MESSAGE);
 
+      // The screen shows each category, and each competency's outcomes, as
+      // its own list. Renumbering alone is saved but not recorded: only an
+      // item whose place in its own list changed gets a history row.
+      const category = (row: (typeof rows)[number]) =>
+        row.competency_category.category_name;
+      const before = [...rows].sort(
+        (a, b) =>
+          a.sort_order - b.sort_order ||
+          a.competency_code.localeCompare(b.competency_code),
+      );
+      const place = (list: string[], id: string) => list.indexOf(id) + 1;
+      const oldPlace = (id: string) => {
+        const row = byId.get(id) as (typeof rows)[number];
+        const list = before
+          .filter((r) => category(r) === category(row))
+          .map((r) => r.competency_id);
+        return place(list, id);
+      };
+      const newPlace = (id: string) => {
+        const row = byId.get(id) as (typeof rows)[number];
+        const list = dto.competencies
+          .map((c) => c.competencyId)
+          .filter(
+            (c) =>
+              category(byId.get(c) as (typeof rows)[number]) === category(row),
+          );
+        return place(list, id);
+      };
+
       const entries: HistoryEntry[] = [];
       for (const [index, item] of dto.competencies.entries()) {
         const row = byId.get(item.competencyId) as (typeof rows)[number];
@@ -665,28 +724,42 @@ export class TrainerCompetenciesService {
             where: { competency_id: item.competencyId },
             data: { sort_order: index + 1 },
           });
+        }
+        const from = oldPlace(item.competencyId);
+        const to = newPlace(item.competencyId);
+        if (from !== to) {
           entries.push({
             entity_type: competency_entity_enum.COMPETENCY,
             entity_id: item.competencyId,
             change_type: competency_change_enum.REORDERED,
-            old_values: { position: row.sort_order },
-            new_values: { code: row.competency_code, position: index + 1 },
+            old_values: { position: from },
+            new_values: { code: row.competency_code, position: to },
           });
         }
+        const outcomesBefore = [...row.learning_outcome]
+          .sort(
+            (a, b) =>
+              a.sort_order - b.sort_order ||
+              a.outcome_number - b.outcome_number,
+          )
+          .map((o) => o.learning_outcome_id);
         for (const [position, id] of item.outcomeIds.entries()) {
           const outcome = row.learning_outcome.find(
             (o) => o.learning_outcome_id === id,
           ) as (typeof row.learning_outcome)[number];
-          if (outcome.sort_order === position + 1) continue;
-          await tx.learning_outcome.update({
-            where: { learning_outcome_id: id },
-            data: { sort_order: position + 1 },
-          });
+          if (outcome.sort_order !== position + 1) {
+            await tx.learning_outcome.update({
+              where: { learning_outcome_id: id },
+              data: { sort_order: position + 1 },
+            });
+          }
+          const was = place(outcomesBefore, id);
+          if (was === position + 1) continue;
           entries.push({
             entity_type: competency_entity_enum.OUTCOME,
             entity_id: id,
             change_type: competency_change_enum.REORDERED,
-            old_values: { position: outcome.sort_order },
+            old_values: { position: was },
             new_values: {
               competency: row.competency_code,
               number: outcome.outcome_number,
@@ -719,7 +792,9 @@ export class TrainerCompetenciesService {
   private async lockedOutcome(tx: Tx, outcomeId: string) {
     const row = await tx.learning_outcome.findUnique({
       where: { learning_outcome_id: outcomeId },
-      include: { competency: { select: { competency_code: true } } },
+      include: {
+        competency: { select: { competency_code: true, is_active: true } },
+      },
     });
     if (!row) throw new NotFoundException(OUTCOME_NOT_FOUND);
     return row;

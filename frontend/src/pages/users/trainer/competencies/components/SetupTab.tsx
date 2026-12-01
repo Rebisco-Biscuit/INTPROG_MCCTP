@@ -33,7 +33,7 @@ interface SetupTabProps {
 export default function SetupTab({ programId, onProgramChange, onToast }: SetupTabProps) {
   const [programs, setPrograms] = useState<SetupProgram[] | null>(null)
   const [structure, setStructure] = useState<ProgramStructure | null>(null)
-  const [history, setHistory] = useState<SetupHistory | null>(null)
+  const [loadedHistory, setHistory] = useState<{ programId: string; data: SetupHistory } | null>(null)
   const [historyPage, setHistoryPage] = useState(1)
   const [error, setError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -53,7 +53,7 @@ export default function SetupTab({ programId, onProgramChange, onToast }: SetupT
     }
   }, [version])
 
-  const selected = programId || programs?.[0]?.id || ''
+  const selected = programs?.some((p) => p.id === programId) ? programId : programs?.[0]?.id ?? ''
 
   useEffect(() => {
     if (!selected) return
@@ -73,14 +73,19 @@ export default function SetupTab({ programId, onProgramChange, onToast }: SetupT
     let active = true
     competencySetupApi
       .history(selected, historyPage)
-      .then((r) => active && setHistory(r))
+      .then((r) => active && setHistory({ programId: selected, data: r }))
       .catch(() => active && setHistory(null))
     return () => {
       active = false
     }
   }, [selected, historyPage, version, structure])
 
+  useEffect(() => {
+    if (programs && programId && programId !== selected) onProgramChange(selected)
+  }, [programs, programId, selected, onProgramChange])
+
   const current = structure?.program.id === selected ? structure : null
+  const history = loadedHistory?.programId === selected ? loadedHistory.data : null
 
   function saved(next: ProgramStructure, message: string) {
     setStructure(next)
