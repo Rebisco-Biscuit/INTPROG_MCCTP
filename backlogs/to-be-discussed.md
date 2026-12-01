@@ -384,7 +384,7 @@ The clearance form shows "Date completed" (the batch end date) only when the enr
 
 | Field | Value |
 |-------|-------|
-| **Related** | Audits `trainer/grades-competencies/audit-dod.md` and `trainer/grades-competencies/audit-dod-combined-2026-11-30.md`. MP-69: rows 1, 3, 5, 8 to 10. MP-71: rows 2, 4, 6, 7, 11 |
+| **Related** | Audits `trainer/grades-competencies/audit-dod.md`, `trainer/grades-competencies/audit-dod-branch-2026-12-01.md` and `trainer/grades-competencies/audit-dod-combined-2026-11-30.md`. MP-69: rows 1, 3, 5, 8 to 10. MP-71: rows 2, 4, 6, 7, 11 |
 | **Added** | 2026-11-30 |
 | **Status** | OPEN GAP, to be answered before the release |
 
