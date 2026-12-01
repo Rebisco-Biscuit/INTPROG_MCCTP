@@ -4,7 +4,7 @@
 |-------|-------|
 | **Jira** | MP-67 |
 | **Type** | Feature (new Trainer page, new endpoints, one migration) |
-| **Status** | IMPLEMENTED; browser checks passed with synthetic data; approved real-data UAT and migration approval remain (latest verification 2026-12-01; see `audit-dod.md`) |
+| **Status** | IN REVIEW (PR #151). Final audit 2026-12-01 on `59cf08a`: 46 PASS, 3 PARTIAL, 3 DEFERRED. Not ready to merge: conflict with `dev`, migration order and unrelated schema changes. See `audit-dod.md` |
 | **Assignee** | Vince Jon Gonzalez (Jira default, reassign if needed) |
 | **Route** | `/trainer/attendance` (implemented and route-protected) |
 | **Backend** | `/api/trainer/attendance` (new) |
@@ -145,7 +145,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 | AT-7 | The page lists my `ONGOING` batches. Choosing a batch and a date shows the roster of enrolled trainees with a status control and a remark for each | PASS | Correct owner relation and throwaway integration verified |
 | AT-8 | The date defaults to today. Scheduled class days are suggested and other days are marked Extra day | PASS | Defaults to Manila today; scheduled/missing dates are surfaced and selected dates are identified |
 | AT-9 | **Mark all present** sets every trainee to present and the trainer can change the exceptions. A running count shows present, absent, late and excused | PASS |  |
-| AT-10 | Saving needs a status for every trainee on the roster. A missing status returns 400 and the page shows which trainee | PASS | API rejects incomplete roster; page names trainees with missing statuses |
+| AT-10 | Saving needs a status for every trainee on the roster. A missing status returns 400 and the page shows which trainee | PARTIAL | Audit 2026-12-01: the API names the trainee. The page shows a general message without the name (F-7) |
 | AT-11 | Saving creates the session and all attendance rows in one call, with `recorded_by` set to the trainer. A second save of the same date updates the same session and does not create another | PASS |  |
 | AT-12 | The default hours are the length of the class time for that weekday in the program schedule. The trainer can change them. For an extra day with no scheduled time, hours must be entered | PASS |  |
 | AT-13 | Hours must be greater than 0 and at most 24, in steps of 0.25 on the screen. Anything else returns 400 | PASS | Screen step and backend 0.25 validation |
@@ -172,7 +172,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
 | AT-26 | The session list shows date, hours, the four counts and who last changed each session | PASS | Includes last editor |
-| AT-27 | Scheduled class days between the batch start date and today that have no session are shown as Missing | PASS | Missing scheduled dates are returned and highlighted in the page |
+| AT-27 | Scheduled class days between the batch start date and today that have no session are shown as Missing | PARTIAL | Audit 2026-12-01: correct for `ONGOING`. A closed batch keeps listing days after its end date (F-6) |
 | AT-28 | The trainee summary shows, per trainee, hours completed, the percentage of the program's `total_training_hours` (never above 100), and the four counts | PASS |  |
 | AT-29 | A program with no `total_training_hours` shows the hours and counts but no percentage ("Program hours not set") and no error | PASS | Summary and trainee dashboard show the explicit unset-hours state |
 | AT-30 | Hours completed use the one shared function (PRESENT in full, LATE in full, EXCUSED and ABSENT 0, until decided) and nowhere else is the rule written | PASS |  |
@@ -195,7 +195,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 | AT-37 | The same trainee cannot get two rows for one session. The database unique key (`session_id`, `enrollment_id`) holds | PASS |  |
 | AT-38 | The session, the attendance rows and the history rows are saved together or not at all. A failure in the middle leaves nothing behind | PASS | `$transaction` |
 | AT-39 | The sheet, the session list and the summary run a fixed number of queries whatever the number of trainees or sessions. Saving 25 trainees runs a fixed number of statements, not one per trainee | PASS | Bulk attendance/history writes; query-count checks showed constant statement count |
-| AT-40 | The migration applies on a fresh database, `prisma migrate diff` shows no drift for the new objects, and it runs on the empty shared tables | PASS | Throwaway PostgreSQL passed; known old-object drift only |
+| AT-40 | The migration applies on a fresh database, `prisma migrate diff` shows no drift for the new objects, and it runs on the empty shared tables | PARTIAL | Audit 2026-12-01: fresh database PASS. On Supabase it runs after the row level security migration and leaves `attendance_history` without it (F-2). One new drift line from unrelated schema changes (F-3) |
 
 ### Print and export
 
@@ -228,6 +228,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Priority:** Critical
 - **Steps:** Open the page as Admin, Registrar, Encoder and Trainee. Call each endpoint with those tokens and with none. Send a body with `recorded_by` of another user.
 - **Expected:** Page goes to `/403`. API returns 403, and 401 with no token. The `recorded_by` in the body is ignored and the saved row has the trainer's id.
+- **Result (audit 2026-12-01, `59cf08a`, throwaway database and browser):** PASS. 8 endpoints by 5 callers: 401 and 403 as expected. Saved rows carry the logged-in trainer as `recorded_by`; extra body fields are dropped. Page route is `TRAINER` only (code)
 
 ### TC-02: Ownership
 - **AC:** AT-3, AT-5
@@ -235,6 +236,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Precondition:** Two trainers with a batch each.
 - **Steps:** As trainer A, list batches and try to read and save for B's batch.
 - **Expected:** Only A's batch is listed. B's batch returns 404 for every call. No personal data fields in the responses.
+- **Result (audit 2026-12-01, `59cf08a`, throwaway database and browser):** PASS. Two trainers with real `trainer.id` values: each lists only their own batches; the other trainer gets 404 on all 7 batch calls. No password, email or contact fields
 
 ### TC-03: Take attendance for today
 - **AC:** AT-7 to AT-12
@@ -242,18 +244,21 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Precondition:** An `ONGOING` batch with 10 enrolled trainees and a Monday to Friday 8:00 to 12:00 schedule.
 - **Steps:** Open the batch on a class day. Click Mark all present, change two trainees to absent and late, add a remark. Try to save with one status cleared, then save properly.
 - **Expected:** Default hours are 4. The counts show 8, 1, 1, 0. The incomplete save returns 400 and names the trainee. The full save creates one session and 10 rows with `recorded_by` set.
+- **Result (audit 2026-12-01, `59cf08a`, throwaway database and browser):** PARTIAL. Run with 5 trainees on a Monday to Friday 08:00 to 12:00 schedule: default hours 4, Mark all present and one change saved (browser), incomplete save 400 naming the trainee (API). The page shows a general message without the name (F-7)
 
 ### TC-04: Dates and batch status
 - **AC:** AT-13 to AT-15
 - **Priority:** High
 - **Steps:** Try a future date, a date before the batch start date, hours of 0 and 25, and a date on an `OPEN`, a `CLOSED` and a `CANCELLED` batch. Then record a date three days ago.
 - **Expected:** 400 for the future date, the early date and the bad hours. 409 for the three statuses. The date three days ago saves.
+- **Result (audit 2026-12-01, `59cf08a`, throwaway database and browser):** PARTIAL. Future date, date before start, hours 0 and 25: 400. `CLOSED` save: 409. A past date with a reason saves. `OPEN` and `CANCELLED` saves were not run (same check as `CLOSED` in the code)
 
 ### TC-05: Extra day
 - **AC:** AT-8, AT-12
 - **Priority:** Medium
 - **Steps:** Pick a Sunday that is not scheduled.
 - **Expected:** Marked Extra day. Hours have no default and must be entered. A save without hours returns 400.
+- **Result (audit 2026-12-01, `59cf08a`, throwaway database and browser):** PASS. Welding A has no schedule: "Extra session day", hours start at 0, save refused until hours are set (browser). The message is the raw validator text (F-8)
 
 ### TC-06: Roster rules
 - **AC:** AT-16, AT-17
@@ -261,18 +266,21 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Precondition:** One trainee withdrew after two sessions, one trainee enrolled yesterday.
 - **Steps:** Open a past date before yesterday, and today. Send a row for the withdrawn trainee on a new session, and a row for a trainee of another batch.
 - **Expected:** The late enrollee is not on the old date. The withdrawn trainee's old rows show read-only and the trainee is not on new sessions. Both bad rows return 400.
+- **Result (audit 2026-12-01, `59cf08a`, throwaway database and browser):** PARTIAL. A trainee enrolled today 09:00 is on today's roster and not on yesterday's. The withdrawn trainee is not on new sessions and a row for them returns 400. A row from another batch returns 400. Old rows of a trainee who withdrew later were not shown in a browser
 
 ### TC-07: Correction with history
 - **AC:** AT-19 to AT-24
 - **Priority:** Critical
 - **Steps:** Change one status the same day. Change a status of a session from three days ago with no reason, then with a reason. Save with no change. Open the history. Close the batch and try to edit.
 - **Expected:** The same-day change needs no reason and writes a row. The old session without a reason returns 400, with a reason it writes a row. The no-change save writes nothing. The timeline lists the rows newest first with who, when, old and new value and reason. After closing, edits return 409. No update or delete route for history exists.
+- **Result (audit 2026-12-01, `59cf08a`, throwaway database and browser):** PASS. Same-day change without a reason saved with history. Past date: 400 without a reason, saved with one. No-op save: no history, same version. Timeline newest first with name. Closed batch save 409. No history update or delete route
 
 ### TC-08: Delete a session
 - **AC:** AT-25
 - **Priority:** Medium
 - **Steps:** Create an empty session directly in a test database (a session with no attendance rows) and delete it through the API. Then try to delete a session that has attendance.
 - **Expected:** The empty session deletes and writes `SESSION_DELETED`. The session with attendance returns 409.
+- **Result (audit 2026-12-01, `59cf08a`, throwaway database and browser):** PASS. Session with rows: 409. Empty session: 200 and a `SESSION_DELETED` row that keeps batch and date. Second delete: 404
 
 ### TC-09: Session list and Missing days
 - **AC:** AT-26, AT-27
@@ -280,6 +288,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Precondition:** A batch started 10 days ago, Monday to Friday schedule, with 6 recorded days.
 - **Steps:** Open the session list.
 - **Expected:** The six sessions show hours, counts and last editor. The scheduled days without a session are marked Missing. Weekend days are not.
+- **Result (audit 2026-12-01, `59cf08a`, throwaway database and browser):** PASS. 40 missing weekdays listed for Cookery A, no weekend days, today excluded; session list shows hours, counts and "Last updated by". For a closed batch see F-6
 
 ### TC-10: Trainee summary and the hours rule
 - **AC:** AT-28 to AT-30
@@ -287,36 +296,42 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Precondition:** A 300-hour program. A trainee with 10 sessions of 4 hours: 6 present, 2 late, 1 excused, 1 absent.
 - **Steps:** Open the summary. Open a program with no total hours.
 - **Expected:** Hours completed are 32 (6 present and 2 late, 4 hours each), the percentage is 10.67, and the counts are 6, 2, 1, 1. The program with no total shows the counts and "Program hours not set". The same number appears on the Trainer Dashboard and the Trainee Dashboard.
+- **Result (audit 2026-12-01, `59cf08a`, throwaway database and browser):** PARTIAL. 300-hour program: 4 h = 1.33%; with the program set to 4 h the maximum is 100; a program with no hours shows "Program hours not set." The exact 6/2/1/1 = 32 h case was not built. Trainer Dashboard part deferred to MP-65
 
 ### TC-11: Other dashboards
 - **AC:** AT-31 to AT-34
 - **Priority:** High
 - **Steps:** After recording, open the Trainee Dashboard as a trainee, the Trainer Dashboard as the trainer, and the Trainee Information profile. Then try to move a batch start date after a recorded session (MP-66) and to record before the start date.
 - **Expected:** The trainee sees only their own counts. The trainer dashboard shows hours progress and "Attendance recorded". Both date rules refuse and name the date.
+- **Result (audit 2026-12-01, `59cf08a`, throwaway database and browser):** PARTIAL. Trainee Dashboard: "8.00 of 300 program hours", 2.67%, own data only (browser). Trainer Dashboard and the MP-66 start date check are deferred
 
 ### TC-12: Stale save and a double save
 - **AC:** AT-35, AT-36
 - **Priority:** Critical
 - **Steps:** Open the same date in two browsers, save in one, then save in the other. Fire two saves for the same new date at the same moment.
 - **Expected:** The second save returns 409 and changes nothing. In the race exactly one session exists and one save wins.
+- **Result (audit 2026-12-01, `59cf08a`, throwaway database and browser):** PASS. Two browser tabs: the second save says "This session changed elsewhere. Reload before saving." and the first save is kept. API: 10 of 10 pairs on an existing session and 10 of 10 pairs on a new date had one winner
 
 ### TC-13: Database constraints and one transaction
 - **AC:** AT-37, AT-38, AT-40
 - **Priority:** High
 - **Steps:** Insert two attendance rows for the same session and enrollment, and two sessions for the same batch and date, directly in a test database. Force the history insert to fail during a save. Apply all migrations to an empty database and run `prisma migrate diff`.
 - **Expected:** Both inserts fail on the unique keys. The forced failure leaves no session and no rows. No drift for the new objects.
+- **Result (audit 2026-12-01, `59cf08a`, throwaway database and browser):** PASS. Duplicate attendance row and duplicate session refused by the unique keys; hours 0 refused by the check. A forced history failure left no session. Fresh database: all 19 migrations apply; drift is TECH-03 plus one line from F-3
 
 ### TC-14: Query count
 - **AC:** AT-39
 - **Priority:** Medium
 - **Steps:** Statement logging on. Load the sheet and save for 5 trainees, then for 25. Load the session list for a batch with 10 and with 60 sessions.
 - **Expected:** The same number of queries and statements in both cases. Record the timing and say it is local.
+- **Result (audit 2026-12-01, `59cf08a`, throwaway database and browser):** PASS. Statement logging: first save 20, change save 21, sheet 15, summary 12, session list 10, the same for 2 and 24 trainees and for two batches with different numbers of sessions. Local timing only
 
 ### TC-15: Print the session sheet
 - **AC:** AT-46, AT-47
 - **Priority:** Medium
 - **Steps:** Open a saved session and print preview. Change a status without saving and print again.
 - **Expected:** A clean sheet with the batch, program, date, hours, roster, counts and a signature line, and no menus or buttons. With unsaved changes a warning shows and the printed sheet has the saved values.
+- **Result (audit 2026-12-01, `59cf08a`, throwaway database and browser):** PASS. Browser print media shows the print sheet with batch, roster and a signature line, and hides the controls. The unsaved-changes banner shows. The sheet is built from saved data (code)
 
 ### TC-16: Export the attendance grid
 - **AC:** AT-48 to AT-52
@@ -324,12 +339,14 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Precondition:** A batch with 10 sessions and 12 trainees, one trainee named `=HYPERLINK("x")` and one remark `+1+1`.
 - **Steps:** Export the whole batch, then a range of 3 sessions. Try another trainer's batch, a batch with no session, and `from` after `to`. Open the file in Excel.
 - **Expected:** One row per trainee, one column per date with status letters, totals match the on-screen summary, the header and session hours are correct. No contact data. The formula-looking text shows as text. 404, 409 and 400 for the three refused cases. No file stored on the server.
+- **Result (audit 2026-12-01, `59cf08a`, throwaway database and browser):** PASS. `.xlsx` with title, program, batch, trainer, date range, generated time and a session hours row. Name `=HYPERLINK("x")` and remark `+1+1` stay text, 0 formula cells. A 3-session range gives 3 date columns. Closed 200, open 404, empty range 409, `from` after `to` 400, another trainer 404
 
 ### TC-17: Screen behaviour
 - **AC:** AT-41 to AT-44
 - **Priority:** Medium
 - **Steps:** Pick a batch and date, then refresh. Edit and try to leave. Stop the API and save. Open with no `ONGOING` batch. Tab through the roster. Open at 375 px wide.
 - **Expected:** Batch and date survive the refresh. A warning shows before leaving with changes. The failed save keeps the typed values and shows an error. The empty states show. The roster works by keyboard, statuses show a label as well as a color, and nothing scrolls sideways.
+- **Result (audit 2026-12-01, `59cf08a`, throwaway database and browser):** PASS. Batch and date survive a reload (browser). At 390 px no sideways scroll, cards instead of the table. Status and remark controls have labels. Leave warning and empty, loading and error states by code
 
 ---
 
@@ -358,11 +375,12 @@ existing F-2 defect: status/remark changes update attendance rows but do not
 advance `training_session.updated_at`; the stale-save failure was independently
 reproduced in the 2026-11-27 audit.
 
-## Current summary: 49 PASS, 0 PARTIAL, 3 DEFERRED
+## Final audit: 2026-12-01
 
-- **52 acceptance criteria total.** The 2026-11-27 audit totals below are historical and superseded by the 2026-12-01 implementation follow-up.
-- **Browser checks:** AT-41, AT-43, AT-44, AT-46 and AT-47 passed using a local mock API and synthetic trainee/batch data. Real-account UAT remains approval-gated.
-- **DEFERRED:** AT-32 (MP-65), AT-33 (MP-61), and the Class Management side of AT-34 (MP-66), per the project leader's scope decision.
-- **Automated validation:** 184 backend tests pass, including 6 focused attendance tests; backend and frontend builds and targeted lint pass.
-- **Migration:** tested on disposable PostgreSQL only. No Supabase migration or writes were performed.
-- **Manual acceptance:** the 17 written cases were not all executed verbatim. Throwaway database/API checks cover the key persistence, ownership, race, export, and migration paths; approved real-trainer data checks remain.
+Full report: `audit-dod.md` (the 2026-11-27 run is in `audit-dod-2026-11-27.md`). Run on `59cf08a` against a throwaway database, with the backend and the page in a real browser.
+
+- **Acceptance criteria: 46 PASS, 3 PARTIAL (AT-10, AT-27, AT-40), 3 DEFERRED (AT-32, AT-33, part of AT-34) = 52.** The earlier "49 PASS" counted AT-10, AT-27 and AT-40 as PASS.
+- **Test cases: 12 PASS, 5 PARTIAL (TC-03, TC-04, TC-06, TC-10, TC-11) = 17.** All were run on the audited commit.
+- **UAT: 7 PASS of 7**, audit run in a browser. No user sign-off yet.
+- **Not ready to merge:** PR #151 conflicts with `dev` in `schema.prisma` (F-1), the migration would leave `attendance_history` without row level security on Supabase (F-2), and `schema.prisma` carries unrelated changes (F-3).
+- **Migration:** not applied to Supabase. Nothing was written there.
