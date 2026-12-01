@@ -29,6 +29,7 @@ import {
 } from '../../../generated/prisma/enums';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { ResultDto, SaveResultsDto } from './dto/grades.dto';
+import { exportFileName, gradeSheetCsv } from './grades-csv';
 
 const BATCH_NOT_FOUND = 'Batch not found.';
 
@@ -285,6 +286,18 @@ export class TrainerGradesService {
       trainees: sheet.trainees,
       results: sheet.results.map(toResult),
       totals: this.totals(sheet.trainees),
+    };
+  }
+
+  /**
+   * The grade sheet as a CSV file. Reads only, with the same queries as the
+   * sheet. A closed batch can be exported too.
+   */
+  async exportCsv(userId: string, batchId: string) {
+    const sheet = await this.gradeSheet(userId, batchId);
+    return {
+      fileName: exportFileName(sheet.batch.batch_name, manilaToday()),
+      content: gradeSheetCsv(sheet),
     };
   }
 
