@@ -107,6 +107,16 @@ const sidebarConfig: Record<
             icon: 'fa-solid fa-peso-sign',
           },
           {
+            label: 'Requirements',
+            path: '/admin/requirements',
+            icon: 'fa-solid fa-list-check',
+          },
+          {
+            label: 'Withdrawal Requests',
+            path: '/admin/withdrawal-requests',
+            icon: 'fa-solid fa-right-from-bracket',
+          },
+          {
             label: 'Inventory',
             path: '/admin/inventory',
             icon: 'fa-solid fa-boxes-stacked',
@@ -176,7 +186,7 @@ const sidebarConfig: Record<
             icon: 'fa-solid fa-layer-group',
           },
           {
-            label: 'Class Records',
+            label: 'Class Management',
             path: '/trainer/classes',
             icon: 'fa-solid fa-users-rectangle',
           },
@@ -191,9 +201,19 @@ const sidebarConfig: Record<
             icon: 'fa-solid fa-chart-line',
           },
           {
-            label: 'Grades & Competencies',
+            label: 'Competencies',
+            path: '/trainer/competencies',
+            icon: 'fa-solid fa-list-check',
+          },
+          {
+            label: 'Grading',
             path: '/trainer/grades',
             icon: 'fa-solid fa-clipboard-check',
+          },
+          {
+            label: 'Withdrawal Requests',
+            path: '/trainer/withdrawal-requests',
+            icon: 'fa-solid fa-right-from-bracket',
           },
         ],
       },
@@ -243,6 +263,11 @@ const sidebarConfig: Record<
             path: '/trainee/announcements',
             icon: 'fa-solid fa-bullhorn',
           },
+          {
+            label: 'My Profile',
+            path: '/trainee/profile',
+            icon: 'fa-solid fa-user',
+          },
         ],
       },
 
@@ -269,6 +294,11 @@ const sidebarConfig: Record<
             path: '/trainee/grades',
             icon: 'fa-solid fa-chart-line',
           },
+          {
+            label: 'Withdrawal',
+            path: '/trainee/withdrawal',
+            icon: 'fa-solid fa-right-from-bracket',
+          },
         ],
       },
 
@@ -277,7 +307,7 @@ const sidebarConfig: Record<
         items: [
           {
             label: 'Clearance',
-            path: '/trainee/clearance',
+            path: '/trainee/clearance-requests',
             icon: 'fa-solid fa-clipboard-check',
           },
           {
@@ -437,6 +467,21 @@ const sidebarConfig: Record<
             label: 'Payments',
             path: '/registrar/payments',
             icon: 'fa-solid fa-peso-sign',
+          },
+          {
+            label: 'Requirements',
+            path: '/registrar/requirements',
+            icon: 'fa-solid fa-list-check',
+          },
+          {
+            label: 'Withdrawal Requests',
+            path: '/registrar/withdrawal-requests',
+            icon: 'fa-solid fa-right-from-bracket',
+          },
+          {
+            label: 'Uniform Distribution',
+            path: '/registrar/uniform-distribution',
+            icon: 'fa-solid fa-shirt',
           },
         ],
       },

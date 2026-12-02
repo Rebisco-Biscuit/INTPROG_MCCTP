@@ -19,15 +19,32 @@ import AdminImportDataPage from '../pages/users/admin/import-data/AdminImportDat
 
 import TrainerDashboard from '../pages/users/trainer/TrainerDashboard'
 import TrainerAnnouncementsPage from '../pages/users/trainer/announcements/TrainerAnnouncementsPage'
+import TrainerWithdrawalPage from '../pages/users/trainer/withdrawal/TrainerWithdrawalPage'
+import TrainerAttendancePage from '../pages/users/trainer/attendance/TrainerAttendancePage'
+import TrainerClassesPage from '../pages/users/trainer/classes/TrainerClassesPage'
+import TrainerGradesPage from '../pages/users/trainer/grades/TrainerGradesPage'
+import TrainerCompetenciesPage from '../pages/users/trainer/competencies/TrainerCompetenciesPage'
 
 import TraineeDashboard from '../pages/users/trainee/dashboard/TraineeDashboard'
 import TraineeAnnouncementsPage from '../pages/users/trainee/announcements/TraineeAnnouncementsPage'
+import WithdrawalPage from '../pages/users/trainee/withdrawal/WithdrawalPage'
+import WithdrawalDetailPage from '../pages/users/trainee/withdrawal/WithdrawalDetailPage'
+import TraineeProfilePage from '../pages/users/trainee/profile/TraineeProfilePage'
+import ClearancePage from '../pages/users/trainee/clearance/ClearancePage'
+import ClearanceDetailPage from '../pages/users/trainee/clearance/ClearanceDetailPage'
 import EncoderDashboard from '../pages/users/encoder/EncoderDashboard'
 import EncoderAnnouncementsPage from '../pages/users/encoder/announcements/EncoderAnnouncementsPage'
 
 import RegistrarAnnouncementsPage from '../pages/users/registrar/announcements/RegistrarAnnouncementsPage'
+// lazy() loads a page's code only when someone opens it, so it stays out of the
+// main bundle. Each lazy route must be wrapped in <Suspense> (shows a loading text).
 const AdminPaymentsPage = lazy(() => import('../pages/users/admin/AdminPaymentsPage'))
 const RegistrarPaymentsPage = lazy(() => import('../pages/users/registrar/RegistrarPaymentsPage'))
+const AdminRequirementsPage = lazy(() => import('../pages/users/admin/requirements/AdminRequirementsPage'))
+const RegistrarRequirementsPage = lazy(() => import('../pages/users/registrar/requirements/RegistrarRequirementsPage'))
+const RegistrarWithdrawalPage = lazy(() => import('../pages/users/registrar/withdrawal/RegistrarWithdrawalPage'))
+const AdminWithdrawalPage = lazy(() => import('../pages/users/admin/withdrawal/AdminWithdrawalPage'))
+const RegistrarUniformDistributionPage = lazy(() => import('../pages/users/registrar/uniform-distribution/RegistrarUniformDistributionPage'),)
 
 import ProtectedRoute from '../components/auth/ProtectedRoute'
 import PublicOnlyRoute from '../components/auth/PublicOnlyRoute'
@@ -231,6 +248,67 @@ return ( <Routes>
     }
   />
 
+  <Route
+    path="/admin/requirements"
+    element={
+      <ProtectedRoute allowedRoles={['ADMIN']}>
+        <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading requirements...</div>}>
+          <AdminRequirementsPage />
+        </Suspense>
+      </ProtectedRoute>
+    }
+  />
+
+  <Route
+    path="/registrar/requirements"
+    element={
+      <ProtectedRoute allowedRoles={['REGISTRAR']}>
+        <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading requirements...</div>}>
+          <RegistrarRequirementsPage />
+        </Suspense>
+      </ProtectedRoute>
+    }
+  />
+
+  <Route
+    path="/admin/withdrawal-requests"
+    element={
+      <ProtectedRoute allowedRoles={['ADMIN']}>
+        <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading withdrawal requests...</div>}>
+          <AdminWithdrawalPage />
+        </Suspense>
+      </ProtectedRoute>
+    }
+  />
+
+  <Route
+    path="/registrar/withdrawal-requests"
+    element={
+      <ProtectedRoute allowedRoles={['REGISTRAR']}>
+        <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading withdrawal requests...</div>}>
+          <RegistrarWithdrawalPage />
+        </Suspense>
+      </ProtectedRoute>
+    }
+  />
+
+  <Route
+    path="/registrar/uniform-distribution"
+    element={
+      <ProtectedRoute allowedRoles={['REGISTRAR']}>
+        <Suspense
+          fallback={
+            <div className="p-6 text-sm text-slate-500">
+              Loading uniform distribution...
+            </div>
+          }
+        >
+          <RegistrarUniformDistributionPage />
+        </Suspense>
+      </ProtectedRoute>
+    }
+  />
+
   {/* Trainee Information (MP-24): shared, read-only */}
   <Route
     path="/admin/trainees"
@@ -286,6 +364,15 @@ return ( <Routes>
     }
   />
 
+  <Route
+    path="/trainer/attendance"
+    element={
+      <ProtectedRoute allowedRoles={['TRAINER']}>
+        <TrainerAttendancePage />
+      </ProtectedRoute>
+    }
+  />
+
   {/* Trainee Information: encoder sees all trainees, view-only */}
   <Route
     path="/encoder/trainees"
@@ -305,6 +392,42 @@ return ( <Routes>
   />
 
   {/* Trainee Information (MP-24): trainer sees only their own batches' trainees */}
+  <Route
+    path="/trainer/classes"
+    element={
+      <ProtectedRoute allowedRoles={['TRAINER']}>
+        <TrainerClassesPage />
+      </ProtectedRoute>
+    }
+  />
+
+  <Route
+    path="/trainer/competencies"
+    element={
+      <ProtectedRoute allowedRoles={['TRAINER']}>
+        <TrainerCompetenciesPage />
+      </ProtectedRoute>
+    }
+  />
+
+  <Route
+    path="/trainer/grades"
+    element={
+      <ProtectedRoute allowedRoles={['TRAINER']}>
+        <TrainerGradesPage />
+      </ProtectedRoute>
+    }
+  />
+
+  <Route
+    path="/trainer/withdrawal-requests"
+    element={
+      <ProtectedRoute allowedRoles={['TRAINER']}>
+        <TrainerWithdrawalPage />
+      </ProtectedRoute>
+    }
+  />
+
   <Route
     path="/trainer/trainees"
     element={
@@ -340,6 +463,51 @@ return ( <Routes>
     element={
       <ProtectedRoute allowedRoles={['TRAINEE']}>
         <TraineeAnnouncementsPage />
+      </ProtectedRoute>
+    }
+  />
+
+  <Route
+    path="/trainee/profile"
+    element={
+      <ProtectedRoute allowedRoles={['TRAINEE']}>
+        <TraineeProfilePage />
+      </ProtectedRoute>
+    }
+  />
+
+  <Route
+    path="/trainee/withdrawal"
+    element={
+      <ProtectedRoute allowedRoles={['TRAINEE']}>
+        <WithdrawalPage />
+      </ProtectedRoute>
+    }
+  />
+
+  <Route
+    path="/trainee/withdrawal/:id"
+    element={
+      <ProtectedRoute allowedRoles={['TRAINEE']}>
+        <WithdrawalDetailPage />
+      </ProtectedRoute>
+    }
+  />
+
+  <Route
+    path="/trainee/clearance-requests"
+    element={
+      <ProtectedRoute allowedRoles={['TRAINEE']}>
+        <ClearancePage />
+      </ProtectedRoute>
+    }
+  />
+
+  <Route
+    path="/trainee/clearance-requests/:id"
+    element={
+      <ProtectedRoute allowedRoles={['TRAINEE']}>
+        <ClearanceDetailPage />
       </ProtectedRoute>
     }
   />
