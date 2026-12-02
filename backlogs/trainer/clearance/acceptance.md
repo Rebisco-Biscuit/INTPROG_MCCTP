@@ -111,7 +111,7 @@ The Trainer confirms four things. **All four must be confirmed to validate.** If
 
 ## Carried Over from MP-67 (decided 2026-11-27)
 
-MP-67 AT-33 moved here. The "hours complete" check must be able to read hours completed from the shared hours function of MP-67 (`backend-nestjs/src/common/attendance/attendance-hours.ts`, arrives with MP-67). The box stays ticked by hand until MCCTEST decides the minimum. No criterion or test case of this ticket covers this yet.
+MP-67 AT-33 moved here. The "hours complete" check must be able to read hours completed from the shared hours function of MP-67 (`backend-nestjs/src/common/attendance/attendance-hours.ts`, arrives with MP-67). The box stays ticked by hand until MCCTEST decides the minimum. **Covered since 2026-12-02 by T-45, CT-25 and TC-18:** the side panel shows the completed hours (and the outcomes graded Competent) as information beside the boxes.
 
 ---
 
@@ -170,6 +170,7 @@ MP-67 AT-33 moved here. The "hours complete" check must be able to read hours co
 | CT-22 | A trainee cancelling and the trainer acting on the same request at the same moment: exactly one wins, the other gets 400, and the history matches the final status. The same trainer acting twice (two tabs) validates once | NOT STARTED | Conditional update on the current status |
 | CT-23 | Backend and frontend lint, type-check and build pass with 0 problems. Unit tests cover validate, reject, a missing check, a missing reason, every wrong status, batch scope and concurrency | NOT STARTED | |
 | CT-24 | The existing Trainer withdrawal page, its endpoints and its tests are not affected | NOT STARTED | |
+| CT-25 | Beside the first two checks, the side panel shows what the system already has, as information only (T-45): the completed hours from attendance with the program hours and the percentage (MP-67's shared hours function, so the same number as the Trainee Dashboard), and the learning outcomes graded Competent out of the total, with the competencies (MP-71's shared progress function). With no attendance or no outcomes it says so instead of showing 0. The figures never tick a box or block Validate. Portfolio and tools returned show no figure | BUILT | Added 2026-12-02 (T-45). Carries MP-67 AT-33 |
 
 ---
 
@@ -287,6 +288,13 @@ The test cases below were added on 2026-12-01 for the criteria that had no test 
 - **Expected:** All three are refused with "keeps its history". The validate still works and adds one history row. The migration applies cleanly to an empty database and to a copy of the Supabase structure, and if it fails part-way nothing is left behind (one transaction).
 - **Result (API run 2026-12-02, `c9d065d`, throwaway database, made-up accounts):** PARTIAL. The database refuses UPDATE, DELETE and TRUNCATE on `clearance_status_history` ("keeps its history: … is not allowed"). Validates after that still add one history row (API). All 22 migrations, with `20261205_clearance_history_kept`, apply to an empty database. Not run: a copy of the Supabase structure, a failure part-way, and the validate through the page
 
+
+### TC-18: The figures beside the checks
+- **AC:** CT-25 (T-45, MP-67 AT-33)
+- **Precondition:** A throwaway database. A program with competencies and learning outcomes. A trainee with a request waiting, some attendance (present, late, absent) and some grades; another with attendance and no grades; a third in a program with no attendance and no outcomes.
+- **Steps:** Record the attendance and grades as the trainer on the Attendance and Grading pages. Open each request's side panel as the trainer. Open the first trainee's dashboard.
+- **Expected:** The hours count present and late only and equal the Trainee Dashboard's; the percentage is over the program hours. The outcomes show Competent out of the total. The third trainee's panel says no attendance is recorded and no outcomes are set up. Every check is still unticked. No sensitive data in the detail.
+- **Result (API run 2026-12-02, branch before commit, throwaway database, made-up accounts):** PASS (API). Attendance saved through the MP-67 endpoint for 3 days and grades through the MP-71 endpoint. Maria: 3 sessions, 8 of 316 hours (2.53 %), equal to her Trainee Dashboard (8); 2 of 4 outcomes Competent, 0 of 2 competencies; all checks unticked. Jose: 12 hours, 0 of 4 outcomes. Mark (no attendance, no outcomes set up): 0 sessions, 0 outcomes. No sensitive data. The screen text was not checked in a browser. Unit tests: 6 new (no records, the hours rule, no program hours, the outcome count with a retired outcome, the queries scoped to the enrollment and active rows, no box ticked)
 ---
 
 ## Test Run 2026-12-02 (API)
