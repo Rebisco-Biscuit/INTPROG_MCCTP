@@ -4,7 +4,7 @@
 |---|---|
 | **Tickets** | MP-67 |
 | **Written** | 2026-11-27, from the acceptance criteria and test cases |
-| **Result** | 7 scenarios, **7 PASS in an audit run** (2026-12-01, `f3ea65d`). Not yet accepted by a user |
+| **Result** | 7 scenarios, **7 PASS in an audit run** (2026-12-01, `f3ea65d`). **Accepted by the project leader on 2026-12-02** (`0e0ee40`) |
 
 Run these on a test environment with test accounts. Do not create test data on the shared database. Mark each **PASS**, **FAIL** or **BLOCKED** and sign with name and date.
 
@@ -30,4 +30,12 @@ Detailed steps are in `review-test-cases.md` and `acceptance.md`.
 
 Also seen in the browser: the batch and date stay in the URL after a reload, and at 390 px the page has no sideways scroll.
 
-**Accepted by:** not yet. A person fills this in with their name or role and the date.
+## Project leader check: 2026-12-02
+
+| Field | Value |
+|---|---|
+| **Commit** | `0e0ee40` on `feature/MP-67` (code as audited at `f3ea65d`; later commits change only documents) |
+| **How** | The project leader used the screens in a browser. Backend and frontend run locally from the branch on a throwaway PostgreSQL 17 database with made-up accounts. Supabase was not used. The test database and servers were removed afterwards |
+| **Note** | The first save was refused with "entries.N.enrollmentId must be a UUID". The cause was the hand-made test IDs, which were not valid UUIDs. The database was rebuilt with valid IDs and the save worked. Not a defect: real IDs come from `gen_random_uuid()` |
+
+**Accepted by:** Project leader (chlseacllj), 2026-12-02. "final signoff by me its okay now" (T-41)

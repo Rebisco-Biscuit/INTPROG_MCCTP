@@ -35,6 +35,8 @@ A structured record of decisions that affect the Trainer, with the reason for ea
 | T-31 | 2026-11-23 | MP-67 | Project leader | Per trainee: a status (present, absent, late, excused) and an optional remark. No time in or out | Jira MP-67, question 8 |
 | T-32 | 2026-11-23 | MP-67 | Project leader | The attendance sheet can be printed and exported | Jira MP-67, question 3 |
 | T-33 | 2026-11-27 | MP-67 | Project leader | AT-32 moves to MP-65, AT-33 to MP-61, and the Class Management check of AT-34 to MP-66. AT-31 (Trainee Dashboard) stays in MP-67 | `trainer/attendance/audit-dod.md` (D-5 of the 2026-11-27 run) |
+| T-41 | 2026-12-02 | MP-67 | Project leader (chlseacllj) | UAT accepted. The project leader checked the screens on `0e0ee40`, run locally on a throwaway database with made-up accounts, and gave the final sign-off: "final signoff by me its okay now" | `trainer/attendance/uat.md` |
+| T-42 | 2026-12-02 | MP-67 | Project leader (chlseacllj) | The database must block changes to `attendance_history`: UPDATE, DELETE and TRUNCATE are refused, as for the setup history (T-22), the grading history (T-26) and the clearance history (MP-61). The one change the database still makes itself is setting `session_id` to null when an empty session is deleted (AT-25); batch and date stay on the row. Built in MP-67 as migration `20261204_attendance_history_kept`. Asked 2026-12-02 after the UAT; first logged as open, decided the same day | `trainer/attendance/acceptance.md` AT-24, `open-items.md` O-55 |
 
 ## Open
 
