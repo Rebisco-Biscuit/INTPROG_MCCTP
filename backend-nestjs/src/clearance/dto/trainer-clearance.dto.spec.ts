@@ -71,7 +71,7 @@ describe('trainer clearance decision', () => {
     }
   });
 
-  it('limits remarks to 1,000 characters (T-28) and refuses the NUL character', async () => {
+  it('limits remarks to 1,000 characters (T-43) and refuses the NUL character', async () => {
     await expect(
       decide({ decision: 'REJECT', remarks: 'x'.repeat(1000) }),
     ).resolves.toEqual([]);
