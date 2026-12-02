@@ -17,8 +17,9 @@ export type TrainerClearanceDecision =
 const isValidate = (dto: TrainerClearanceDecisionDto) =>
   dto.decision === 'VALIDATE';
 
-/** Blank text counts as "no remarks". */
+/** Blank text and null count as "no remarks". */
 const blankToUndefined = ({ value }: { value: unknown }): unknown => {
+  if (value === null) return undefined;
   if (typeof value !== 'string') return value;
   const trimmed = value.trim();
   return trimmed === '' ? undefined : trimmed;
@@ -82,11 +83,14 @@ class RemarksRule implements ValidatorConstraintInterface {
   }
 }
 
-/** Checked when validating (missing counts as not confirmed) or when sent. */
+/**
+ * Checked when validating (missing counts as not confirmed) or when sent.
+ * On reject a check sent as null counts as not sent.
+ */
 const checkApplies =
   (key: CheckKey) =>
   (dto: TrainerClearanceDecisionDto): boolean =>
-    isValidate(dto) || dto[key] !== undefined;
+    isValidate(dto) || (dto[key] !== undefined && dto[key] !== null);
 
 type CheckKey =
   | 'hoursComplete'
