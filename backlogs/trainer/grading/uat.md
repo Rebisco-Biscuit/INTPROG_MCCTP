@@ -4,7 +4,7 @@
 |---|---|
 | **Tickets** | MP-71 |
 | **Written** | 2026-11-27, from the acceptance criteria and test cases |
-| **Result** | 5 PASS of 5, **accepted by Chelsea Colaljo (project leader), 2026-12-01**, browser run on a throwaway Docker database (`mp69_uat`) with test accounts, `feature/MP-71` at `3fe8138`. Run together with test cases GR-TC-01 to GR-TC-15 |
+| **Result** | 5 PASS of 5, **accepted by Chelsea Colaljo (project leader), 2026-12-01**, browser run on a throwaway Docker database (`mp69_uat`) with test accounts, `feature/MP-71` at `3fe8138`. Run together with test cases GR-TC-01 to GR-TC-15. **Staging audit run 2026-12-02 on `057541a`: 5 PASS** |
 
 Run these on a test environment with test accounts. Do not create test data on the shared database. Mark each **PASS**, **FAIL** or **BLOCKED** and sign with name and date.
 
@@ -34,3 +34,19 @@ Run these on a test environment with test accounts. Do not create test data on t
 
 - NOT RUN in a browser by the audit: no browser could be driven. The same steps passed through the API in the end-to-end run (GR-TC-03, 05, 07, 08, 10, 13, 14). See `audit-dod.md`.
 - The project leader's acceptance above (5 of 5, `3fe8138`) stands. The app code is the same at `67555dc`; only the migration (database block on the history, T-26) and backlog files changed.
+
+## Audit Run on Staging: 2026-12-02
+
+| Field | Value |
+|---|---|
+| **Commit** | `057541a` on `staging` (PR #154). No grading code or screen changed since `3fe8138`; only the migration (`5037af6`, `4ee4ae4`) |
+| **How** | Chromium, headless, driven by a script. `staging` backend build and frontend dev server on a throwaway local PostgreSQL 17 cluster with made-up people. Screenshots and the downloaded CSV kept outside the repo, then removed |
+| **Sign-off** | None. This is an audit run, not an acceptance |
+
+| UAT | Result | Tester and date |
+|---|---|---|
+| UAT-MP-71-1 | PASS. One trainee Competent, practical; two ticked trainees NYC, oral, in one save | Audit run, 2026-12-02 |
+| UAT-MP-71-2 | PASS. NYC, Competent, then NYC with a reason. History shows 3 attempts and the reason | Audit run, 2026-12-02 |
+| UAT-MP-71-3 | PASS. Trainee Dashboard "2 of 5 Competent", the same as the sheet, no other trainee | Audit run, 2026-12-02 |
+| UAT-MP-71-4 | PASS. CSV with 6 rows, totals equal to the sheet, full words, "Niño" correct. Read as bytes, not opened in Excel | Audit run, 2026-12-02 |
+| UAT-MP-71-5 | PASS. Closed batch exports and opens read-only; another trainer's batch not shown | Audit run, 2026-12-02 |
