@@ -14,6 +14,14 @@ import {
   Prisma,
   request_status_enum,
 } from '../generated/prisma/client';
+import {
+  completedAttendanceHours,
+  completedAttendancePercentage,
+} from '../common/attendance/attendance-hours';
+import {
+  traineeProgress,
+  type ProgressCompetency,
+} from '../competency/competency-progress';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CLEARANCE_ENROLLMENT_STATUSES,
@@ -574,7 +582,92 @@ export class ClearanceService {
       where: { id: requestId },
       select: trainerDetailSelect,
     });
-    return this.serializeTrainerDetail(row);
+    return {
+      ...this.serializeTrainerDetail(row),
+      evidence: await this.trainerEvidence(row.enrollments.id),
+    };
+  }
+
+  /**
+   * What the system already knows about the first two checks (decision T-45):
+   * hours from attendance (MP-67) and outcomes graded Competent (MP-71).
+   * Shown to the trainer as information only; the trainer still ticks the
+   * boxes. Uses the shared functions, so the numbers match the Trainee
+   * Dashboard and the grading page. Four queries, whatever the record size.
+   */
+  private async trainerEvidence(enrollmentId: string) {
+    const enrollment = await this.prisma.enrollments.findUniqueOrThrow({
+      where: { id: enrollmentId },
+      select: {
+        batch: {
+          select: {
+            program_id: true,
+            programs: { select: { total_training_hours: true } },
+          },
+        },
+      },
+    });
+    const programId = enrollment.batch.program_id;
+    const [attendance, competencies, results] = await Promise.all([
+      this.prisma.attendance.findMany({
+        where: { enrollment_id: enrollmentId },
+        select: { status: true, training_session: { select: { hours: true } } },
+      }),
+      this.prisma.competency.findMany({
+        where: { program_id: programId, is_active: true },
+        select: {
+          competency_id: true,
+          competency_category: { select: { category_name: true } },
+          learning_outcome: {
+            where: { is_active: true },
+            select: { learning_outcome_id: true },
+          },
+        },
+      }),
+      this.prisma.trainee_outcome_status.findMany({
+        where: { enrollment_id: enrollmentId },
+        select: { learning_outcome_id: true, status: true },
+      }),
+    ]);
+
+    const programHours =
+      enrollment.batch.programs.total_training_hours === null
+        ? null
+        : Number(enrollment.batch.programs.total_training_hours);
+    const hoursCompleted =
+      Math.round(
+        completedAttendanceHours(
+          attendance.map((row) => ({
+            status: row.status,
+            hours: Number(row.training_session.hours),
+          })),
+        ) * 100,
+      ) / 100;
+
+    const structure: ProgressCompetency[] = competencies.map((c) => ({
+      competencyId: c.competency_id,
+      category: c.competency_category.category_name,
+      outcomeIds: c.learning_outcome.map((o) => o.learning_outcome_id),
+    }));
+    const progress = traineeProgress(
+      structure,
+      new Map(results.map((r) => [r.learning_outcome_id, r.status])),
+    ).overall;
+
+    return {
+      attendance: {
+        sessionsRecorded: attendance.length,
+        hoursCompleted,
+        programHours,
+        percentage: completedAttendancePercentage(hoursCompleted, programHours),
+      },
+      assessments: {
+        outcomesCompetent: progress.outcomesDone,
+        outcomesTotal: progress.outcomesTotal,
+        competenciesCompetent: progress.competenciesDone,
+        competenciesTotal: progress.competenciesTotal,
+      },
+    };
   }
 
   /**
