@@ -16,7 +16,7 @@ import {
   STATUS_LABELS,
 } from '../../../../../components/clearance/clearance-format'
 
-/** Same limit as the API (decision T-28). */
+/** Same limit as the API (decision T-43). */
 const MAX_REMARKS = 1000
 
 /** The four things the trainer confirms. All four are needed to validate. */
