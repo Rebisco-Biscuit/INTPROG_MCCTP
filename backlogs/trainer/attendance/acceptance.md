@@ -4,7 +4,7 @@
 |-------|-------|
 | **Jira** | MP-67 |
 | **Type** | Feature (new Trainer page, new endpoints, two migrations: `20261123_trainer_attendance` and `20261204_attendance_history_kept` (T-42)) |
-| **Status** | ON `dev` (PR #151, merged 2026-12-02, `4f3e93f`), not on `staging`. Branch audit 2026-12-01 on `f3ea65d`: 49 PASS, 1 PARTIAL, 2 DEFERRED. `dev` audit 2026-12-02 with a code review: 47 PASS, 3 PARTIAL; after the R-3 and R-4 fixes the same day **49 PASS, 1 PARTIAL (AT-27), 2 DEFERRED**. UAT accepted by the project leader 2026-12-02. See `audit-dod.md` and `../audit-dev-pre-staging-mp67-mp71.md` |
+| **Status** | ON `staging` (PR #154, 2026-12-02, `057541a`), not on `main`. Staging audit 2026-12-02: **49 PASS, 1 PARTIAL (AT-27), 2 DEFERRED**, test cases 15 PASS and 2 PARTIAL, UAT 7 of 7 (audit run). See `audit-staging.md`. Earlier: on `dev` (PR #151, `4f3e93f`). Branch audit 2026-12-01 on `f3ea65d`: 49 PASS, 1 PARTIAL, 2 DEFERRED. `dev` audit 2026-12-02 with a code review: 47 PASS, 3 PARTIAL; after the R-3 and R-4 fixes the same day **49 PASS, 1 PARTIAL (AT-27), 2 DEFERRED**. UAT accepted by the project leader 2026-12-02. See `audit-dod.md` and `../audit-dev-pre-staging-mp67-mp71.md` |
 | **Assignee** | Vince Jon Gonzalez (Jira default, reassign if needed) |
 | **Route** | `/trainer/attendance` (implemented and route-protected) |
 | **Backend** | `/api/trainer/attendance` (new) |
@@ -172,7 +172,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
 | AT-26 | The session list shows date, hours, the four counts and who last changed each session | PASS | Includes last editor |
-| AT-27 | Scheduled class days between the batch start date and today that have no session are shown as Missing | PARTIAL | Audit 2026-12-01 `502b13a`: correct for `ONGOING`. A closed batch keeps listing days after its end date (F-6) |
+| AT-27 | Scheduled class days between the batch start date and today that have no session are shown as Missing | PARTIAL | Staging audit 2026-12-02 `057541a`: still 14 days listed after a closed batch's end date. Audit 2026-12-01 `502b13a`: correct for `ONGOING`. A closed batch keeps listing days after its end date (F-6) |
 | AT-28 | The trainee summary shows, per trainee, hours completed, the percentage of the program's `total_training_hours` (never above 100), and the four counts | PASS |  |
 | AT-29 | A program with no `total_training_hours` shows the hours and counts but no percentage ("Program hours not set") and no error | PASS | Summary and trainee dashboard show the explicit unset-hours state |
 | AT-30 | Hours completed use the one shared function (PRESENT in full, LATE in full, EXCUSED and ABSENT 0, until decided) and nowhere else is the rule written | PASS |  |
@@ -229,6 +229,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Steps:** Open the page as Admin, Registrar, Encoder and Trainee. Call each endpoint with those tokens and with none. Send a body with `recorded_by` of another user.
 - **Expected:** Page goes to `/403`. API returns 403, and 401 with no token. The `recorded_by` in the body is ignored and the saved row has the trainer's id.
 - **Result (audit 2026-12-01, `f3ea65d`, throwaway database and browser):** PASS. 8 endpoints by 5 callers; page `/403` for other roles; `recorded_by` from the login
+- **Result (staging audit 2026-12-02, `057541a`, throwaway database and browser):** PASS. 40 calls, page /403 for four roles, recorded_by from the login
 
 ### TC-02: Ownership
 - **AC:** AT-3, AT-5
@@ -237,6 +238,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Steps:** As trainer A, list batches and try to read and save for B's batch.
 - **Expected:** Only A's batch is listed. B's batch returns 404 for every call. No personal data fields in the responses.
 - **Result (audit 2026-12-01, `f3ea65d`, throwaway database and browser):** PASS. Two trainers; 404 on all foreign calls; no personal data
+- **Result (staging audit 2026-12-02, `057541a`, throwaway database and browser):** PASS. 404 on all 7 batch calls for the second trainer
 
 ### TC-03: Take attendance for today
 - **AC:** AT-7 to AT-12
@@ -245,6 +247,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Steps:** Open the batch on a class day. Click Mark all present, change two trainees to absent and late, add a remark. Try to save with one status cleared, then save properly.
 - **Expected:** Default hours are 4. The counts show 8, 1, 1, 0. The incomplete save returns 400 and names the trainee. The full save creates one session and 10 rows with `recorded_by` set.
 - **Result (audit 2026-12-01, `f3ea65d`, throwaway database and browser):** PASS. Default 4 h, counts, page names missing trainees, one session. Run with 5 trainees, not 10
+- **Result (staging audit 2026-12-02, `057541a`, throwaway database and browser):** PASS. Default 4 h, counts, missing status named, one session. 6 trainees
 
 ### TC-04: Dates and batch status
 - **AC:** AT-13 to AT-15
@@ -252,6 +255,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Steps:** Try a future date, a date before the batch start date, hours of 0 and 25, and a date on an `OPEN`, a `CLOSED` and a `CANCELLED` batch. Then record a date three days ago.
 - **Expected:** 400 for the future date, the early date and the bad hours. 409 for the three statuses. The date three days ago saves.
 - **Result (audit 2026-12-01, `f3ea65d`, throwaway database and browser):** PASS. Future, early, 0 and 25 h 400; `OPEN`, `CLOSED`, `CANCELLED` 409; past dates save
+- **Result (staging audit 2026-12-02, `057541a`, throwaway database and browser):** PASS. Future, early, 0, 25 and 3.3 h refused; OPEN, CLOSED, CANCELLED 409
 
 ### TC-05: Extra day
 - **AC:** AT-8, AT-12
@@ -259,6 +263,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Steps:** Pick a Sunday that is not scheduled.
 - **Expected:** Marked Extra day. Hours have no default and must be entered. A save without hours returns 400.
 - **Result (audit 2026-12-01, `f3ea65d`, throwaway database and browser):** PASS. "Extra session day", hours 0, save refused (raw message, F-7)
+- **Result (staging audit 2026-12-02, `057541a`, throwaway database and browser):** PASS. Extra day, hours required (raw message, F-7). R-3: 08:00-11:50 suggests 3.75 and saves
 
 ### TC-06: Roster rules
 - **AC:** AT-16, AT-17
@@ -267,6 +272,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Steps:** Open a past date before yesterday, and today. Send a row for the withdrawn trainee on a new session, and a row for a trainee of another batch.
 - **Expected:** The late enrollee is not on the old date. The withdrawn trainee's old rows show read-only and the trainee is not on new sessions. Both bad rows return 400.
 - **Result (audit 2026-12-01, `f3ea65d`, throwaway database and browser):** PASS. Late enrollee, withdrawn and foreign rows; old rows read-only in the browser
+- **Result (staging audit 2026-12-02, `057541a`, throwaway database and browser):** PASS. Late enrollee, withdrawn and foreign rows
 
 ### TC-07: Correction with history
 - **AC:** AT-19 to AT-24
@@ -274,6 +280,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Steps:** Change one status the same day. Change a status of a session from three days ago with no reason, then with a reason. Save with no change. Open the history. Close the batch and try to edit.
 - **Expected:** The same-day change needs no reason and writes a row. The old session without a reason returns 400, with a reason it writes a row. The no-change save writes nothing. The timeline lists the rows newest first with who, when, old and new value and reason. After closing, edits return 409. No update or delete route for history exists.
 - **Result (audit 2026-12-01, `f3ea65d`, throwaway database and browser):** PASS. Reason rule, no-op, old and new values checked in the database, closed 409
+- **Result (staging audit 2026-12-02, `057541a`, throwaway database and browser):** PASS. Reason rule, no-op, timeline, database refuses history changes, closed read-only
 
 ### TC-08: Delete a session
 - **AC:** AT-25
@@ -281,6 +288,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Steps:** Create an empty session directly in a test database (a session with no attendance rows) and delete it through the API. Then try to delete a session that has attendance.
 - **Expected:** The empty session deletes and writes `SESSION_DELETED`. The session with attendance returns 409.
 - **Result (audit 2026-12-01, `f3ea65d`, throwaway database and browser):** PASS. 409, 200, 404; history keeps batch and date
+- **Result (staging audit 2026-12-02, `057541a`, throwaway database and browser):** PASS. 409, 200 with SESSION_DELETED, then 404
 
 ### TC-09: Session list and Missing days
 - **AC:** AT-26, AT-27
@@ -289,6 +297,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Steps:** Open the session list.
 - **Expected:** The six sessions show hours, counts and last editor. The scheduled days without a session are marked Missing. Weekend days are not.
 - **Result (audit 2026-12-01, `f3ea65d`, throwaway database and browser):** PASS. Counts, last editor, 40 missing weekdays. Different dates from the precondition; closed batch see F-6
+- **Result (staging audit 2026-12-02, `057541a`, throwaway database and browser):** PASS for ONGOING. Closed batch lists 14 days after its end date (AT-27, F-6)
 
 ### TC-10: Trainee summary and the hours rule
 - **AC:** AT-28 to AT-30
@@ -297,6 +306,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Steps:** Open the summary. Open a program with no total hours.
 - **Expected:** Hours completed are 32 (6 present and 2 late, 4 hours each), the percentage is 10.67, and the counts are 6, 2, 1, 1. The program with no total shows the counts and "Program hours not set". The same number appears on the Trainer Dashboard and the Trainee Dashboard.
 - **Result (audit 2026-12-01, `f3ea65d`, throwaway database and browser):** PARTIAL. 6/2/1/1 = 32 h, 10.67% in database, summary, export and Trainee Dashboard. Trainer Dashboard does not use it yet (MP-65)
+- **Result (staging audit 2026-12-02, `057541a`, throwaway database and browser):** PARTIAL. 32 h, 10.67 % in summary, export and Trainee Dashboard. Trainer Dashboard is MP-65
 
 ### TC-11: Other dashboards
 - **AC:** AT-31 to AT-34
@@ -304,6 +314,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Steps:** After recording, open the Trainee Dashboard as a trainee, the Trainer Dashboard as the trainer, and the Trainee Information profile. Then try to move a batch start date after a recorded session (MP-66) and to record before the start date.
 - **Expected:** The trainee sees only their own counts. The trainer dashboard shows hours progress and "Attendance recorded". Both date rules refuse and name the date.
 - **Result (audit 2026-12-01, `f3ea65d`, throwaway database and browser):** PARTIAL. Trainee Dashboard and both start date rules pass. Trainer Dashboard part deferred; Trainee Information profile not opened
+- **Result (staging audit 2026-12-02, `057541a`, throwaway database and browser):** PARTIAL. Trainee Dashboard and both start date rules pass. Trainer Dashboard deferred, profile not opened
 
 ### TC-12: Stale save and a double save
 - **AC:** AT-35, AT-36
@@ -311,6 +322,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Steps:** Open the same date in two browsers, save in one, then save in the other. Fire two saves for the same new date at the same moment.
 - **Expected:** The second save returns 409 and changes nothing. In the race exactly one session exists and one save wins.
 - **Result (audit 2026-12-01, `f3ea65d`, throwaway database and browser):** PASS. Two browser tabs; 10 of 10 pairs on an existing and a new date had one winner
+- **Result (staging audit 2026-12-02, `057541a`, throwaway database and browser):** PASS. 5 of 5 races and two browser tabs
 
 ### TC-13: Database constraints and one transaction
 - **AC:** AT-37, AT-38, AT-40
@@ -318,6 +330,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Steps:** Insert two attendance rows for the same session and enrollment, and two sessions for the same batch and date, directly in a test database. Force the history insert to fail during a save. Apply all migrations to an empty database and run `prisma migrate diff`.
 - **Expected:** Both inserts fail on the unique keys. The forced failure leaves no session and no rows. No drift for the new objects.
 - **Result (audit 2026-12-01, `f3ea65d`, throwaway database and browser):** PASS. Unique keys and hours check refuse; forced failure leaves nothing; fresh migrate
+- **Result (staging audit 2026-12-02, `057541a`, throwaway database and browser):** PASS. Unique keys, hours check, forced failure leaves nothing
 
 ### TC-14: Query count
 - **AC:** AT-39
@@ -325,6 +338,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Steps:** Statement logging on. Load the sheet and save for 5 trainees, then for 25. Load the session list for a batch with 10 and with 60 sessions.
 - **Expected:** The same number of queries and statements in both cases. Record the timing and say it is local.
 - **Result (audit 2026-12-01, `f3ea65d`, throwaway database and browser):** PASS. Same statement counts for 2 and 24 trainees. Not run with 60 sessions
+- **Result (staging audit 2026-12-02, `057541a`, throwaway database and browser):** PASS. Same statements for 6 and 25 trainees (sheet 15, list 10, summary 12)
 
 ### TC-15: Print the session sheet
 - **AC:** AT-46, AT-47
@@ -332,6 +346,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Steps:** Open a saved session and print preview. Change a status without saving and print again.
 - **Expected:** A clean sheet with the batch, program, date, hours, roster, counts and a signature line, and no menus or buttons. With unsaved changes a warning shows and the printed sheet has the saved values.
 - **Result (audit 2026-12-01, `f3ea65d`, throwaway database and browser):** PASS. Browser print media, with and without unsaved changes
+- **Result (staging audit 2026-12-02, `057541a`, throwaway database and browser):** PASS. Print media with and without unsaved changes
 
 ### TC-16: Export the attendance grid
 - **AC:** AT-48 to AT-52
@@ -340,6 +355,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Steps:** Export the whole batch, then a range of 3 sessions. Try another trainer's batch, a batch with no session, and `from` after `to`. Open the file in Excel.
 - **Expected:** One row per trainee, one column per date with status letters, totals match the on-screen summary, the header and session hours are correct. No contact data. The formula-looking text shows as text. 404, 409 and 400 for the three refused cases. No file stored on the server.
 - **Result (audit 2026-12-01, `f3ea65d`, throwaway database and browser):** PASS. Header, hours, letters, totals equal the summary, formula text, range, refusals. Read with a library, not opened in Excel
+- **Result (staging audit 2026-12-02, `057541a`, throwaway database and browser):** PASS. 11 of 11, file read with ExcelJS
 
 ### TC-17: Screen behaviour
 - **AC:** AT-41 to AT-44
@@ -347,6 +363,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 - **Steps:** Pick a batch and date, then refresh. Edit and try to leave. Stop the API and save. Open with no `ONGOING` batch. Tab through the roster. Open at 375 px wide.
 - **Expected:** Batch and date survive the refresh. A warning shows before leaving with changes. The failed save keeps the typed values and shows an error. The empty states show. The roster works by keyboard, statuses show a label as well as a color, and nothing scrolls sideways.
 - **Result (audit 2026-12-01, `f3ea65d`, throwaway database and browser):** PASS. Refresh, leave warning, failed save, empty states, keyboard, 390 px
+- **Result (staging audit 2026-12-02, `057541a`, throwaway database and browser):** PASS. Refresh, leave warnings, failed save, empty state, keyboard, 375 px, and R-4 after midnight
 
 ---
 
