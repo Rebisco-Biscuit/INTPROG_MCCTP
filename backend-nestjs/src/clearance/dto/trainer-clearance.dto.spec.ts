@@ -83,6 +83,29 @@ describe('trainer clearance decision', () => {
     ).resolves.toEqual(['remarks']);
   });
 
+  it('reports only the first failing remark rule, one message each (F-1)', async () => {
+    const messages = async (body: object) =>
+      (await errorsOf(TrainerClearanceDecisionDto, body)).flatMap((e) =>
+        Object.values(e.constraints ?? {}),
+      );
+    for (const remarks of [undefined, '', '   ', null]) {
+      await expect(messages({ decision: 'REJECT', remarks })).resolves.toEqual([
+        'A reason is required to reject a request',
+      ]);
+    }
+    await expect(
+      messages({ decision: 'REJECT', remarks: 42 }),
+    ).resolves.toEqual(['remarks must be a string']);
+    await expect(
+      messages({ decision: 'REJECT', remarks: `${'x'.repeat(1001)}\u0000` }),
+    ).resolves.toEqual(['Remove the unsupported character']);
+    await expect(
+      messages({ decision: 'REJECT', remarks: 'x'.repeat(1001) }),
+    ).resolves.toEqual([
+      'remarks must be shorter than or equal to 1000 characters',
+    ]);
+  });
+
   it('trims the remarks', () => {
     const dto = plainToInstance(TrainerClearanceDecisionDto, {
       decision: 'REJECT',
