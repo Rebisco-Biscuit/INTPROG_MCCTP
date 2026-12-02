@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { ApiError } from '../../../../api/users/trainer-withdrawal.api'
 import { registrarClearanceApi } from '../../../../api/users/registrar-clearance.api'
+import ApprovalProgress from '../../../../components/common/ApprovalProgress'
+import { buildClearanceApprovalProgress } from '../../../../components/clearance/clearance-approval-progress'
 import type {
   RegistrarClearanceDecision,
   RegistrarClearanceDetail,
@@ -265,21 +267,12 @@ export default function RegistrarClearancePanel({ requestId, onClose, onChanged 
 
               <section aria-label="Approval progress" className="border border-slate-200 p-4">
                 <h3 className="font-semibold text-slate-900">Approval progress</h3>
-                <ol className="mt-3 space-y-2 text-sm">
-                  {([
-                    ['Trainer', detail.stages.trainer],
-                    ['Registrar', detail.stages.registrar],
-                    ['Encoder', detail.stages.encoder],
-                    ['Release', detail.stages.release],
-                  ] as const).map(([label, stage]) => (
-                    <li key={label} className="flex justify-between gap-3">
-                      <span className="font-medium text-slate-800">{label}</span>
-                      <span className="text-right text-slate-600">
-                        {stage.by ? `${stage.by}${stage.at ? ` · ${formatDateTime(stage.at)}` : ''}` : 'Pending'}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
+                <div className="mt-3">
+                  <ApprovalProgress
+                    ariaLabel="Clearance approval progress"
+                    stages={buildClearanceApprovalProgress(detail)}
+                  />
+                </div>
               </section>
 
               <section aria-label="Request history" className="border border-slate-200 p-4">
