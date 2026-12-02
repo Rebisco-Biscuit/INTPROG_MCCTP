@@ -14,6 +14,7 @@ import {
   formatDate,
   formatDateTime,
   STATUS_LABELS,
+  historyLabel,
 } from '../../../../../components/clearance/clearance-format'
 
 /** Same limit as the API (decision T-43). */
@@ -386,7 +387,7 @@ export default function TrainerClearancePanel({ requestId, onClose, onChanged }:
                   {[...detail.history].reverse().map((entry) => (
                     <li key={entry.id} className="py-3">
                       <p className="font-medium text-slate-900">
-                        {STATUS_LABELS[entry.newStatus]}
+                        {historyLabel(entry)}
                         <span className="font-normal text-slate-500">
                           {' · '}
                           {entry.changedBy.name ?? 'Unknown'} ({entry.changedBy.role.toLowerCase()}) ·{' '}
