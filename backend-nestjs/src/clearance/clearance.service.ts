@@ -11,6 +11,7 @@ import {
   clearance_request_status_enum,
   clearance_status_enum,
   enrollment_status_enum,
+  outcome_status_enum,
   Prisma,
   request_status_enum,
 } from '../generated/prisma/client';
@@ -170,37 +171,56 @@ const trainerDecisionWhere = (
   new_status: status,
 });
 
-const trainerListSelect = {
-  ...listSelect,
-  enrollments: {
-    select: {
-      id: true,
-      batch: {
-        select: { batch_name: true, programs: { select: { name: true } } },
-      },
-      trainee: {
-        select: {
-          users: {
-            select: {
-              first_name: true,
-              middle_name: true,
-              last_name: true,
-              system_id: true,
+/**
+ * The list row. The decision shown is this trainer's own row, the newest one,
+ * so another person's row can never hide it.
+ */
+const trainerListSelect = (userId: string) =>
+  ({
+    ...listSelect,
+    enrollments: {
+      select: {
+        id: true,
+        batch: {
+          select: { batch_name: true, programs: { select: { name: true } } },
+        },
+        trainee: {
+          select: {
+            users: {
+              select: {
+                first_name: true,
+                middle_name: true,
+                last_name: true,
+                system_id: true,
+              },
             },
           },
         },
       },
     },
-  },
-  status_history: {
-    where: {
-      old_status: clearance_request_status_enum.PENDING_VALIDATION,
-      new_status: { in: TRAINER_DECISION_STATUSES },
+    status_history: {
+      where: trainerDecisionWhere(userId, { in: TRAINER_DECISION_STATUSES }),
+      orderBy: [{ changed_at: 'desc' }, { id: 'desc' }],
+      select: { new_status: true, changed_at: true, changed_by: true },
+      take: 1,
     },
-    select: { new_status: true, changed_at: true, changed_by: true },
-    take: 1,
-  },
-} satisfies Prisma.request_formSelect;
+  }) satisfies Prisma.request_formSelect;
+
+/**
+ * What a trainer may read: requests from the batches they train now, and any
+ * request they decided themselves, even after the batch moved to another
+ * trainer. Acting on a request still needs the current trainer.
+ */
+const trainerReadScope = (userId: string): Prisma.request_formWhereInput => ({
+  OR: [
+    { enrollments: { batch: { trainer: { user_id: userId } } } },
+    {
+      status_history: {
+        some: trainerDecisionWhere(userId, { in: TRAINER_DECISION_STATUSES }),
+      },
+    },
+  ],
+});
 
 /** The trainee's detail plus the trainer's four checks and remark. */
 const trainerDetailSelect = {
@@ -219,7 +239,7 @@ const trainerDetailSelect = {
 
 type ListRow = Prisma.request_formGetPayload<{ select: typeof listSelect }>;
 type TrainerListRow = Prisma.request_formGetPayload<{
-  select: typeof trainerListSelect;
+  select: ReturnType<typeof trainerListSelect>;
 }>;
 type TrainerDetailRow = Prisma.request_formGetPayload<{
   select: typeof trainerDetailSelect;
@@ -500,11 +520,9 @@ export class ClearanceService {
         view === 'WAITING'
           ? clearance_request_status_enum.PENDING_VALIDATION
           : { not: null },
+      AND: [trainerReadScope(userId)],
       enrollments: {
-        batch: {
-          trainer: { user_id: userId },
-          ...(query.batchId ? { id: query.batchId } : {}),
-        },
+        ...(query.batchId ? { batch: { id: query.batchId } } : {}),
         ...(terms.length
           ? {
               trainee: {
@@ -535,7 +553,7 @@ export class ClearanceService {
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.request_form.findMany({
         where,
-        select: trainerListSelect,
+        select: trainerListSelect(userId),
         orderBy,
         skip: (page - 1) * limit,
         take: limit,
@@ -577,7 +595,9 @@ export class ClearanceService {
 
   /** One request from the trainer's own batches, with its full history. */
   async getForTrainer(userId: string, requestId: string) {
-    await this.assertTrainerOwns(this.prisma, userId, requestId);
+    await this.assertTrainerOwns(this.prisma, userId, requestId, {
+      orDecidedByThem: true,
+    });
     const row = await this.prisma.request_form.findUniqueOrThrow({
       where: { id: requestId },
       select: trainerDetailSelect,
@@ -653,6 +673,13 @@ export class ClearanceService {
       structure,
       new Map(results.map((r) => [r.learning_outcome_id, r.status])),
     ).overall;
+    // Active outcomes with a result, so "nothing graded yet" is not shown as 0.
+    const activeOutcomes = new Set(structure.flatMap((c) => c.outcomeIds));
+    const outcomesRecorded = results.filter(
+      (r) =>
+        activeOutcomes.has(r.learning_outcome_id) &&
+        r.status !== outcome_status_enum.NOT_YET_ASSESSED,
+    ).length;
 
     return {
       attendance: {
@@ -662,6 +689,7 @@ export class ClearanceService {
         percentage: completedAttendancePercentage(hoursCompleted, programHours),
       },
       assessments: {
+        outcomesRecorded,
         outcomesCompetent: progress.outcomesDone,
         outcomesTotal: progress.outcomesTotal,
         competenciesCompetent: progress.competenciesDone,
@@ -754,6 +782,7 @@ export class ClearanceService {
     db: Prisma.TransactionClient,
     userId: string,
     requestId: string,
+    options: { orDecidedByThem?: boolean } = {},
   ): Promise<void> {
     const row = await db.request_form.findFirst({
       where: { id: requestId, pipeline_status: { not: null } },
@@ -763,10 +792,19 @@ export class ClearanceService {
             batch: { select: { trainer: { select: { user_id: true } } } },
           },
         },
+        status_history: {
+          where: trainerDecisionWhere(userId, {
+            in: TRAINER_DECISION_STATUSES,
+          }),
+          select: { id: true },
+          take: 1,
+        },
       },
     });
     if (!row) throw new NotFoundException('Clearance request not found');
-    if (row.enrollments.batch.trainer.user_id !== userId) {
+    const decidedByThem =
+      options.orDecidedByThem === true && row.status_history.length > 0;
+    if (row.enrollments.batch.trainer.user_id !== userId && !decidedByThem) {
       throw new ForbiddenException(
         'This request is not from one of your batches',
       );
