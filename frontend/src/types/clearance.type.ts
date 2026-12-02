@@ -119,7 +119,25 @@ export interface TrainerClearanceChecks {
   toolsReturned: boolean
 }
 
+/** What the system already knows about the first two checks (T-45). Information only. */
+export interface TrainerClearanceEvidence {
+  attendance: {
+    sessionsRecorded: number
+    hoursCompleted: number
+    programHours: number | null
+    percentage: number | null
+  }
+  assessments: {
+    outcomesCompetent: number
+    outcomesTotal: number
+    competenciesCompetent: number
+    competenciesTotal: number
+  }
+}
+
 export interface TrainerClearanceDetail extends ClearanceDetail {
+  /** Missing from an API older than T-45. */
+  evidence?: TrainerClearanceEvidence
   canDecide: boolean
   trainerChecks: TrainerClearanceChecks
   trainerRemarks: string | null
