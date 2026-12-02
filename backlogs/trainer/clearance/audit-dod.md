@@ -14,6 +14,8 @@
 
 ## Verdict
 
+> **Final check, same day:** `dev` (with MP-62) was merged into the branch and everything below was run again on the merged code. CT-18 is now PASS (23 PASS, 3 PARTIAL). See section 11.
+
 **The code is ready for a pull request into `dev`. Not done until it is reviewed in a pull request and merged.**
 
 1. 26 criteria: **22 PASS, 4 PARTIAL, 0 NOT MET.** The partial ones are screen states not driven in a browser (CT-8, CT-9), the Registrar side that belongs to MP-62 (CT-18), and the withdrawal page not opened in a browser (CT-24). None is a code fault.
@@ -219,7 +221,42 @@ All in `backlogs/trainer/decisions.md`, by the project leader:
 
 1. **Is a trainer rejection final for that request?** The code, TC-03 and UAT 5 behave so (the trainee submits a new request), but no decision or criterion says it for MP-61, unlike the withdrawal (MP-47, item 5). Options: log it as a decision and add it to CT-15 (recommended), or leave it implied.
 
-## 11. Release steps still open
+## 11. Final check and merge of `dev` (2026-12-02)
+
+After the audit, `dev` moved 4 commits ahead (MP-62 Registrar clearance, PR #162, and two Clearance Progress commits), and a trial merge conflicted. `dev` was merged into the branch.
+
+**Merge.** One file had conflicts: `backend-nestjs/src/clearance/clearance.service.ts`, in 7 places. Both tickets had added their own section in the same spots. Resolved by keeping both: the trainer code as audited, the registrar code exactly as on `dev`, both sets of imports. `Sidebar.tsx`, `AppRouter.tsx` and `registrar.module.ts` merged on their own; the three clearance pages keep separate addresses.
+
+**Tailored.** MP-62 widened the shared list select to carry the trainee's name and system ID, so the trainer list select now reuses it instead of keeping its own copy. The shared detail select now also loads payments, requirements and uniform data for the Registrar. The trainer serializer picks its fields one by one, so none of it reaches the trainer (checked by API).
+
+**Not changed (question Q-2).** `dev` added a redesigned progress view (`ApprovalProgress`), used by the Registrar panel and the withdrawal page. The trainer panel and the trainee detail page still use `ClearanceProgress`. Switching the trainer panel would change a screen accepted in UAT (T-48, T-49).
+
+| Check on the merged code | Result |
+|---|---|
+| Backend lint, `tsc --noEmit`, `nest build`, `prisma validate` | 0 problems, pass, pass, valid |
+| Backend tests | 28 suites, **379 of 379** (365 before, 14 from MP-62) |
+| Frontend lint, `tsc -b`, `vite build` | 0 problems, pass, pass |
+| Migrations on an empty database | 22 of 22 apply (`dev` added none) |
+| MP-61 API regression (`api61`) | 36 of 36 |
+| Trainer to Registrar flow (new) | 18 of 18: Registrar sees only requests the trainer validated, detail shows the trainer step and four checks, trainer detail carries no payment or requirement data, Registrar validate and reject, trainer history keeps its own "validated" decision after a Registrar rejection, trainer cannot act again, Registrar cannot skip the trainer, 403 both ways, history rows in order |
+| Browser (headless Edge) | 9 of 9: trainer page and history, trainer panel on a Registrar-rejected request (reason shown, no buttons), Registrar page lists trainer-validated requests, each role sent to 403 on the other's page address, trainee list, no page errors |
+
+**Changes from the audit.** CT-18 moves from PARTIAL to **PASS**: totals **23 PASS, 3 PARTIAL, 0 NOT MET (26)**. TC-10 stays PARTIAL (the Encoder step, MP-63, is not built). A-11 (merge conflict) is fixed.
+
+**Test data.** Throwaway PostgreSQL 17 cluster on 127.0.0.1:55493, backend on port 3993, frontend on port 5193, made-up accounts from the audit seed. All stopped; the cluster folder and the browser profile removed. Scripts and screenshots stay in the session scratchpad, not in the repo. Supabase not touched.
+
+**Final verdict: ready for a pull request into `dev`.** Not done until it is reviewed and merged.
+
+| ID | Finding | Severity | Suggested action |
+|---|---|---|---|
+| A-11 | Merge conflict with `dev` after MP-62 | Fixed | Merged and resolved on the branch |
+| A-12 | Since MP-62, the shared detail select loads payments, requirements and uniform data for every detail view (trainee and trainer too). Not sent to them, but read from the database | Low | Give the Registrar its own detail select (MP-62 follow-up) |
+
+### Questions for the product owner
+
+2. **Q-2: Should the trainer panel use the new progress design?** Options: keep `ClearanceProgress` on the trainer and trainee pages for now (current), or move both to `ApprovalProgress` in one follow-up so all three roles match (recommended).
+
+## 12. Release steps still open
 
 1. Open a pull request from `feature/MP61-trainer-clearance-validation` into `dev`, and review it.
 2. Update the Jira description (A-1).
