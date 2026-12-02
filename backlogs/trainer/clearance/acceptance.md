@@ -153,7 +153,7 @@ MP-67 AT-33 moved here. The "hours complete" check must be able to read hours co
 | CT-15 | Reject sets `REJECTED` and the clearance status `NOT_CLEARED`, and saves the reason and who and when. The checks do not have to be ticked | PASS (audit 2026-12-02) | |
 | CT-16 | The trainer can act only when the status is `PENDING_VALIDATION`. `TRAINER_VALIDATED`, `REGISTRAR_VALIDATED`, `PROCESSED`, `RELEASED`, `REJECTED` and `CANCELLED` return 400 and change nothing | PASS (audit 2026-12-02) | |
 | CT-17 | Validate and Reject each have a confirm step. Reject cannot be confirmed without a reason | PASS (audit 2026-12-02) | |
-| CT-18 | After a validate, the request leaves "Waiting for me", the Registrar can see it, and the trainee's progress moves to the Registrar stage. After a reject the trainee sees the reason | PARTIAL (audit 2026-12-02) | "The Registrar can see it" can be checked on screen only once MP-62 is built. Until then: the status is `TRAINER_VALIDATED`, the state MP-62 lists |
+| CT-18 | After a validate, the request leaves "Waiting for me", the Registrar can see it, and the trainee's progress moves to the Registrar stage. After a reject the trainee sees the reason | PASS (final check 2026-12-02, after merging `dev` with MP-62) | API: the validated request is in the Registrar's "Waiting for me" list, the Registrar detail shows who, when, the remark and the four checks. Browser: the Registrar page lists the trainer-validated requests |
 
 ### The Logs and the History Table
 
@@ -246,6 +246,7 @@ MP-67 AT-33 moved here. The "hours complete" check must be able to read hours co
 The test cases below were added on 2026-12-01 for the criteria that had no test case, or only part of one.
 
 - **Audit 2026-12-02 (`9521014`, throwaway database, made-up accounts):** PARTIAL (browser: timeline, no buttons; a request through Registrar and Encoder not opened). See `audit-dod.md`
+- **Final check 2026-12-02 (after merging `dev`, throwaway database):** PARTIAL. Now run: a request validated by the trainer and then validated or rejected by the Registrar stays in the trainer's history with "validated" as the trainer's own decision; the trainer opens it with no buttons and sees the Registrar's reason (API and browser). The Encoder step (MP-63) is not built
 ### TC-11: No sensitive data in any response
 - **AC:** CT-4
 - **Precondition:** A request from a trainee who has parents, a beneficiary and insurance on record.
