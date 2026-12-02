@@ -105,7 +105,7 @@ Open questions for MP-69 and MP-71 are item 21 of `to-be-discussed.md`.
 | O-58 | Do | Round the suggested session hours to the 0.25 step | R-3, MP-67 AT-12 PARTIAL. 08:00 to 11:50 suggests 3.83 and the save is refused. No Supabase schedule is affected today |
 | O-59 | Do | The attendance page keeps "today" from when it was opened | R-4, MP-67 AT-21 PARTIAL. Past midnight the reason box is hidden while the server requires it. Compute Manila today when needed |
 | O-60 | Do | Low findings of the `dev` code review | R-2 (save after end date, missing days), R-5 (dashboard loads all attendance), R-6 (grading locks before ownership), R-7 (no attempt row for older results), R-8 (withdrawn remark compare), R-9 (migration name order), R-10 (0 program hours) |
-| O-61 | Do | Apply the three migrations to Supabase before `dev` goes to `staging` | Needs the project leader. Right before: `training_session`, `attendance`, `trainee_outcome_status` empty or without duplicates (all 0 on 2026-12-02). Then check row level security and the three history triggers |
+| O-61 | Done | Apply the three migrations to Supabase before `dev` goes to `staging` | **Done 2026-12-02, approved by the project leader: `prisma migrate deploy` from `dev` at `b7bf40a`. All three recorded as finished, row level security on every table, six history triggers, TRUNCATE refused on both new history tables.** Needs the project leader. Right before: `training_session`, `attendance`, `trainee_outcome_status` empty or without duplicates (all 0 on 2026-12-02). Then check row level security and the three history triggers |
 
 ## Tracked elsewhere (existing)
 
