@@ -114,8 +114,10 @@ export default function TrainerClearancePanel({ requestId, onClose, onChanged }:
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Unable to save your decision.')
       setPending(null)
-      // Someone else may have acted (for example the trainee cancelled), so show the real state.
+      // Someone else may have acted (for example the trainee cancelled), so show the real state,
+      // here and in the lists behind the panel.
       setReloadKey((k) => k + 1)
+      onChanged()
     } finally {
       setSaving(false)
     }
@@ -230,7 +232,9 @@ export default function TrainerClearancePanel({ requestId, onClose, onChanged }:
                   <p className="mt-1 text-sm text-slate-600">
                     {detail.evidence.assessments.outcomesTotal === 0
                       ? 'No learning outcomes are set up for this program yet.'
-                      : `${detail.evidence.assessments.outcomesCompetent} / ${detail.evidence.assessments.outcomesTotal} learning outcomes Competent (${detail.evidence.assessments.competenciesCompetent} / ${detail.evidence.assessments.competenciesTotal} competencies).`}{' '}
+                      : detail.evidence.assessments.outcomesRecorded === 0
+                        ? 'No assessments recorded yet.'
+                        : `${detail.evidence.assessments.outcomesCompetent} / ${detail.evidence.assessments.outcomesTotal} learning outcomes Competent (${detail.evidence.assessments.competenciesCompetent} / ${detail.evidence.assessments.competenciesTotal} competencies).`}{' '}
                     For information only, it does not stop a validation.
                   </p>
                 </section>
