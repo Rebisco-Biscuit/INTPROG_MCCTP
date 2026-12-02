@@ -13,6 +13,7 @@ import {
   formatDateTime,
   OPEN_STATUSES,
   STATUS_LABELS,
+  historyLabel,
 } from '../../../../components/clearance/clearance-format'
 import type { ClearanceDetail } from '../../../../types/clearance.type'
 
@@ -225,7 +226,7 @@ export default function ClearanceDetailPage() {
                     {[...detail.history].reverse().map((entry) => (
                       <li key={entry.id} className="py-3">
                         <p className="font-medium text-slate-900">
-                          {entry.oldStatus === null ? 'Submitted' : STATUS_LABELS[entry.newStatus]}
+                          {historyLabel(entry)}
                           <span className="font-normal text-slate-500">
                             {' · '}
                             {entry.changedBy.name ?? 'Unknown'} ({entry.changedBy.role.toLowerCase()}) ·{' '}
