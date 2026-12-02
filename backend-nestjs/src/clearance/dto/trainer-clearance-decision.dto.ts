@@ -2,10 +2,6 @@ import { Transform } from 'class-transformer';
 import {
   IsBoolean,
   IsIn,
-  IsNotEmpty,
-  IsString,
-  MaxLength,
-  NotContains,
   Validate,
   ValidateIf,
   ValidatorConstraint,
@@ -41,6 +37,48 @@ class ConfirmedToValidate implements ValidatorConstraintInterface {
 
   defaultMessage(): string {
     return CHECK_MESSAGE;
+  }
+}
+
+/**
+ * The rules for the remark, checked in order. Only the first one that fails
+ * is reported, so a missing reason gives one message, not four (F-1).
+ */
+const REMARKS_RULES: ReadonlyArray<{
+  fails: (value: unknown) => boolean;
+  message: string;
+}> = [
+  {
+    fails: (value) => value === undefined || value === null || value === '',
+    message: 'A reason is required to reject a request',
+  },
+  {
+    fails: (value) => typeof value !== 'string',
+    message: 'remarks must be a string',
+  },
+  {
+    fails: (value) => (value as string).includes('\u0000'),
+    message: 'Remove the unsupported character',
+  },
+  {
+    fails: (value) => (value as string).length > TRAINER_REMARKS_MAX,
+    message: `remarks must be shorter than or equal to ${TRAINER_REMARKS_MAX} characters`,
+  },
+];
+
+const firstFailingRemarksRule = (value: unknown) =>
+  REMARKS_RULES.find((rule) => rule.fails(value));
+
+@ValidatorConstraint({ name: 'remarks' })
+class RemarksRule implements ValidatorConstraintInterface {
+  validate(value: unknown): boolean {
+    return firstFailingRemarksRule(value) === undefined;
+  }
+
+  defaultMessage(args: ValidationArguments): string {
+    return (
+      firstFailingRemarksRule(args.value)?.message ?? 'remarks is not valid'
+    );
   }
 }
 
@@ -91,9 +129,6 @@ export class TrainerClearanceDecisionDto {
     (dto: TrainerClearanceDecisionDto) =>
       dto.decision === 'REJECT' || dto.remarks !== undefined,
   )
-  @IsString()
-  @IsNotEmpty({ message: 'A reason is required to reject a request' })
-  @NotContains('\u0000', { message: 'Remove the unsupported character' })
-  @MaxLength(TRAINER_REMARKS_MAX)
+  @Validate(RemarksRule)
   remarks?: string;
 }
