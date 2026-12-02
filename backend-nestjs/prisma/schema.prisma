@@ -42,10 +42,14 @@ model attendance {
   recorded_by      String                 @db.Uuid
   remarks          String?
   created_at       DateTime               @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime               @default(now()) @db.Timestamptz(6)
+  updated_by       String?                @db.Uuid
   enrollments      enrollments            @relation(fields: [enrollment_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users            users                  @relation(fields: [recorded_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users_updated_by users?                 @relation("attendance_updated_by", fields: [updated_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   training_session training_session       @relation(fields: [session_id], references: [session_id], onDelete: Cascade, onUpdate: NoAction)
 
+  @@unique([session_id, enrollment_id])
   @@index([enrollment_id], map: "idx_attendance_enrollment")
   @@index([session_id], map: "idx_attendance_session")
 }
@@ -680,16 +684,49 @@ model trainer {
 }
 
 model training_session {
-  session_id     String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  batch_id       String       @db.Uuid
-  session_date   DateTime     @db.Date
-  topics_covered String?
-  created_by     String       @db.Uuid
-  attendance     attendance[]
-  batch          batch        @relation(fields: [batch_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users          users        @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  session_id                String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  batch_id                  String               @db.Uuid
+  session_date              DateTime             @db.Date
+  hours                     Decimal              @db.Decimal(5, 2)
+  topics_covered            String?
+  created_by                String               @db.Uuid
+  updated_at                DateTime             @default(now()) @db.Timestamptz(6)
+  updated_by                String?              @db.Uuid
+  attendance                attendance[]
+  attendance_history        attendance_history[]
+  batch                     batch                @relation(fields: [batch_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users                     users                @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users_training_updated_by users?               @relation("training_session_updated_by", fields: [updated_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
+  @@unique([batch_id, session_date])
   @@index([batch_id], map: "idx_training_session_batch")
+}
+
+model attendance_history {
+  id               String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  session_id       String?                 @db.Uuid
+  batch_id         String                  @db.Uuid
+  session_date     DateTime                @db.Date
+  attendance_id    String?                 @db.Uuid
+  enrollment_id    String?                 @db.Uuid
+  event_type       attendance_change_enum
+  old_status       attendance_status_enum?
+  new_status       attendance_status_enum?
+  old_remarks      String?
+  new_remarks      String?
+  old_hours        Decimal?                @db.Decimal(5, 2)
+  new_hours        Decimal?                @db.Decimal(5, 2)
+  old_topics       String?
+  new_topics       String?
+  changed_by       String                  @db.Uuid
+  changed_at       DateTime                @default(now()) @db.Timestamptz(6)
+  reason           String?
+  training_session training_session?       @relation(fields: [session_id], references: [session_id], onDelete: SetNull, onUpdate: NoAction)
+  users            users                   @relation(fields: [changed_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([session_id, changed_at(sort: Desc)], map: "idx_attendance_history_session")
+  @@index([enrollment_id, changed_at(sort: Desc)], map: "idx_attendance_history_enrollment")
+  @@index([batch_id, session_date, changed_at(sort: Desc)], map: "idx_attendance_history_batch_date")
 }
 
 model user_role {
@@ -741,6 +778,9 @@ model users {
   trainee_outcome_status              trainee_outcome_status[]
   trainer                             trainer?
   training_session                    training_session[]
+  training_session_updated_by         training_session[]              @relation("training_session_updated_by")
+  attendance_history                  attendance_history[]
+  attendance_updated_by               attendance[]                    @relation("attendance_updated_by")
   user_role                           user_role[]
   withdrawal_request                  withdrawal_request[]
   withdrawal_registrar_validations    withdrawal_request[]            @relation("withdrawal_registrar_validated_by")
@@ -863,6 +903,15 @@ enum attendance_status_enum {
   ABSENT
   LATE
   EXCUSED
+}
+
+enum attendance_change_enum {
+  RECORDED
+  STATUS_CHANGED
+  REMARK_CHANGED
+  HOURS_CHANGED
+  TOPICS_CHANGED
+  SESSION_DELETED
 }
 
 enum batch_schedule_change_enum {
