@@ -44,6 +44,8 @@ A structured record of decisions that affect the Trainer, with the reason for ea
 | T-47 | 2026-12-02 | MP-61 | Project leader (chlseacllj) | A clearance history row says what happened ("Validated by the Trainer", "Rejected by the Trainer", "Cancelled by the trainee"), not the next step ("Waiting for the Registrar"). The status badge and progress keep "Waiting for …". Clearance only; the withdrawal history stays as it is | Conversation 2026-12-02 |
 | T-48 | 2026-12-02 | MP-61 | Project leader (chlseacllj) | UAT accepted. Chelsea ran the six scenarios on `e4f7e2d`, locally on a throwaway database with made-up accounts, and reported: "the UAT passed, logged by chelsea" | `trainer/clearance/uat.md` |
 | T-49 | 2026-12-02 | MP-61 | Project leader (chlseacllj) | UAT 7 (the hours and assessments boxes) and UAT 8 (the history labels) accepted on `d631e80`, run on a fresh throwaway database with made-up accounts: "okay it passed, i think this is done". All 8 scenarios pass | `trainer/clearance/uat.md` |
+| T-50 | 2026-12-02 | MP-61 | Project leader (chlseacllj) | A trainer keeps seeing the requests they validated or rejected, in Request history and by opening them, after their batch moves to another trainer. Acting on a request still needs the current trainer, and an undecided request of the moved batch goes to the new trainer | Conversation 2026-12-02, code review finding R-4 |
+| T-51 | 2026-12-02 | MP-61 | Project leader (chlseacllj) | When the program has learning outcomes and none is graded yet, the Assessments box says "No assessments recorded yet." instead of "0 / N learning outcomes Competent". Extends T-45 | Conversation 2026-12-02, code review finding R-5 |
 
 ## Open
 
