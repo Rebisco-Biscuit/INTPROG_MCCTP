@@ -106,6 +106,7 @@
 | 2026-12-01 | MP-71 | `dev` (with the released MP-69) merged into `feature/MP-71`. Only conflict: the MP-71 row in `README.md` | `feature/MP-71`, no pull request yet | Sprint 5 |
 | 2026-12-01 | MP-67 | Row level security on the attendance history, schema limited to the attendance changes, page date mix-up fixed. Audit records, decisions T-28 to T-40. Lint, build and 246 backend tests pass | PR #151, `feature/MP-67` (`f3ea65d` and the records commit) → `dev`, not merged | Sprint 5 |
 | 2026-12-02 | MP-67 | UAT accepted by the project leader (T-41). The database refuses changes to `attendance_history` (T-42, migration `20261204_attendance_history_kept`). **Merged into `dev`** (PR #151, `4f3e93f`). Then a `dev` audit before staging with a code review of the whole delta (MP-67 and MP-71): 48 of 48 end-to-end, 308 unit tests, migrations by `migrate deploy` in Supabase order; findings R-1 to R-13 (`trainer/audit-dev-pre-staging-mp67-mp71.md`). No migration applied to Supabase | `feature/MP-67` → `dev` (PR #151) | Sprint 5 |
+| 2026-12-02 | MP-67, MP-71 | The two migrations wrapped in `BEGIN`/`COMMIT` (R-11, O-50, O-57), PR #152 into `dev`. Then **applied to Supabase** with the project leader's approval: `prisma migrate deploy` of `20261123_trainer_attendance`, `20261202_grading`, `20261204_attendance_history_kept` from `dev` at `b7bf40a`; status up to date, row level security and history triggers checked (O-61) | `fix/migration-transactions` → `dev` (PR #152) | Sprint 5 |
 
 ---
 

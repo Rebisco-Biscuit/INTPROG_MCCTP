@@ -130,7 +130,7 @@ Not rerun one by one in this audit; the end-to-end script covers their API paths
 
 1. ~~Decide R-11~~: wrapped 2026-12-02 (section 10).
 2. Decide R-3 and R-4: fix before `main`, or accept.
-3. With the project leader's approval, right before the deploy: confirm `training_session`, `attendance` and `trainee_outcome_status` are still empty or have no duplicates, then `prisma migrate deploy` (applies the three in order). Then check row level security and the three history triggers.
+3. ~~Apply the three migrations to Supabase~~: done 2026-12-02 (section 11).
 4. Promote `dev` to `staging` (trial merge clean).
 5. Jira: MP-67 comment still says 49 PASS (MP-67 F-12).
 
@@ -148,3 +148,18 @@ Retested on a new throwaway PostgreSQL 17 cluster (port 55472), removed afterwar
 | 4 | Supabase state (18 migrations recorded), then `prisma migrate deploy` | PASS. All three applied and recorded as finished, `migrate status` up to date |
 
 R-11 is closed. O-50 and O-57 are Done.
+
+## 11. Supabase: the three migrations applied, 2026-12-02
+
+Approved by the project leader ("okay go apply the migration", 2026-12-02). Run from `dev` at `b7bf40a` (after PR #152, so the files carry the transaction wrapper).
+
+| # | Step | Result |
+|---|------|--------|
+| 1 | Pre-check, read only | Pending: exactly the three. `training_session` 0, `attendance` 0, `trainee_outcome_status` 0 rows, no duplicates, none of the new objects present, `refuse_history_change` present, no failed migration recorded |
+| 2 | `prisma migrate deploy` | Applied `20261123_trainer_attendance`, `20261202_grading`, `20261204_attendance_history_kept`. "All migrations have been successfully applied" |
+| 3 | `prisma migrate status` | "Database schema is up to date!" All three recorded as finished |
+| 4 | Row level security | On for every public table |
+| 5 | History triggers | Six: `attendance_history`, `competency_setup_history`, `outcome_assessment_history`, each with a row and a TRUNCATE trigger |
+| 6 | Block in practice (each in a transaction rolled back) | TRUNCATE refused on `attendance_history` and `outcome_assessment_history` |
+
+O-61 is Done. Next: promote `dev` to `staging`.
