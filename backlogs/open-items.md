@@ -82,7 +82,7 @@ On 2026-12-01 the code was separated: MP-69 on `feature/MP-69` (PR #138), MP-71 
 | O-54 | Tidy | The Docker test database `mp69_uat` lost the enrollment of UAT-S06 (Grace Torres) in Cookery 2026 Batch A | Removed by a test delete on 2026-12-01 that led to T-27. Dummy data, the UAT is already signed off. Re-enroll her if the database is used again |
 | O-46 | Do | Add unit tests for the rest of the setup service, its routes and the dashboard change | Audit of 2026-12-01, F-3 |
 | O-48 | Done | `20261201_competency_setup` runs in one transaction | Fixed 2026-12-01, F-1 |
-| O-50 | Do | On `feature/MP-71`: merge the fixes of MP-69, make `20261202_grading` all or nothing and answer T-20 | MP-71. Merge of MP-69 done, T-20 answered (T-26). **Still open: the migration is not wrapped in a transaction.** Confirmed by the final audit 2026-12-01 as finding F-1 (`trainer/grading/audit-dod.md`): a failure part-way (shown with a duplicate result) leaves the history table and the new column, and Prisma marks the migration as failed, which needs `prisma migrate resolve` and a manual clean-up. Supabase has no result row today, so it cannot fail that way now. Logged, not fixed, by decision of the ticket owner on 2026-12-01. If fixed later: `BEGIN;` and `COMMIT;` as in `20261201_competency_setup` (O-48), before O-42, then re-run the migration checks on a throwaway database |
+| O-50 | Done | On `feature/MP-71`: merge the fixes of MP-69, make `20261202_grading` all or nothing and answer T-20 | MP-71. Merge of MP-69 done, T-20 answered (T-26). **Done 2026-12-02 (O-57): wrapped in `BEGIN`/`COMMIT`.** Was still open: the migration is not wrapped in a transaction.** Confirmed by the final audit 2026-12-01 as finding F-1 (`trainer/grading/audit-dod.md`): a failure part-way (shown with a duplicate result) leaves the history table and the new column, and Prisma marks the migration as failed, which needs `prisma migrate resolve` and a manual clean-up. Supabase has no result row today, so it cannot fail that way now. Logged, not fixed, by decision of the ticket owner on 2026-12-01. If fixed later: `BEGIN;` and `COMMIT;` as in `20261201_competency_setup` (O-48), before O-42, then re-run the migration checks on a throwaway database |
 | O-49 | Done | PR #138 pushed, retitled and merged into `dev` on 2026-12-01 | `6397f54` |
 | O-51 | Done | Project leader's approval of the applied migration recorded | chlseacllj, 2026-12-01 (T-24) |
 | O-52 | Do | Release `staging` to `main`, then check the deployed Competencies page and Trainee Dashboard | Cleared by the final audit of `staging` (`2a45c31`), 2026-12-01 |
@@ -96,6 +96,16 @@ Open questions for MP-69 and MP-71 are item 21 of `to-be-discussed.md`.
 |----|------|------|--------|
 | O-55 | Done | The database did not protect `attendance_history` | Decided 2026-12-02 by the project leader (T-42): the database must block changes. Built in MP-67 as migration `20261204_attendance_history_kept` and checked on a throwaway database (`trainer/attendance/audit-dod.md` section 12). Not applied to Supabase |
 | O-56 | Tidy | Decision IDs T-28 and T-29 are used twice | On `feature/MP-67` they are attendance decisions. On `feature/MP61-trainer-clearance-validation` they are the clearance remark limit and the protected clearance history. Renumber the MP-61 ones when the second branch merges |
+
+## `dev` before staging, MP-67 and MP-71 (added 2026-12-02, `trainer/audit-dev-pre-staging-mp67-mp71.md`)
+
+| ID | Type | Item | Detail |
+|----|------|------|--------|
+| O-57 | Done | Wrap `20261123_trainer_attendance` and `20261202_grading` in `BEGIN`/`COMMIT` before they reach Supabase | **Done 2026-12-02, decided by the project leader: wrapped before Supabase (`fix/migration-transactions`). Retested: a failure at the last index of either file now leaves nothing behind, the rerun works, and `migrate deploy` from the Supabase state applies all three.** R-11. Shown on `dev`: `20261202` failing at its unique index leaves a type, a column and a table behind. Same gap in `20261123` (new). Neither is applied anywhere shared yet. Supersedes the open part of O-50 |
+| O-58 | Do | Round the suggested session hours to the 0.25 step | R-3, MP-67 AT-12 PARTIAL. 08:00 to 11:50 suggests 3.83 and the save is refused. No Supabase schedule is affected today |
+| O-59 | Do | The attendance page keeps "today" from when it was opened | R-4, MP-67 AT-21 PARTIAL. Past midnight the reason box is hidden while the server requires it. Compute Manila today when needed |
+| O-60 | Do | Low findings of the `dev` code review | R-2 (save after end date, missing days), R-5 (dashboard loads all attendance), R-6 (grading locks before ownership), R-7 (no attempt row for older results), R-8 (withdrawn remark compare), R-9 (migration name order), R-10 (0 program hours) |
+| O-61 | Do | Apply the three migrations to Supabase before `dev` goes to `staging` | Needs the project leader. Right before: `training_session`, `attendance`, `trainee_outcome_status` empty or without duplicates (all 0 on 2026-12-02). Then check row level security and the three history triggers |
 
 ## Tracked elsewhere (existing)
 
