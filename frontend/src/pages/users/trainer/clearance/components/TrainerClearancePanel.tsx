@@ -3,7 +3,6 @@ import { X } from 'lucide-react'
 import { TrainerClearanceApiError, trainerClearanceApi } from '../../../../../api/users/trainer-clearance.api'
 import type {
   TrainerClearanceChecks,
-  TrainerClearanceEvidence,
   TrainerClearanceDecision,
   TrainerClearanceDetail,
 } from '../../../../../types/clearance.type'
@@ -33,27 +32,6 @@ const CHECKS: { key: keyof TrainerClearanceChecks; label: string; hint: string }
 ]
 
 const hoursText = (hours: number) => hours.toFixed(2)
-
-/**
- * The figures the system already has, shown beside the first two checks as
- * information only (decision T-45). The trainer still ticks every box.
- */
-function evidenceLine(key: keyof TrainerClearanceChecks, evidence: TrainerClearanceEvidence | undefined): string | null {
-  // An older API sends no figures: show none rather than fail.
-  if (!evidence) return null
-  if (key === 'hoursComplete') {
-    const a = evidence.attendance
-    if (a.sessionsRecorded === 0) return 'From attendance: no attendance recorded yet'
-    if (a.programHours === null) return `From attendance: ${hoursText(a.hoursCompleted)} hours completed (the program has no total hours set)`
-    return `From attendance: ${hoursText(a.hoursCompleted)} of ${hoursText(a.programHours)} program hours (${(a.percentage ?? 0).toFixed(2)} %)`
-  }
-  if (key === 'assessmentsComplete') {
-    const g = evidence.assessments
-    if (g.outcomesTotal === 0) return 'From grading: no learning outcomes are set up for this program yet'
-    return `From grading: ${g.outcomesCompetent} of ${g.outcomesTotal} learning outcomes Competent (${g.competenciesCompetent} of ${g.competenciesTotal} competencies)`
-  }
-  return null
-}
 
 const NO_CHECKS: TrainerClearanceChecks = {
   hoursComplete: false,
@@ -221,6 +199,42 @@ export default function TrainerClearancePanel({ requestId, onClose, onChanged }:
                 <ClearanceFormInfo info={detail.form} />
               </section>
 
+              {/* What the system already has for the first two checks (T-45). Information only. */}
+              {detail.evidence && (
+                <section aria-label="Training hours" className="border border-slate-200 p-4">
+                  <h3 className="text-base font-semibold text-slate-900">Training hours</h3>
+                  {detail.evidence.attendance.sessionsRecorded === 0 ? (
+                    <p className="mt-1 text-sm text-amber-800">
+                      <span className="font-semibold">No attendance recorded yet.</span>
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-sm text-slate-800">
+                      <span className="font-semibold">{hoursText(detail.evidence.attendance.hoursCompleted)} hours.</span>{' '}
+                      {detail.evidence.attendance.programHours === null
+                        ? 'The program has no total hours set.'
+                        : `Of ${hoursText(detail.evidence.attendance.programHours)} program hours · ${(
+                            detail.evidence.attendance.percentage ?? 0
+                          ).toFixed(2)} %`}
+                    </p>
+                  )}
+                  <p className="mt-1 text-xs text-slate-500">
+                    For information only. You still decide whether hours and attendance are complete.
+                  </p>
+                </section>
+              )}
+
+              {detail.evidence && (
+                <section aria-label="Assessments" className="border border-slate-200 p-4">
+                  <h3 className="text-base font-semibold text-slate-900">Assessments</h3>
+                  <p className="mt-1 text-sm text-slate-600">
+                    {detail.evidence.assessments.outcomesTotal === 0
+                      ? 'No learning outcomes are set up for this program yet.'
+                      : `${detail.evidence.assessments.outcomesCompetent} / ${detail.evidence.assessments.outcomesTotal} learning outcomes Competent (${detail.evidence.assessments.competenciesCompetent} / ${detail.evidence.assessments.competenciesTotal} competencies).`}{' '}
+                    For information only, it does not stop a validation.
+                  </p>
+                </section>
+              )}
+
               {done && (
                 <p role="status" className="border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
                   {done === 'VALIDATE'
@@ -251,11 +265,6 @@ export default function TrainerClearancePanel({ requestId, onClose, onChanged }:
                         <span>
                           <span className="font-medium text-slate-900">{check.label}</span>
                           <span className="block text-slate-500">{check.hint}</span>
-                          {evidenceLine(check.key, detail.evidence) && (
-                            <span className="mt-0.5 block font-medium text-slate-700">
-                              {evidenceLine(check.key, detail.evidence)}
-                            </span>
-                          )}
                         </span>
                       </label>
                     ))}
