@@ -194,7 +194,7 @@ MP-67 AT-33 moved here. The "hours complete" check must be able to read hours co
 ### TC-04: Reject by API without a reason
 - **Steps:** Send a reject with no remark, then with an empty remark.
 - **Expected:** 400 both times. Nothing changes.
-- **Result (API run 2026-12-02, `c9d065d`, throwaway database, made-up accounts):** PASS. No remark, an empty remark and spaces only: 400; a 1,001-character reason: 400 (T-43). Nothing changed. Finding F-1: the 400 lists four messages, of which only "A reason is required to reject a request" applies
+- **Result (API run 2026-12-02, `c9d065d`, throwaway database, made-up accounts):** PASS. No remark, an empty remark and spaces only: 400; a 1,001-character reason: 400 (T-43). Nothing changed. Finding F-1: the 400 listed four messages, of which only "A reason is required to reject a request" applies (fixed the same day, now one message)
 
 ### TC-05: Wrong status
 - **Precondition:** Requests in each of `TRAINER_VALIDATED`, `REGISTRAR_VALIDATED`, `PROCESSED`, `RELEASED`, `REJECTED`, `CANCELLED`.
@@ -301,4 +301,4 @@ The test cases below were added on 2026-12-01 for the criteria that had no test 
 
 | ID | Finding | Severity | Suggested action |
 |----|---------|----------|------------------|
-| F-1 | A reject with no reason returns four messages: "remarks must be shorter than or equal to 1000 characters", "Remove the unsupported character", "A reason is required to reject a request", "remarks must be a string". Only the third applies. The validators run on a missing value because `@ValidateIf` lets the reject through | Low | Stop at the first failing rule for `remarks` (for example `stopAtFirstError` on that field, or check for a missing reason first) |
+| F-1 | A reject with no reason returns four messages: "remarks must be shorter than or equal to 1000 characters", "Remove the unsupported character", "A reason is required to reject a request", "remarks must be a string". Only the third applies. The validators run on a missing value because `@ValidateIf` lets the reject through | Low | **Fixed 2026-12-02** (decided by the ticket owner: stop at the first error for that field). The four rules are now one rule that checks them in order and reports only the first failure. Checked through the API on the throwaway database: no reason, empty and spaces give only "A reason is required to reject a request"; 1,001 characters, the NUL character and a number each give their own single message; the request unchanged. New unit test on the messages |
