@@ -43,6 +43,22 @@ describe('trainer clearance decision', () => {
     },
   );
 
+  it('treats null as not sent: a validate with remarks null, a reject with a check null (#3)', async () => {
+    await expect(
+      decide({ decision: 'VALIDATE', ...allChecks, remarks: null }),
+    ).resolves.toEqual([]);
+    await expect(
+      decide({ decision: 'REJECT', remarks: 'No', hoursComplete: null }),
+    ).resolves.toEqual([]);
+    // Still refused where it matters: a null check on validate, a null reason on reject.
+    await expect(
+      decide({ decision: 'VALIDATE', ...allChecks, toolsReturned: null }),
+    ).resolves.toEqual(['toolsReturned']);
+    await expect(
+      decide({ decision: 'REJECT', remarks: null }),
+    ).resolves.toEqual(['remarks']);
+  });
+
   it('refuses a check that is not a boolean', async () => {
     await expect(
       decide({ decision: 'VALIDATE', ...allChecks, toolsReturned: 'yes' }),
