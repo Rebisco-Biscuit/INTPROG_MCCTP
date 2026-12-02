@@ -265,37 +265,6 @@ export default function RegistrarClearancePanel({ requestId, onClose, onChanged 
                 <p className="mt-1 text-xs text-slate-500">Information only; not a Registrar validation check.</p>
               </section>
 
-              <section aria-label="Approval progress" className="border border-slate-200 p-4">
-                <h3 className="font-semibold text-slate-900">Approval progress</h3>
-                <div className="mt-3">
-                  <ApprovalProgress
-                    ariaLabel="Clearance approval progress"
-                    stages={buildClearanceApprovalProgress(detail)}
-                  />
-                </div>
-              </section>
-
-              <section aria-label="Request history" className="border border-slate-200 p-4">
-                <h3 className="font-semibold text-slate-900">Request history</h3>
-                {detail.history.length === 0 ? (
-                  <p className="mt-2 text-sm text-slate-600">No history has been recorded.</p>
-                ) : (
-                  <ol className="mt-3 space-y-3">
-                    {detail.history.map((entry) => (
-                      <li key={entry.id} className="border-l-2 border-slate-200 pl-3 text-sm">
-                        <p className="font-medium text-slate-800">
-                          {entry.oldStatus ?? 'Submitted'} → {STATUS_LABELS[entry.newStatus]}
-                        </p>
-                        <p className="text-slate-500">
-                          {entry.changedBy.name ?? 'Unknown'} ({entry.changedBy.role}) · {formatDateTime(entry.changedAt)}
-                        </p>
-                        {entry.remarks && <p className="mt-1 whitespace-pre-wrap text-slate-700">{entry.remarks}</p>}
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </section>
-
               {done && (
                 <p role="status" className="border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
                   {done === 'VALIDATE'
@@ -309,7 +278,7 @@ export default function RegistrarClearancePanel({ requestId, onClose, onChanged 
                 </p>
               )}
 
-              {detail.status === 'TRAINER_VALIDATED' && (
+              {detail.status === 'TRAINER_VALIDATED' ? (
                 <section aria-label="Registrar decision" className="border border-slate-200 p-4">
                   <h3 className="font-semibold text-slate-900">Your checks</h3>
                   <fieldset className="mt-3 space-y-2" disabled={saving}>
@@ -390,7 +359,55 @@ export default function RegistrarClearancePanel({ requestId, onClose, onChanged 
                     </div>
                   )}
                 </section>
-              )}
+              ) : detail.registrar.by ? (
+                <section aria-label="Registrar checks" className="border border-slate-200 p-4">
+                  <h3 className="font-semibold text-slate-900">Registrar checks</h3>
+                  <p className="mt-1 text-sm text-slate-600">
+                    {detail.registrar.by}
+                    {detail.registrar.at ? ` · ${formatDateTime(detail.registrar.at)}` : ''}
+                  </p>
+                  <ul className="mt-2 space-y-1 text-sm text-slate-700">
+                    {CHECKS.map(({ key, label }) => (
+                      <li key={key}>{label}: {detail[key] ? 'Yes' : 'No'}</li>
+                    ))}
+                  </ul>
+                  {detail.registrar.remarks && (
+                    <p className="mt-2 whitespace-pre-wrap break-words border-l-2 border-slate-200 pl-3 text-sm text-slate-700">
+                      {detail.registrar.remarks}
+                    </p>
+                  )}
+                </section>
+              ) : null}
+
+              <section aria-label="Approval progress">
+                <h3 className="mb-4 text-base font-semibold text-slate-900">Approval progress</h3>
+                <ApprovalProgress
+                  ariaLabel="Clearance approval progress"
+                  stages={buildClearanceApprovalProgress(detail)}
+                />
+              </section>
+
+              <section aria-label="Request history">
+                <h3 className="mb-2 text-base font-semibold text-slate-900">Request history</h3>
+                {detail.history.length === 0 ? (
+                  <p className="text-sm text-slate-600">No history has been recorded.</p>
+                ) : (
+                  <ul className="divide-y divide-slate-100 text-sm">
+                    {[...detail.history].reverse().map((entry) => (
+                      <li key={entry.id} className="py-3">
+                        <p className="font-medium text-slate-900">
+                          {STATUS_LABELS[entry.newStatus]}
+                          <span className="font-normal text-slate-500">
+                            {' · '}
+                            {entry.changedBy.name ?? 'Unknown'} ({entry.changedBy.role}) · {formatDateTime(entry.changedAt)}
+                          </span>
+                        </p>
+                        {entry.remarks && <p className="mt-1 text-slate-600">{entry.remarks}</p>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
             </>
           )}
         </div>
