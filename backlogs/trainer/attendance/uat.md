@@ -4,7 +4,7 @@
 |---|---|
 | **Tickets** | MP-67 |
 | **Written** | 2026-11-27, from the acceptance criteria and test cases |
-| **Result** | 7 scenarios, **7 PASS in an audit run** (2026-12-01, `f3ea65d`). **Accepted by the project leader on 2026-12-02** (`0e0ee40`) |
+| **Result** | 7 scenarios, **7 PASS in an audit run** (2026-12-01, `f3ea65d`). **Accepted by the project leader on 2026-12-02** (`0e0ee40`). **Staging audit run 2026-12-02 on `057541a`: 7 PASS** |
 
 Run these on a test environment with test accounts. Do not create test data on the shared database. Mark each **PASS**, **FAIL** or **BLOCKED** and sign with name and date.
 
@@ -39,3 +39,22 @@ Also seen in the browser: the batch and date stay in the URL after a reload, and
 | **Note** | The first save was refused with "entries.N.enrollmentId must be a UUID". The cause was the hand-made test IDs, which were not valid UUIDs. The database was rebuilt with valid IDs and the save worked. Not a defect: real IDs come from `gen_random_uuid()` |
 
 **Accepted by:** Project leader (chlseacllj), 2026-12-02. "final signoff by me its okay now" (T-41)
+
+## Audit run on staging: 2026-12-02
+
+| Field | Value |
+|---|---|
+| **Commit** | `057541a` on `staging` (PR #154), with the R-3 and R-4 fixes |
+| **How** | Chromium, headless, driven by a script. `staging` backend build and frontend dev server on a throwaway local PostgreSQL 17 cluster with made-up people. Screenshots kept outside the repo, then deleted |
+
+| UAT | Result | Tester and date |
+|---|---|---|
+| UAT-MP-67-1 | PASS. Own batches listed; the other trainer's batch not listed | Audit run, 2026-12-02 |
+| UAT-MP-67-2 | PASS. "Attendance saved at …" | Audit run, 2026-12-02 |
+| UAT-MP-67-3 | PASS. Without a reason the page asks: "This session is now in the past. Give a reason of at least 5 characters." With one: saved | Audit run, 2026-12-02 |
+| UAT-MP-67-4 | PASS. "This session changed elsewhere. Reload before saving."; first tab's value kept | Audit run, 2026-12-02 |
+| UAT-MP-67-5 | PASS. Trainee enrolled today 09:00 Manila on today's roster | Audit run, 2026-12-02 |
+| UAT-MP-67-6 | PASS. Print sheet with signature line; Export Excel downloads the grid | Audit run, 2026-12-02 |
+| UAT-MP-67-7 | PASS. "39.50 of 300 program hours", 13.17 % | Audit run, 2026-12-02 |
+
+Not re-accepted by the project leader on this commit (question 1 in `audit-staging.md`).

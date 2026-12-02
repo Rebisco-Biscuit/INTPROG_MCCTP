@@ -4,7 +4,7 @@
 |-------|-------|
 | **Jira** | MP-71 |
 | **Type** | Feature (Grading page, endpoints, one migration) |
-| **Status** | BUILT on `feature/MP-71`, which includes the released MP-69 (merged from `dev` 2026-12-01). Pushed, pull request into `dev` opened 2026-12-01, not merged. Migration `20261202_grading` not applied to Supabase, rehearsed cleanly on a copy of its structure. 35 PASS, 1 PARTIAL (GR-23). 36 criteria, CSV export (GR-31 to GR-36) built 2026-12-01. Test cases: 15 PASS of 15, 14 run again in a browser 2026-12-01. UAT: 5 PASS of 5, accepted by Chelsea Colaljo (project leader), 2026-12-01 |
+| **Status** | ON `staging` (PR #154, 2026-12-02, `057541a`), not on `main`. Migration `20261202_grading` applied to Supabase 2026-12-02. Staging audit 2026-12-02: **35 PASS, 1 PARTIAL (GR-23)**, test cases 15 PASS of 15, UAT 5 of 5 (audit run). See `audit-staging.md`. Earlier: built on `feature/MP-71`; UAT accepted by Chelsea Colaljo (project leader), 2026-12-01, on `3fe8138`
 | **Assignee** | Chelsea Cllj |
 | **Route** | `/trainer/grades`, sidebar item **Grading** |
 | **Backend** | `/api/trainer/grades` |
@@ -188,6 +188,7 @@ Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades
 - **Expected:** 401, 403 and 404 as listed. 400 for bad values. The assessor is the logged-in trainer.
 - **Result:** PASS. 2026-12-01, browser run by Chelsea Colaljo (project leader) on a throwaway Docker database (`mp69_uat`). Earlier: carried over from TC-01, TC-02 of the combined audit
 - **Audit 2026-12-01** (`67555dc`, end-to-end script on a throwaway Docker database, `audit-dod.md`): PASS, 10 of 10 checks
+- **Staging audit 2026-12-02** (`057541a`, throwaway database and browser, `audit-staging.md`): PASS, 11 of 11: 401 and 403 on 6 endpoints, 404 for the second trainer, assessor from the login, 400 for bad values
 
 ### GR-TC-02
 - **AC:** GR-5, GR-6
@@ -195,6 +196,7 @@ Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades
 - **Expected:** "No outcomes set", then a new column marked Not yet assessed for every trainee, then the column is gone.
 - **Result:** PASS. 2026-12-01, browser run by Chelsea Colaljo (project leader) on a throwaway Docker database (`mp69_uat`). Earlier: carried over from TC-06, TC-12 of the combined audit
 - **Audit 2026-12-01** (`67555dc`, end-to-end script on a throwaway Docker database, `audit-dod.md`): PASS, 7 of 7 checks, through the setup endpoints
+- **Staging audit 2026-12-02** (`057541a`, throwaway database and browser, `audit-staging.md`): PASS, 6 of 6 through the setup endpoints: empty competency, new column in both ongoing batches, retired column gone
 
 ### GR-TC-03
 - **AC:** GR-7, GR-8
@@ -202,6 +204,7 @@ Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades
 - **Expected:** The first saves. The others are refused and change nothing.
 - **Result:** PASS. 2026-12-01, browser run by Chelsea Colaljo (project leader) on a throwaway Docker database (`mp69_uat`). Earlier: carried over from TC-07 of the combined audit
 - **Audit 2026-12-01** (`67555dc`, end-to-end script on a throwaway Docker database, `audit-dod.md`): PASS, 6 of 6 checks
+- **Staging audit 2026-12-02** (`057541a`, throwaway database and browser, `audit-staging.md`): PASS, 7 of 7
 
 ### GR-TC-04
 - **AC:** GR-9 to GR-11
@@ -209,6 +212,7 @@ Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades
 - **Expected:** All refused. A closed batch is read-only.
 - **Result:** PASS. 2026-12-01, browser run by Chelsea Colaljo (project leader) on a throwaway Docker database (`mp69_uat`). Earlier: carried over from TC-08 of the combined audit
 - **Audit 2026-12-01** (`67555dc`, end-to-end script on a throwaway Docker database, `audit-dod.md`): PASS, 5 of 5 checks
+- **Staging audit 2026-12-02** (`057541a`, throwaway database and browser, `audit-staging.md`): PASS, 7 of 7. A cell of the closed batch opens read-only in the browser
 
 ### GR-TC-05
 - **AC:** GR-12, GR-13
@@ -216,6 +220,7 @@ Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades
 - **Expected:** 10 saved, then none. One current result per trainee and outcome.
 - **Result:** PASS. 2026-12-01, browser run by Chelsea Colaljo (project leader) on a throwaway Docker database (`mp69_uat`). Earlier: carried over from TC-09 of the combined audit
 - **Audit 2026-12-01** (`67555dc`, end-to-end script on a throwaway Docker database, `audit-dod.md`): PASS, 3 of 3 checks
+- **Staging audit 2026-12-02** (`057541a`, throwaway database and browser, `audit-staging.md`): PASS, 5 of 5
 
 ### GR-TC-06
 - **AC:** GR-13, GR-14
@@ -223,6 +228,7 @@ Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades
 - **Expected:** The second is refused with 409. One current result.
 - **Result:** PASS. 2026-12-01, browser run by Chelsea Colaljo (project leader) on a throwaway Docker database (`mp69_uat`). Earlier: carried over from TC-14 of the combined audit
 - **Audit 2026-12-01** (`67555dc`, end-to-end script on a throwaway Docker database, `audit-dod.md`): PASS, 3 of 3 checks, two saves sent together
+- **Staging audit 2026-12-02** (`057541a`, throwaway database and browser, `audit-staging.md`): PASS, 2 of 2: stale copy 409, and 5 pairs of saves sent together each give one 200, one 409 and one row
 
 ### GR-TC-07
 - **AC:** GR-15, GR-16, GR-18
@@ -230,6 +236,7 @@ Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades
 - **Expected:** Attempts 1, 2, 3 in order. The no-change save adds nothing. History still shows them.
 - **Result:** PASS. 2026-12-01, browser run by Chelsea Colaljo (project leader) on a throwaway Docker database (`mp69_uat`). Earlier: carried over from TC-10, TC-05 of the combined audit
 - **Audit 2026-12-01** (`67555dc`, end-to-end script on a throwaway Docker database, `audit-dod.md`): PASS, 5 of 5 checks
+- **Staging audit 2026-12-02** (`057541a`, throwaway database and browser, `audit-staging.md`): PASS, 4 of 4
 
 ### GR-TC-08
 - **AC:** GR-17
@@ -237,6 +244,7 @@ Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades
 - **Expected:** Refused, then saved with the reason shown.
 - **Result:** PASS. 2026-12-01, browser run by Chelsea Colaljo (project leader) on a throwaway Docker database (`mp69_uat`). Earlier: carried over from TC-11 of the combined audit
 - **Audit 2026-12-01** (`67555dc`, end-to-end script on a throwaway Docker database, `audit-dod.md`): PASS, 3 of 3 checks
+- **Staging audit 2026-12-02** (`057541a`, throwaway database and browser, `audit-staging.md`): PASS, 4 of 4. In the browser the reason was asked and shown in History
 
 ### GR-TC-09
 - **AC:** GR-20 to GR-22, GR-25
@@ -244,6 +252,7 @@ Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades
 - **Expected:** The result and the totals match a hand count.
 - **Result:** PASS. 2026-12-01, browser run by Chelsea Colaljo (project leader) on a throwaway Docker database (`mp69_uat`). Earlier: carried over from TC-12 of the combined audit
 - **Audit 2026-12-01** (`67555dc`, end-to-end script on a throwaway Docker database, `audit-dod.md`): PASS, 8 of 8 checks, 30 trainees match a hand count
+- **Staging audit 2026-12-02** (`057541a`, throwaway database and browser, `audit-staging.md`): PASS, 5 of 5
 
 ### GR-TC-10
 - **AC:** GR-23, GR-24
@@ -251,6 +260,7 @@ Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades
 - **Expected:** Same numbers. The trainee sees only their own.
 - **Result:** PASS. 2026-12-01, browser run by Chelsea Colaljo (project leader) on a throwaway Docker database (`mp69_uat`): the grade sheet and the Trainee Dashboard of UAT-S01 show the same numbers, and the trainee sees only their own. Earlier PARTIAL (TC-13 of the combined audit). Criterion GR-23 stays PARTIAL: the dashboard still counts on its own, and MP-65 and MP-61 are not built
 - **Audit 2026-12-01** (`67555dc`, end-to-end script on a throwaway Docker database, `audit-dod.md`): PASS, 3 of 3 checks, 28 of 28 outcomes equal on the Trainee Dashboard. GR-23 stays PARTIAL
+- **Staging audit 2026-12-02** (`057541a`, throwaway database and browser, `audit-staging.md`): PASS, 2 of 2 by API, and the Trainee Dashboard checked in the browser ("2 of 5 Competent", same as the sheet). GR-23 stays PARTIAL
 
 ### GR-TC-11
 - **AC:** GR-19, GR-30
@@ -258,6 +268,7 @@ Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades
 - **Expected:** Nothing saved. Same number of statements.
 - **Result:** PASS, carried over from TC-15, TC-16 of the combined audit. Not a browser step: the failure is forced in a test and the statements are counted with logging. The same count was measured for the export on 2026-12-01 (GR-TC-15)
 - **Audit 2026-12-01** (`67555dc`, end-to-end script on a throwaway Docker database, `audit-dod.md`): PASS, forced history failure saves nothing, the database refuses changes to the history, statement counts fixed (sheet 9, bulk save 20, for 5 and 30 trainees)
+- **Staging audit 2026-12-02** (`057541a`, throwaway database and browser, `audit-staging.md`): PASS, 6 of 6: forced history failure saves nothing, the database refuses UPDATE, DELETE and TRUNCATE on the history. Statements fixed for 6 and 30 trainees: sheet 11, bulk save 24, each including 2 for the login check
 
 ### GR-TC-12
 - **AC:** GR-26 to GR-29
@@ -265,6 +276,7 @@ Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades
 - **Expected:** State kept, warning shown, values kept, usable by keyboard and phone.
 - **Result:** PASS. 2026-12-01, browser run by Chelsea Colaljo (project leader) on a throwaway Docker database (`mp69_uat`). Earlier: carried over from TC-17 of the combined audit
 - **Audit 2026-12-01** (`67555dc`, end-to-end script on a throwaway Docker database, `audit-dod.md`): NOT RUN by the audit: screen only and no browser could be driven. The owner's browser run above stands (same app code at `3fe8138`)
+- **Staging audit 2026-12-02** (`057541a`, throwaway database and browser, `audit-staging.md`): PASS in Chromium, 7 of 7: sidebar, refresh keeps batch and search, unsaved warning, network cut on save keeps the values, keyboard only, 390 px phone width, no script errors. The error text is the raw "Failed to fetch" (G-1)
 
 ---
 
@@ -274,6 +286,7 @@ Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades
 - **Expected:** One row per trainee, one column per active outcome and one per competency, full words, totals equal to the sheet, no retired outcome, file named after the batch and date.
 - **Result:** PASS. 2026-12-01, API and browser on a throwaway Docker database. Run again the same day as a browser run by Chelsea Colaljo (project leader) on a throwaway Docker database (`mp69_uat`), including the retired-outcome step and opening the file in a spreadsheet
 - **Audit 2026-12-01** (`67555dc`, end-to-end script on a throwaway Docker database, `audit-dod.md`): PASS, 5 of 5 checks, 1,500 of 1,500 cells equal to the sheet
+- **Staging audit 2026-12-02** (`057541a`, throwaway database and browser, `audit-staging.md`): PASS, 5 of 5 by API and a browser download. Excel itself not opened
 
 ### GR-TC-14
 - **AC:** GR-34
@@ -281,6 +294,7 @@ Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades
 - **Expected:** 401, 403, 404, and the closed batch exports.
 - **Result:** PASS. 2026-12-01, API: 401, 403 for 4 roles, 404, closed batch 200. In the browser run by Chelsea Colaljo (project leader) on a throwaway Docker database (`mp69_uat`): Welding 2026 Batch A graded, closed and exported
 - **Audit 2026-12-01** (`67555dc`, end-to-end script on a throwaway Docker database, `audit-dod.md`): PASS, 3 of 3 checks
+- **Staging audit 2026-12-02** (`057541a`, throwaway database and browser, `audit-staging.md`): PASS, 4 of 4
 
 ### GR-TC-15
 - **AC:** GR-35, GR-36
@@ -288,6 +302,7 @@ Statuses are carried over from the combined audit of 2026-11-30 (`trainer/grades
 - **Expected:** Names shown correctly, values quoted, the `=` title shown as text and not run. Same number of statements. An error message, nothing written.
 - **Result:** PASS. 2026-12-01: names, quoting, the `=` value and the stopped server all PASS. Statement count measured on a throwaway Docker database with every statement logged: 9 statements for 5 trainees and 9 for 30, all reads, nothing written. The stopped-server step was repeated in the browser run by Chelsea Colaljo (project leader) on a throwaway Docker database (`mp69_uat`)
 - **Audit 2026-12-01** (`67555dc`, end-to-end script on a throwaway Docker database, `audit-dod.md`): PASS, 5 of 5 checks on the raw bytes, export 9 statements and 0 writes for 5 and 30 trainees
+- **Staging audit 2026-12-02** (`057541a`, throwaway database and browser, `audit-staging.md`): PASS, 3 of 3 on the raw bytes. Export 11 statements and 0 writes for 6 and 30 trainees. With the network cut the page shows "Export failed" and downloads nothing
 
 ---
 
