@@ -28,6 +28,7 @@ import { TrainerClassesModule } from './users/trainer/classes/trainer-classes.mo
 import { TrainerCompetenciesModule } from './users/trainer/competencies/trainer-competencies.module';
 import { TrainerGradesModule } from './users/trainer/grades/trainer-grades.module';
 import { TrainerWithdrawalModule } from './users/trainer/withdrawal/trainer-withdrawal.module';
+import { TrainerClearanceModule } from './users/trainer/clearance/trainer-clearance.module';
 import { RegistrarWithdrawalModule } from './users/registrar/withdrawal/registrar-withdrawal.module';
 import { AdminWithdrawalModule } from './users/admin/withdrawal/admin-withdrawal.module';
 import { EncoderTraineesModule } from './users/encoder/trainee-information/trainees.module';
@@ -69,6 +70,7 @@ import { TrainerModule } from './users/trainer/trainer.module';
     TrainerCompetenciesModule,
     TrainerGradesModule,
     TrainerWithdrawalModule,
+    TrainerClearanceModule,
     RegistrarWithdrawalModule,
     AdminWithdrawalModule,
     EncoderTraineesModule,

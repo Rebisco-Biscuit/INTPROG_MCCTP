@@ -215,6 +215,11 @@ const sidebarConfig: Record<
             path: '/trainer/withdrawal-requests',
             icon: 'fa-solid fa-right-from-bracket',
           },
+          {
+            label: 'Clearance',
+            path: '/trainer/clearance-requests',
+            icon: 'fa-solid fa-file-circle-check',
+          },
         ],
       },
 

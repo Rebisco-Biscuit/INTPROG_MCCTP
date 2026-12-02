@@ -2,6 +2,7 @@ import type {
   CertificateType,
   ClearanceCertificate,
   ClearanceDetail,
+  ClearanceHistoryEntry,
   ClearanceStatus,
 } from '../../types/clearance.type'
 
@@ -13,6 +14,31 @@ export const STATUS_LABELS: Record<ClearanceStatus, string> = {
   RELEASED: 'Released',
   REJECTED: 'Rejected',
   CANCELLED: 'Cancelled',
+}
+
+/** Who rejects at each step: the request was waiting on them. */
+const REJECTED_BY: Partial<Record<ClearanceStatus, string>> = {
+  PENDING_VALIDATION: 'Rejected by the Trainer',
+  TRAINER_VALIDATED: 'Rejected by the Registrar',
+  REGISTRAR_VALIDATED: 'Rejected by the Encoder',
+}
+
+const DONE_LABELS: Partial<Record<ClearanceStatus, string>> = {
+  TRAINER_VALIDATED: 'Validated by the Trainer',
+  REGISTRAR_VALIDATED: 'Validated by the Registrar',
+  PROCESSED: 'Processed by the Encoder',
+  RELEASED: 'Released by the Encoder',
+  CANCELLED: 'Cancelled by the trainee',
+}
+
+/**
+ * A history row says what happened, not what comes next.
+ * STATUS_LABELS stays for the badge, which answers "where is my request now?".
+ */
+export function historyLabel(entry: Pick<ClearanceHistoryEntry, 'oldStatus' | 'newStatus'>): string {
+  if (entry.oldStatus === null) return 'Submitted'
+  if (entry.newStatus === 'REJECTED') return REJECTED_BY[entry.oldStatus] ?? 'Rejected'
+  return DONE_LABELS[entry.newStatus] ?? STATUS_LABELS[entry.newStatus]
 }
 
 export const OPEN_STATUSES: ClearanceStatus[] = [

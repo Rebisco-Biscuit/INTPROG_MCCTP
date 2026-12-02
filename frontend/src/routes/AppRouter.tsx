@@ -20,6 +20,7 @@ import AdminImportDataPage from '../pages/users/admin/import-data/AdminImportDat
 import TrainerDashboard from '../pages/users/trainer/TrainerDashboard'
 import TrainerAnnouncementsPage from '../pages/users/trainer/announcements/TrainerAnnouncementsPage'
 import TrainerWithdrawalPage from '../pages/users/trainer/withdrawal/TrainerWithdrawalPage'
+import TrainerClearancePage from '../pages/users/trainer/clearance/TrainerClearancePage'
 import TrainerAttendancePage from '../pages/users/trainer/attendance/TrainerAttendancePage'
 import TrainerClassesPage from '../pages/users/trainer/classes/TrainerClassesPage'
 import TrainerGradesPage from '../pages/users/trainer/grades/TrainerGradesPage'
@@ -436,6 +437,14 @@ return ( <Routes>
     element={
       <ProtectedRoute allowedRoles={['TRAINER']}>
         <TrainerWithdrawalPage />
+      </ProtectedRoute>
+    }
+  />
+  <Route
+    path="/trainer/clearance-requests"
+    element={
+      <ProtectedRoute allowedRoles={['TRAINER']}>
+        <TrainerClearancePage />
       </ProtectedRoute>
     }
   />

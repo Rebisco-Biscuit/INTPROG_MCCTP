@@ -95,3 +95,64 @@ export interface CreateClearanceInput {
   purpose_of_request: string
   certified: boolean
 }
+
+// ---- Trainer (MP-61)
+
+/** The trainer's list views. `DECIDED` is the Request history table. */
+export type TrainerClearanceView = 'WAITING' | 'ALL' | 'VALIDATED_BY_ME' | 'REJECTED_BY_ME' | 'DECIDED'
+
+export interface TrainerClearanceListItem extends ClearanceListItem {
+  trainee: { name: string | null; systemId: string | null }
+  /** This trainer's own decision, read from the history. */
+  myDecision: { decision: 'VALIDATED' | 'REJECTED'; at: string } | null
+}
+
+export interface TrainerClearanceListResponse {
+  data: TrainerClearanceListItem[]
+  meta: { page: number; limit: number; total: number; totalPages: number }
+}
+
+export interface TrainerClearanceChecks {
+  hoursComplete: boolean
+  assessmentsComplete: boolean
+  portfolioSubmitted: boolean
+  toolsReturned: boolean
+}
+
+/** What the system already knows about the first two checks (T-45). Information only. */
+export interface TrainerClearanceEvidence {
+  attendance: {
+    sessionsRecorded: number
+    hoursCompleted: number
+    programHours: number | null
+    percentage: number | null
+  }
+  assessments: {
+    /** Active outcomes with a result. 0 means nothing is graded yet. Missing from an older API. */
+    outcomesRecorded?: number
+    outcomesCompetent: number
+    outcomesTotal: number
+    competenciesCompetent: number
+    competenciesTotal: number
+  }
+}
+
+export interface TrainerClearanceDetail extends ClearanceDetail {
+  /** Missing from an API older than T-45. */
+  evidence?: TrainerClearanceEvidence
+  canDecide: boolean
+  trainerChecks: TrainerClearanceChecks
+  trainerRemarks: string | null
+}
+
+export interface TrainerClearanceFilterOptions {
+  views: TrainerClearanceView[]
+  batches: { id: string; batchName: string; programName: string }[]
+}
+
+export type TrainerClearanceDecision = 'VALIDATE' | 'REJECT'
+
+export interface TrainerClearanceDecisionInput extends Partial<TrainerClearanceChecks> {
+  decision: TrainerClearanceDecision
+  remarks?: string
+}
