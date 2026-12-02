@@ -11,7 +11,7 @@
 | **Interface** | Trainer: `/trainer/clearance-requests`. "Clearance" sidebar link under Training |
 | **Overview** | `shared/clearance-request/acceptance.md` (CL-19 to CL-22 there are the short version of this file) |
 | **Added** | 2026-11-23. Test cases TC-11 to TC-16 added 2026-12-01 for the criteria that had none |
-| **Schema** | The trainer columns (`trainer_validated_by`, `trainer_validated_at`, `trainer_remarks` and the four checks) and `clearance_status_history` are already in the MP-60 migration `20261127_clearance_request_pipeline`, on `dev`. One small migration is needed for T-29: the database block on changing `clearance_status_history` (triggers reusing `refuse_history_change` from `20261201_competency_setup`), wrapped in `BEGIN` and `COMMIT` |
+| **Schema** | The trainer columns (`trainer_validated_by`, `trainer_validated_at`, `trainer_remarks` and the four checks) and `clearance_status_history` are already in the MP-60 migration `20261127_clearance_request_pipeline`, on `dev`. One small migration is needed for T-44: the database block on changing `clearance_status_history` (triggers reusing `refuse_history_change` from `20261201_competency_setup`), wrapped in `BEGIN` and `COMMIT` |
 
 ---
 
@@ -50,8 +50,8 @@ The Trainer confirms four things. **All four must be confirmed to validate.** If
 | 3 | When attendance and competency records exist, should the checks fill in by themselves? | **Assumed:** later. Out of scope here. The boxes are ticked by hand |
 | 4 | Must a reject name which check failed? | **Assumed:** the reason is free text and required. The checks that were ticked are saved with it |
 | 5 | If a batch has an assistant trainer, can they act? | **Assumed:** no. Only the trainer assigned to the batch, as in MP-48 |
-| 6 | How long can the trainer's remark or reject reason be? (added 2026-12-01) | **Answered 2026-12-01 by the project leader (T-28):** 1,000 characters |
-| 7 | Should the database itself refuse changes to `clearance_status_history`, as it now does for the setup history (T-22) and the grading history (T-26)? (added 2026-12-01) | **Answered 2026-12-01 by the project leader (T-29):** yes, the history must never be changed. A small migration in this ticket |
+| 6 | How long can the trainer's remark or reject reason be? (added 2026-12-01) | **Answered 2026-12-01 by the project leader (T-43):** 1,000 characters |
+| 7 | Should the database itself refuse changes to `clearance_status_history`, as it now does for the setup history (T-22) and the grading history (T-26)? (added 2026-12-01) | **Answered 2026-12-01 by the project leader (T-44):** yes, the history must never be changed. A small migration in this ticket |
 
 ## Scope
 
@@ -148,7 +148,7 @@ MP-67 AT-33 moved here. The "hours complete" check must be able to read hours co
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
 | CT-12 | Validate needs all four checks ticked. The Validate button stays disabled until they are. The API returns 400 if any is false or missing, and nothing changes | NOT STARTED | |
-| CT-13 | Remarks are optional on validate, up to 1,000 characters. A reason is **required on reject** (400 without one), also up to 1,000 characters | NOT STARTED | Same rule as MP-48 TR-3. Limit decided in T-28 |
+| CT-13 | Remarks are optional on validate, up to 1,000 characters. A reason is **required on reject** (400 without one), also up to 1,000 characters | NOT STARTED | Same rule as MP-48 TR-3. Limit decided in T-43 |
 | CT-14 | Validate sets `TRAINER_VALIDATED` and saves `trainer_validated_by`, `trainer_validated_at`, the remark and the four checks. The client cannot set the status, another trainer as the validator, or the Registrar or Encoder fields | NOT STARTED | |
 | CT-15 | Reject sets `REJECTED` and the clearance status `NOT_CLEARED`, and saves the reason and who and when. The checks do not have to be ticked | NOT STARTED | |
 | CT-16 | The trainer can act only when the status is `PENDING_VALIDATION`. `TRAINER_VALIDATED`, `REGISTRAR_VALIDATED`, `PROCESSED`, `RELEASED`, `REJECTED` and `CANCELLED` return 400 and change nothing | NOT STARTED | |
@@ -161,7 +161,7 @@ MP-67 AT-33 moved here. The "hours complete" check must be able to read hours co
 |---|---------|--------|-------|
 | CT-19 | Every validate or reject writes one `clearance_status_history` row (old status, new status, the trainer, the time, the remark) in the same transaction as the change. If any part fails, none is saved | NOT STARTED | |
 | CT-20 | The Request history table lists only the requests this trainer already validated or rejected, newest first, with its own search and status filter kept in the URL. A decided request does not disappear. Opening one shows the timeline and no Validate or Reject buttons | NOT STARTED | Same pattern as MP-48 TR-11 and TR-12 |
-| CT-21 | The trainer can read the history of any request in their own batches. No endpoint edits or deletes a history row, and the database itself refuses UPDATE, DELETE and TRUNCATE on `clearance_status_history` | NOT STARTED | Changed 2026-12-01 by T-29: was "append-only by convention, not by the database". Needs the migration in Schema |
+| CT-21 | The trainer can read the history of any request in their own batches. No endpoint edits or deletes a history row, and the database itself refuses UPDATE, DELETE and TRUNCATE on `clearance_status_history` | NOT STARTED | Changed 2026-12-01 by T-44: was "append-only by convention, not by the database". Needs the migration in Schema |
 
 ### Concurrency and Quality
 
@@ -272,7 +272,7 @@ The test cases below were added on 2026-12-01 for the criteria that had no test 
 - **Expected:** 0 problems, every test passes, and the unit tests cover validate, reject, a missing check, a missing reason, every wrong status, batch scope and concurrency. The withdrawal page and its endpoints work as before.
 
 ### TC-17: The database keeps the clearance history
-- **AC:** CT-21 (T-29)
+- **AC:** CT-21 (T-44)
 - **Precondition:** A throwaway database with the MP-61 migration applied, and a request with at least one history row.
 - **Steps:** Directly in the database, try to UPDATE a history row, DELETE one and TRUNCATE the table. Then validate a request through the page.
 - **Expected:** All three are refused with "keeps its history". The validate still works and adds one history row. The migration applies cleanly to an empty database and to a copy of the Supabase structure, and if it fails part-way nothing is left behind (one transaction).
