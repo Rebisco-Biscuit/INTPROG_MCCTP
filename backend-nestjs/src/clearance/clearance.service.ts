@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
 import {
   certificate_type_enum,
@@ -14,6 +15,7 @@ import {
   request_status_enum,
 } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { REQUIREMENT_DOCUMENTS } from '../requirements/requirements.constants';
 import {
   CLEARANCE_ENROLLMENT_STATUSES,
   CONTROL_NUMBER_PREFIX,
@@ -22,6 +24,11 @@ import {
 } from './clearance.constants';
 import { ClearanceQueryDto } from './dto/clearance-query.dto';
 import { CreateClearanceRequestDto } from './dto/create-clearance-request.dto';
+import { RegistrarClearanceDecisionDto } from './dto/registrar-clearance-decision.dto';
+import {
+  RegistrarClearanceHistoryQueryDto,
+  RegistrarClearanceQueryDto,
+} from './dto/registrar-clearance-query.dto';
 
 /**
  * Clearance and certificate request pipeline:
@@ -35,6 +42,7 @@ import { CreateClearanceRequestDto } from './dto/create-clearance-request.dto';
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
+const MAX_PAYMENT_HISTORY = 50;
 
 const NOT_YOUR_REQUEST = 'You can only open your own clearance requests';
 const ALREADY_OPEN =
@@ -51,9 +59,10 @@ const formEnrollmentSelect = {
   enrollment_status: true,
   batch: {
     select: {
+      id: true,
       batch_name: true,
       end_date: true,
-      programs: { select: { name: true } },
+      programs: { select: { id: true, name: true } },
       trainer: {
         select: { users: { select: { first_name: true, last_name: true } } },
       },
@@ -94,7 +103,23 @@ const listSelect = {
     select: {
       id: true,
       batch: {
-        select: { batch_name: true, programs: { select: { name: true } } },
+        select: {
+          id: true,
+          batch_name: true,
+          programs: { select: { id: true, name: true } },
+        },
+      },
+      trainee: {
+        select: {
+          users: {
+            select: {
+              first_name: true,
+              middle_name: true,
+              last_name: true,
+              system_id: true,
+            },
+          },
+        },
       },
     },
   },
@@ -109,11 +134,53 @@ const detailSelect = {
   purpose_of_request: true,
   certified: true,
   certified_at: true,
-  enrollments: { select: formEnrollmentSelect },
+  enrollments: {
+    select: {
+      ...formEnrollmentSelect,
+      official_receipts: {
+        orderBy: [{ payment_date: 'asc' }, { created_at: 'asc' }],
+        take: MAX_PAYMENT_HISTORY,
+        select: {
+          or_number: true,
+          payment_date: true,
+          amount: true,
+          payment_method: true,
+          reason_of_dues: true,
+        },
+      },
+      requirement_checklist: {
+        select: {
+          bc_nso_psa_copy: true,
+          diploma_tor: true,
+          brgy_clearance: true,
+          one_by_one_pic: true,
+          two_by_two_pic: true,
+          passport_size: true,
+        },
+      },
+      distribution_checklist: {
+        select: {
+          uniform_given: true,
+          id_card_given: true,
+          size_issued: true,
+          date_distributed: true,
+          remarks: true,
+        },
+      },
+    },
+  },
   clearance: {
     select: {
       clearance_status: true,
       surrendered_id: true,
+      finances_cleared: true,
+      documents_submitted: true,
+      trainer_remarks: true,
+      trainer_hours_complete: true,
+      trainer_assessments_complete: true,
+      trainer_portfolio_submitted: true,
+      trainer_tools_returned: true,
+      registrar_remarks: true,
       schedule: true,
       date_released: true,
       trainer_validated_at: true,
@@ -160,6 +227,47 @@ function fullName(
 
 function dateOnly(value: Date | null | undefined): string | null {
   return value ? value.toISOString().slice(0, 10) : null;
+}
+
+function registrarSearchWhere(search?: string): Prisma.request_formWhereInput {
+  const terms = (search ?? '').split(/\s+/).filter(Boolean);
+  if (terms.length === 0) return {};
+
+  return {
+    AND: terms.map((term) => ({
+      OR: [
+        { control_number: { contains: term, mode: 'insensitive' } },
+        {
+          enrollments: {
+            trainee: {
+              users: { first_name: { contains: term, mode: 'insensitive' } },
+            },
+          },
+        },
+        {
+          enrollments: {
+            trainee: {
+              users: { middle_name: { contains: term, mode: 'insensitive' } },
+            },
+          },
+        },
+        {
+          enrollments: {
+            trainee: {
+              users: { last_name: { contains: term, mode: 'insensitive' } },
+            },
+          },
+        },
+        {
+          enrollments: {
+            trainee: {
+              users: { system_id: { contains: term, mode: 'insensitive' } },
+            },
+          },
+        },
+      ],
+    })),
+  };
 }
 
 @Injectable()
@@ -385,6 +493,200 @@ export class ClearanceService {
     return this.getForTrainee(userId, requestId);
   }
 
+  // ------------------------------------------------------------ registrar
+
+  async listForRegistrar(userId: string, query: RegistrarClearanceQueryDto) {
+    const page = query.page ?? DEFAULT_PAGE;
+    const limit = query.limit ?? DEFAULT_LIMIT;
+    const filter = query.status ?? 'WAITING';
+    const where: Prisma.request_formWhereInput = {
+      pipeline_status:
+        filter === 'WAITING'
+          ? clearance_request_status_enum.TRAINER_VALIDATED
+          : filter === 'VALIDATED'
+            ? clearance_request_status_enum.REGISTRAR_VALIDATED
+            : filter === 'REJECTED'
+              ? clearance_request_status_enum.REJECTED
+              : { not: null },
+      ...(filter === 'VALIDATED' || filter === 'REJECTED'
+        ? { clearance: { is: { registrar_validated_by: userId } } }
+        : {}),
+      enrollments: {
+        batch: {
+          ...(query.batchId ? { id: query.batchId } : {}),
+          ...(query.programId ? { program_id: query.programId } : {}),
+        },
+      },
+      ...registrarSearchWhere(query.search),
+    };
+
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.request_form.findMany({
+        where,
+        select: listSelect,
+        orderBy: [{ requested_at: 'asc' }, { id: 'asc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.request_form.count({ where }),
+    ]);
+
+    return {
+      data: rows.map((row) => this.serializeRegistrarListRow(row)),
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
+    };
+  }
+
+  async listRegistrarHistory(
+    userId: string,
+    query: RegistrarClearanceHistoryQueryDto,
+  ) {
+    const page = query.page ?? DEFAULT_PAGE;
+    const limit = query.limit ?? DEFAULT_LIMIT;
+    const status = query.status ?? 'ALL';
+    const where: Prisma.request_formWhereInput = {
+      clearance: { is: { registrar_validated_by: userId } },
+      pipeline_status:
+        status === 'ALL'
+          ? {
+              in: [
+                clearance_request_status_enum.REGISTRAR_VALIDATED,
+                clearance_request_status_enum.REJECTED,
+              ],
+            }
+          : status,
+      ...registrarSearchWhere(query.search),
+    };
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.request_form.findMany({
+        where,
+        select: listSelect,
+        orderBy: [
+          { clearance: { registrar_validated_at: 'desc' } },
+          { id: 'desc' },
+        ],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.request_form.count({ where }),
+    ]);
+
+    return {
+      data: rows.map((row) => this.serializeRegistrarListRow(row)),
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
+    };
+  }
+
+  async getRegistrarClearanceFilterOptions() {
+    const [programs, batches] = await Promise.all([
+      this.prisma.programs.findMany({
+        select: { id: true, name: true },
+        orderBy: { name: 'asc' },
+      }),
+      this.prisma.batch.findMany({
+        select: { id: true, batch_name: true, program_id: true },
+        orderBy: { batch_name: 'asc' },
+      }),
+    ]);
+    return {
+      programs,
+      batches: batches.map((batch) => ({
+        id: batch.id,
+        name: batch.batch_name,
+        programId: batch.program_id,
+      })),
+    };
+  }
+
+  async getForRegistrar(requestId: string) {
+    const row = await this.prisma.request_form.findUnique({
+      where: { id: requestId },
+      select: detailSelect,
+    });
+    if (!row) throw new NotFoundException('Clearance request not found');
+    return this.serializeRegistrarDetail(row);
+  }
+
+  async registrarDecide(
+    userId: string,
+    requestId: string,
+    dto: RegistrarClearanceDecisionDto,
+  ) {
+    if (
+      dto.action === 'VALIDATE' &&
+      !(dto.surrenderedId && dto.financesCleared && dto.documentsSubmitted)
+    ) {
+      throw new BadRequestException(
+        'ID surrender, fees and documents must all be confirmed before validating',
+      );
+    }
+
+    const nextStatus =
+      dto.action === 'VALIDATE'
+        ? clearance_request_status_enum.REGISTRAR_VALIDATED
+        : clearance_request_status_enum.REJECTED;
+    const nextClearanceStatus =
+      dto.action === 'VALIDATE'
+        ? clearance_status_enum.CLEARED
+        : clearance_status_enum.NOT_CLEARED;
+    const remarks = dto.remarks ?? null;
+
+    await this.prisma.$transaction(async (tx) => {
+      const exists = await tx.request_form.findUnique({
+        where: { id: requestId },
+        select: { id: true },
+      });
+      if (!exists) throw new NotFoundException('Clearance request not found');
+
+      const updated = await tx.request_form.updateMany({
+        where: {
+          id: requestId,
+          pipeline_status: clearance_request_status_enum.TRAINER_VALIDATED,
+        },
+        data: { pipeline_status: nextStatus },
+      });
+      if (updated.count === 0) {
+        throw new BadRequestException(
+          'Only a request validated by the trainer can be decided',
+        );
+      }
+
+      await tx.clearance.update({
+        where: { request_form_id: requestId },
+        data: {
+          clearance_status: nextClearanceStatus,
+          surrendered_id: dto.surrenderedId,
+          finances_cleared: dto.financesCleared,
+          documents_submitted: dto.documentsSubmitted,
+          registrar_validated_by: userId,
+          registrar_validated_at: new Date(),
+          registrar_remarks: remarks,
+        },
+      });
+      await tx.clearance_status_history.create({
+        data: {
+          request_form_id: requestId,
+          old_status: clearance_request_status_enum.TRAINER_VALIDATED,
+          new_status: nextStatus,
+          changed_by: userId,
+          remarks,
+        },
+      });
+    });
+
+    return this.getForRegistrar(requestId);
+  }
+
   // ---------------------------------------------------------------- helpers
 
   private async requireTraineeId(userId: string): Promise<string> {
@@ -454,6 +756,112 @@ export class ClearanceService {
           .filter((part) => part?.trim())
           .join(', '),
       },
+    };
+  }
+
+  private serializeRegistrarListRow(row: ListRow) {
+    const trainee = row.enrollments.trainee.users;
+    return {
+      id: row.id,
+      controlNumber: row.control_number,
+      status: row.pipeline_status!,
+      requestedAt: row.requested_at,
+      certificates: this.serializeCertificates(row.clearance),
+      programId: row.enrollments.batch.programs.id,
+      programName: row.enrollments.batch.programs.name,
+      batchId: row.enrollments.batch.id,
+      batchName: row.enrollments.batch.batch_name,
+      trainee: {
+        name: fullName(trainee),
+        systemId: trainee?.system_id ?? null,
+      },
+    };
+  }
+
+  private serializeRegistrarDetail(row: DetailRow) {
+    const clearance = row.clearance;
+    const enrollment = row.enrollments;
+    const checklist = enrollment.requirement_checklist;
+    const distribution = enrollment.distribution_checklist;
+    const requirements = REQUIREMENT_DOCUMENTS.map((document) => ({
+      ...document,
+      submitted: checklist?.[document.key] ?? false,
+    }));
+
+    return {
+      ...this.serializeRegistrarListRow(row),
+      purpose: row.purpose_of_request,
+      certified: row.certified,
+      certifiedAt: row.certified_at,
+      form: this.serializeFormEnrollment(enrollment),
+      clearanceStatus: clearance?.clearance_status ?? null,
+      surrenderedId: clearance?.surrendered_id ?? false,
+      financesCleared: clearance?.finances_cleared ?? false,
+      documentsSubmitted: clearance?.documents_submitted ?? false,
+      trainer: {
+        by: fullName(clearance?.trainer_validator ?? null),
+        at: clearance?.trainer_validated_at ?? null,
+        remarks: clearance?.trainer_remarks ?? null,
+        checks: {
+          hoursComplete: clearance?.trainer_hours_complete ?? false,
+          assessmentsComplete: clearance?.trainer_assessments_complete ?? false,
+          portfolioSubmitted: clearance?.trainer_portfolio_submitted ?? false,
+          toolsReturned: clearance?.trainer_tools_returned ?? false,
+        },
+      },
+      registrar: {
+        by: fullName(clearance?.registrar_validator ?? null),
+        at: clearance?.registrar_validated_at ?? null,
+        remarks: clearance?.registrar_remarks ?? null,
+      },
+      payments: enrollment.official_receipts.map((receipt) => ({
+        orNumber: receipt.or_number,
+        paymentDate: receipt.payment_date.toISOString().slice(0, 10),
+        amount: receipt.amount.toString(),
+        method: receipt.payment_method,
+        reason: receipt.reason_of_dues,
+      })),
+      requirements: {
+        submitted: requirements.filter((item) => item.submitted).length,
+        total: requirements.length,
+        items: requirements,
+      },
+      uniformDistribution: {
+        uniformGiven: distribution?.uniform_given ?? false,
+        idCardGiven: distribution?.id_card_given ?? false,
+        sizeIssued: distribution?.size_issued ?? null,
+        distributedAt: dateOnly(distribution?.date_distributed),
+        remarks: distribution?.remarks ?? null,
+      },
+      stages: {
+        trainer: {
+          by: fullName(clearance?.trainer_validator ?? null),
+          at: clearance?.trainer_validated_at ?? null,
+        },
+        registrar: {
+          by: fullName(clearance?.registrar_validator ?? null),
+          at: clearance?.registrar_validated_at ?? null,
+        },
+        encoder: {
+          by: fullName(clearance?.encoder_processor ?? null),
+          at: clearance?.encoder_processed_at ?? null,
+        },
+        release: {
+          by: fullName(clearance?.users ?? null),
+          at: clearance?.date_released ?? null,
+        },
+      },
+      history: row.status_history.map((entry) => ({
+        id: entry.id,
+        oldStatus: entry.old_status,
+        newStatus: entry.new_status,
+        changedAt: entry.changed_at,
+        remarks: entry.remarks,
+        changedBy: {
+          name: fullName(entry.changed_by_user),
+          role: entry.changed_by_user.role,
+        },
+      })),
     };
   }
 
