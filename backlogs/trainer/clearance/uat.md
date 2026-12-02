@@ -4,7 +4,7 @@
 |---|---|
 | **Tickets** | MP-61 |
 | **Written** | 2026-11-27, from the acceptance criteria and test cases |
-| **Result** | 8 scenarios. Scenarios 1 to 6: **6 PASS**. **Accepted by Chelsea (project leader) on 2026-12-02**, on `e4f7e2d`, run locally on a throwaway database with made-up accounts. Scenarios 5 and 6 added 2026-12-01. Scenarios 7 and 8 added 2026-12-02 (T-45, T-47): **NOT RUN**, not part of that sign-off |
+| **Result** | 8 scenarios. Scenarios 1 to 6: **6 PASS**. **Accepted by Chelsea (project leader) on 2026-12-02**, on `e4f7e2d`, run locally on a throwaway database with made-up accounts. Scenarios 5 and 6 added 2026-12-01. Scenarios 7 and 8 added 2026-12-02 (T-45, T-47): **2 PASS**, accepted by Chelsea (project leader) on 2026-12-02, on `d631e80`, after a fresh throwaway database run. **8 of 8 PASS** |
 
 Run these on a test environment with test accounts. Do not create test data on the shared database. Mark each **PASS**, **FAIL** or **BLOCKED** and sign with name and date.
 
@@ -16,5 +16,5 @@ Run these on a test environment with test accounts. Do not create test data on t
 | UAT-MP-61-4 | Trainer | Open history and search | Your batches only | PASS | Chelsea (project leader), 2026-12-02 |
 | UAT-MP-61-5 | Trainee, then Trainer | As the trainer reject a request with a reason. Log in as the trainee and open it | The trainee sees the reason and can submit a new request | PASS | Chelsea (project leader), 2026-12-02 |
 | UAT-MP-61-6 | Trainer | Open a request you already decided from the Request history table | The form and its timeline, with no Validate or Reject buttons | PASS | Chelsea (project leader), 2026-12-02 |
-| UAT-MP-61-7 | Trainer | Open a waiting request with attendance and grades, and one with none | A "Training hours" and an "Assessments" box above the checks with the figures, marked for information only. With nothing recorded they say so. No check is ticked for you | NOT RUN | |
-| UAT-MP-61-8 | Trainer, then Trainee | Validate one request and reject another. Open both in Request history, then as the trainee | History rows read "Validated by the Trainer" and "Rejected by the Trainer", never "Waiting for …". The status badge still reads "Waiting for the Registrar" | NOT RUN | |
+| UAT-MP-61-7 | Trainer | Open a waiting request with attendance and grades, and one with none | A "Training hours" and an "Assessments" box above the checks with the figures, marked for information only. With nothing recorded they say so. No check is ticked for you | PASS | Chelsea (project leader), 2026-12-02 |
+| UAT-MP-61-8 | Trainer, then Trainee | Validate one request and reject another. Open both in Request history, then as the trainee | History rows read "Validated by the Trainer" and "Rejected by the Trainer", never "Waiting for …". The status badge still reads "Waiting for the Registrar" | PASS | Chelsea (project leader), 2026-12-02 |
