@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import { TrainerClearanceApiError, trainerClearanceApi } from '../../../../../api/users/trainer-clearance.api'
 import type {
   TrainerClearanceChecks,
+  TrainerClearanceEvidence,
   TrainerClearanceDecision,
   TrainerClearanceDetail,
 } from '../../../../../types/clearance.type'
@@ -21,7 +22,7 @@ const MAX_REMARKS = 1000
 
 /** The four things the trainer confirms. All four are needed to validate. */
 const CHECKS: { key: keyof TrainerClearanceChecks; label: string; hint: string }[] = [
-  { key: 'hoursComplete', label: 'Training hours and attendance are complete', hint: 'From your attendance records' },
+  { key: 'hoursComplete', label: 'Training hours and attendance are complete', hint: 'Check your attendance records' },
   {
     key: 'assessmentsComplete',
     label: 'The assessments are done',
@@ -30,6 +31,29 @@ const CHECKS: { key: keyof TrainerClearanceChecks; label: string; hint: string }
   { key: 'portfolioSubmitted', label: 'The portfolio and required outputs are submitted', hint: 'The trainee project portfolio' },
   { key: 'toolsReturned', label: 'Tools and equipment are returned', hint: 'Check the borrowing slips' },
 ]
+
+const hoursText = (hours: number) => hours.toFixed(2)
+
+/**
+ * The figures the system already has, shown beside the first two checks as
+ * information only (decision T-45). The trainer still ticks every box.
+ */
+function evidenceLine(key: keyof TrainerClearanceChecks, evidence: TrainerClearanceEvidence | undefined): string | null {
+  // An older API sends no figures: show none rather than fail.
+  if (!evidence) return null
+  if (key === 'hoursComplete') {
+    const a = evidence.attendance
+    if (a.sessionsRecorded === 0) return 'From attendance: no attendance recorded yet'
+    if (a.programHours === null) return `From attendance: ${hoursText(a.hoursCompleted)} hours completed (the program has no total hours set)`
+    return `From attendance: ${hoursText(a.hoursCompleted)} of ${hoursText(a.programHours)} program hours (${(a.percentage ?? 0).toFixed(2)} %)`
+  }
+  if (key === 'assessmentsComplete') {
+    const g = evidence.assessments
+    if (g.outcomesTotal === 0) return 'From grading: no learning outcomes are set up for this program yet'
+    return `From grading: ${g.outcomesCompetent} of ${g.outcomesTotal} learning outcomes Competent (${g.competenciesCompetent} of ${g.competenciesTotal} competencies)`
+  }
+  return null
+}
 
 const NO_CHECKS: TrainerClearanceChecks = {
   hoursComplete: false,
@@ -227,6 +251,11 @@ export default function TrainerClearancePanel({ requestId, onClose, onChanged }:
                         <span>
                           <span className="font-medium text-slate-900">{check.label}</span>
                           <span className="block text-slate-500">{check.hint}</span>
+                          {evidenceLine(check.key, detail.evidence) && (
+                            <span className="mt-0.5 block font-medium text-slate-700">
+                              {evidenceLine(check.key, detail.evidence)}
+                            </span>
+                          )}
                         </span>
                       </label>
                     ))}
