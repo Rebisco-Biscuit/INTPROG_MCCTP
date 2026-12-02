@@ -18,3 +18,23 @@ Run these on a test environment with test accounts. Do not create test data on t
 | UAT-MP-61-6 | Trainer | Open a request you already decided from the Request history table | The form and its timeline, with no Validate or Reject buttons | PASS | Chelsea (project leader), 2026-12-02 |
 | UAT-MP-61-7 | Trainer | Open a waiting request with attendance and grades, and one with none | A "Training hours" and an "Assessments" box above the checks with the figures, marked for information only. With nothing recorded they say so. No check is ticked for you | PASS | Chelsea (project leader), 2026-12-02 |
 | UAT-MP-61-8 | Trainer, then Trainee | Validate one request and reject another. Open both in Request history, then as the trainee | History rows read "Validated by the Trainer" and "Rejected by the Trainer", never "Waiting for …". The status badge still reads "Waiting for the Registrar" | PASS | Chelsea (project leader), 2026-12-02 |
+
+## Audit run: 2026-12-02
+
+| Field | Value |
+|---|---|
+| **Commit** | `9521014` (after the code review fixes) |
+| **How** | Edge, headless, on the throwaway environment with made-up accounts: log in, open, tick, type, confirm, reload. Screenshots kept outside the repo |
+| **Result** | **8 of 8 PASS** (24 checks). Audit run only; the acceptance above is the project leader's (T-48, T-49) |
+
+| UAT | Audit run | Notes |
+|---|---|---|
+| UAT-MP-61-1 | PASS | Pedro Ramos validated; left "Waiting for me" |
+| UAT-MP-61-2 | PASS | Validate disabled with three checks |
+| UAT-MP-61-3 | PASS | "Yes, reject" disabled until a reason is typed |
+| UAT-MP-61-4 | PASS | History lists own decisions only; search "Ramos"; survives a reload |
+| UAT-MP-61-5 | PASS | The trainee page shows "Tools not returned" |
+| UAT-MP-61-6 | PASS | No Validate or Reject on a decided request |
+| UAT-MP-61-7 | PASS | 8.00 hours of 316.00 · 2.53 %, 2 / 4 Competent; Mark: nothing recorded, no outcomes; Maria Clara: "No assessments recorded yet." (T-51); no box ticked |
+| UAT-MP-61-8 | PASS | "Validated by the Trainer" and "Rejected by the Trainer" on trainer and trainee pages; badge "Waiting for the Registrar" |
+
