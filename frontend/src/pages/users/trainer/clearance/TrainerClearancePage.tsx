@@ -121,6 +121,22 @@ function RequestsTable({
 }
 
 /**
+ * True when the page asked for is now past the end, for example after the last
+ * request on it was decided. Rows remain on earlier pages.
+ */
+function pastLastPage(response: TrainerClearanceListResponse, page: number): boolean {
+  return response.data.length === 0 && response.meta.total > 0 && page > response.meta.totalPages
+}
+
+/** The address with one page number changed; page 1 is left out. */
+function withPage(current: URLSearchParams, key: string, page: number): URLSearchParams {
+  const next = new URLSearchParams(current)
+  if (page > 1) next.set(key, String(page))
+  else next.delete(key)
+  return next
+}
+
+/**
  * The trainer's side of the clearance pipeline (MP-61): requests from trainees
  * in their own batches. Opening one shows a side panel with the four checks,
  * Validate and Reject.
@@ -148,6 +164,18 @@ export default function TrainerClearancePage() {
   const [logSearchInput, setLogSearchInput] = useState(logSearch)
   const logSearchTimer = useRef<number | undefined>(undefined)
 
+  // When the address changes another way (the Back button), show its search in the box.
+  const [shownSearch, setShownSearch] = useState(search)
+  if (search !== shownSearch) {
+    setShownSearch(search)
+    if (searchInput.trim() !== search) setSearchInput(search)
+  }
+  const [shownLogSearch, setShownLogSearch] = useState(logSearch)
+  if (logSearch !== shownLogSearch) {
+    setShownLogSearch(logSearch)
+    if (logSearchInput.trim() !== logSearch) setLogSearchInput(logSearch)
+  }
+
   useEffect(() => {
     let active = true
     trainerClearanceApi
@@ -168,6 +196,10 @@ export default function TrainerClearancePage() {
       .list({ page, limit, status: view, search, batchId: batchId || undefined })
       .then((response) => {
         if (!active) return
+        if (pastLastPage(response, page)) {
+          setParams((current) => withPage(current, 'page', response.meta.totalPages), { replace: true })
+          return
+        }
         setResult(response)
         setError(null)
       })
@@ -177,7 +209,7 @@ export default function TrainerClearancePage() {
     return () => {
       active = false
     }
-  }, [page, limit, view, search, batchId, reloadKey])
+  }, [page, limit, view, search, batchId, reloadKey, setParams])
 
   // The Request history: what this trainer already validated or rejected, so a decision never drops out of sight.
   useEffect(() => {
@@ -186,6 +218,10 @@ export default function TrainerClearancePage() {
       .list({ page: logPage, limit: LOG_LIMIT, status: logView, search: logSearch })
       .then((response) => {
         if (!active) return
+        if (pastLastPage(response, logPage)) {
+          setParams((current) => withPage(current, 'logPage', response.meta.totalPages), { replace: true })
+          return
+        }
         setLogResult(response)
         setLogError(null)
       })
@@ -195,7 +231,7 @@ export default function TrainerClearancePage() {
     return () => {
       active = false
     }
-  }, [logPage, logSearch, logView, reloadKey])
+  }, [logPage, logSearch, logView, reloadKey, setParams])
 
   useEffect(
     () => () => {
@@ -205,16 +241,23 @@ export default function TrainerClearancePage() {
     [],
   )
 
+  // Built from the address as it is when the change lands, so a delayed search
+  // never undoes another filter or the other search box.
   const update = useCallback(
     (changes: Record<string, string | null>) => {
-      const next = new URLSearchParams(params)
-      for (const [key, value] of Object.entries(changes)) {
-        if (value) next.set(key, value)
-        else next.delete(key)
-      }
-      setParams(next, { replace: true })
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current)
+          for (const [key, value] of Object.entries(changes)) {
+            if (value) next.set(key, value)
+            else next.delete(key)
+          }
+          return next
+        },
+        { replace: true },
+      )
     },
-    [params, setParams],
+    [setParams],
   )
 
   function handleSearch(value: string) {
@@ -415,7 +458,6 @@ export default function TrainerClearancePage() {
                       total={logResult.meta.total}
                       totalPages={logResult.meta.totalPages}
                       onPageChange={(next) => update({ logPage: next > 1 ? String(next) : null })}
-                      onLimitChange={() => {}}
                     />
                   </div>
                 </>
