@@ -111,6 +111,16 @@ function ownedBy(userId: string) {
   return { enrollments: { batch: { trainer: { user_id: userId } } } };
 }
 
+/** What trainerEvidence reads first: the program of the request's batch. */
+function programWithHours(hours: number | null) {
+  return {
+    batch: {
+      program_id: 'p1',
+      programs: { total_training_hours: hours },
+    },
+  };
+}
+
 const allChecks = {
   hoursComplete: true,
   assessmentsComplete: true,
@@ -131,6 +141,10 @@ describe('ClearanceService (trainer)', () => {
     clearance: { update: jest.fn() },
     clearance_status_history: { create: jest.fn() },
     batch: { findMany: jest.fn() },
+    enrollments: { findUniqueOrThrow: jest.fn() },
+    attendance: { findMany: jest.fn() },
+    competency: { findMany: jest.fn() },
+    trainee_outcome_status: { findMany: jest.fn() },
   };
   const service = new ClearanceService(prisma as never);
 
@@ -141,6 +155,13 @@ describe('ClearanceService (trainer)', () => {
         ? (arg as (tx: unknown) => unknown)(prisma)
         : Promise.all(arg as Promise<unknown>[]),
     );
+    // The figures beside the checks (T-45): no records unless a test sets them.
+    prisma.enrollments.findUniqueOrThrow.mockResolvedValue(
+      programWithHours(316),
+    );
+    prisma.attendance.findMany.mockResolvedValue([]);
+    prisma.competency.findMany.mockResolvedValue([]);
+    prisma.trainee_outcome_status.findMany.mockResolvedValue([]);
   });
 
   describe('listForTrainer', () => {
@@ -351,6 +372,132 @@ describe('ClearanceService (trainer)', () => {
           { id: BATCH_ID, batchName: 'Batch 1', programName: 'Welding' },
         ],
       });
+    });
+  });
+
+  describe('the figures beside the checks (T-45)', () => {
+    const open = () => {
+      prisma.request_form.findFirst.mockResolvedValue(ownedBy(TRAINER_USER));
+      prisma.request_form.findUniqueOrThrow.mockResolvedValue(detailRow());
+      return service.getForTrainer(TRAINER_USER, REQUEST_ID);
+    };
+
+    it('says there is nothing yet when no attendance or result exists', async () => {
+      const result = await open();
+
+      expect(result.evidence).toEqual({
+        attendance: {
+          sessionsRecorded: 0,
+          hoursCompleted: 0,
+          programHours: 316,
+          percentage: 0,
+        },
+        assessments: {
+          outcomesCompetent: 0,
+          outcomesTotal: 0,
+          competenciesCompetent: 0,
+          competenciesTotal: 0,
+        },
+      });
+    });
+
+    it('counts hours with the shared attendance rule: present and late count, absent and excused do not', async () => {
+      prisma.attendance.findMany.mockResolvedValue([
+        { status: 'PRESENT', training_session: { hours: '4.00' } },
+        { status: 'LATE', training_session: { hours: '3.75' } },
+        { status: 'ABSENT', training_session: { hours: '4.00' } },
+        { status: 'EXCUSED', training_session: { hours: '4.00' } },
+      ]);
+
+      const { evidence } = await open();
+
+      expect(evidence.attendance).toEqual({
+        sessionsRecorded: 4,
+        hoursCompleted: 7.75,
+        programHours: 316,
+        percentage: 2.45,
+      });
+    });
+
+    it('gives no percentage when the program has no total hours', async () => {
+      prisma.enrollments.findUniqueOrThrow.mockResolvedValue(
+        programWithHours(null),
+      );
+      prisma.attendance.findMany.mockResolvedValue([
+        { status: 'PRESENT', training_session: { hours: '4.00' } },
+      ]);
+
+      const { evidence } = await open();
+
+      expect(evidence.attendance.programHours).toBeNull();
+      expect(evidence.attendance.percentage).toBeNull();
+      expect(evidence.attendance.hoursCompleted).toBe(4);
+    });
+
+    it('counts outcomes graded Competent with the shared progress rule', async () => {
+      prisma.competency.findMany.mockResolvedValue([
+        {
+          competency_id: 'c1',
+          competency_category: { category_name: 'CORE' },
+          learning_outcome: [
+            { learning_outcome_id: 'o1' },
+            { learning_outcome_id: 'o2' },
+          ],
+        },
+        {
+          competency_id: 'c2',
+          competency_category: { category_name: 'BASIC' },
+          learning_outcome: [
+            { learning_outcome_id: 'o3' },
+            { learning_outcome_id: 'o4' },
+          ],
+        },
+      ]);
+      prisma.trainee_outcome_status.findMany.mockResolvedValue([
+        { learning_outcome_id: 'o1', status: 'PASSED' },
+        { learning_outcome_id: 'o2', status: 'PASSED' },
+        { learning_outcome_id: 'o3', status: 'FAILED' },
+        // A result for an outcome that is no longer active is not counted.
+        { learning_outcome_id: 'retired', status: 'PASSED' },
+      ]);
+
+      const { evidence } = await open();
+
+      expect(evidence.assessments).toEqual({
+        outcomesCompetent: 2,
+        outcomesTotal: 4,
+        competenciesCompetent: 1,
+        competenciesTotal: 2,
+      });
+    });
+
+    it("reads only this request's enrollment and the program's active competencies and outcomes", async () => {
+      await open();
+
+      expect(
+        prisma.enrollments.findUniqueOrThrow.mock.calls[0][0],
+      ).toMatchObject({ where: { id: 'e1' } });
+      expect(prisma.attendance.findMany.mock.calls[0][0]).toMatchObject({
+        where: { enrollment_id: 'e1' },
+      });
+      expect(
+        prisma.trainee_outcome_status.findMany.mock.calls[0][0],
+      ).toMatchObject({ where: { enrollment_id: 'e1' } });
+      expect(prisma.competency.findMany.mock.calls[0][0]).toMatchObject({
+        where: { program_id: 'p1', is_active: true },
+        select: { learning_outcome: { where: { is_active: true } } },
+      });
+    });
+
+    it('does not tick any check by itself', async () => {
+      prisma.attendance.findMany.mockResolvedValue([
+        { status: 'PRESENT', training_session: { hours: '316.00' } },
+      ]);
+
+      const result = await open();
+
+      expect(result.evidence.attendance.percentage).toBe(100);
+      expect(result.trainerChecks.hoursComplete).toBe(false);
     });
   });
 
