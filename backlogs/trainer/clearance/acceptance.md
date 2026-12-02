@@ -140,7 +140,7 @@ MP-67 AT-33 moved here. The "hours complete" check must be able to read hours co
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
 | CT-9 | The panel shows the whole form read-only: control number, trainee information, certificates requested (with the "Other" text), purpose, the student's certification date and the date requested | NOT STARTED | |
-| CT-10 | The panel shows the approval progress (Trainer, Registrar, Encoder, Release) and the history with who, when and any remark | NOT STARTED | |
+| CT-10 | The panel shows the approval progress (Trainer, Registrar, Encoder, Release) and the history with who, when and any remark | NOT STARTED | The history row wording is CT-26 |
 | CT-11 | The panel shows the four checks (hours and attendance, assessments, portfolio, tools and equipment) as boxes the trainer ticks | NOT STARTED | |
 
 ### Validate and Reject
@@ -171,6 +171,7 @@ MP-67 AT-33 moved here. The "hours complete" check must be able to read hours co
 | CT-23 | Backend and frontend lint, type-check and build pass with 0 problems. Unit tests cover validate, reject, a missing check, a missing reason, every wrong status, batch scope and concurrency | NOT STARTED | |
 | CT-24 | The existing Trainer withdrawal page, its endpoints and its tests are not affected | NOT STARTED | |
 | CT-25 | Above the checks, the side panel shows what the system already has for the first two, as information only (T-45), in a "Training hours" and an "Assessments" box laid out like the Registrar's "Enrollment fee" and "Trainee documents" boxes of the withdrawal (each says it is for information only): the completed hours from attendance with the program hours and the percentage (MP-67's shared hours function, so the same number as the Trainee Dashboard), and the learning outcomes graded Competent out of the total, with the competencies (MP-71's shared progress function). With no attendance or no outcomes it says so instead of showing 0. The figures never tick a box or block Validate. Portfolio and tools returned show no figure | BUILT | Added 2026-12-02 (T-45). Carries MP-67 AT-33 |
+| CT-26 | Each history row says what happened, not the next step: Submitted, Validated by the Trainer, Rejected by the Trainer, Validated by the Registrar, Rejected by the Registrar, Processed by the Encoder, Released by the Encoder, Cancelled by the trainee. Who rejected comes from the step the request was waiting at. The status badge and the progress keep "Waiting for …". The trainer panel and the trainee's clearance page use the same labels. The withdrawal history is not changed | BUILT | Added 2026-12-02 (T-47), from F-2 |
 
 ---
 
@@ -295,6 +296,13 @@ The test cases below were added on 2026-12-01 for the criteria that had no test 
 - **Steps:** Record the attendance and grades as the trainer on the Attendance and Grading pages. Open each request's side panel as the trainer. Open the first trainee's dashboard.
 - **Expected:** The hours count present and late only and equal the Trainee Dashboard's; the percentage is over the program hours. The outcomes show Competent out of the total. The third trainee's panel says no attendance is recorded and no outcomes are set up. Every check is still unticked. No sensitive data in the detail.
 - **Result (API run 2026-12-02, branch before commit, throwaway database, made-up accounts):** PASS (API). Attendance saved through the MP-67 endpoint for 3 days and grades through the MP-71 endpoint. Maria: 3 sessions, 8 of 316 hours (2.53 %), equal to her Trainee Dashboard (8); 2 of 4 outcomes Competent, 0 of 2 competencies; all checks unticked. Jose: 12 hours, 0 of 4 outcomes. Mark (no attendance, no outcomes set up): 0 sessions, 0 outcomes. No sensitive data. The screen text was not checked in a browser. Unit tests: 6 new (no records, the hours rule, no program hours, the outcome count with a retired outcome, the queries scoped to the enrollment and active rows, no box ticked)
+
+### TC-19: History rows say what happened
+- **AC:** CT-26 (T-47, finding F-2)
+- **Precondition:** A throwaway database. Requests in each state: waiting for the trainer, validated by the trainer, rejected by the trainer, registrar validated, processed, released and cancelled.
+- **Steps:** As the trainer, validate one request and reject another, then open both in Request history. As the trainee, open the same requests and a released and a cancelled one.
+- **Expected:** The rows read Submitted, Validated by the Trainer, Rejected by the Trainer, Validated by the Registrar, Processed by the Encoder, Released by the Encoder and Cancelled by the trainee, each with who and when and any remark. No history row reads "Waiting for …". The status badge still reads "Waiting for the Registrar" after the trainer validates. The trainer panel and the trainee page show the same label for the same row. The withdrawal history is unchanged.
+- **Result:** NOT RUN. Built 2026-12-02 (`caf7bfe`, `627fd0a`, `34ac803`); type check, lint and build pass and the throwaway app reloaded both pages. Not yet checked in a browser. The frontend has no unit test setup, so the labels have no automated test
 ---
 
 ## Test Run 2026-12-02 (API)
@@ -310,3 +318,4 @@ The test cases below were added on 2026-12-01 for the criteria that had no test 
 | ID | Finding | Severity | Suggested action |
 |----|---------|----------|------------------|
 | F-1 | A reject with no reason returns four messages: "remarks must be shorter than or equal to 1000 characters", "Remove the unsupported character", "A reason is required to reject a request", "remarks must be a string". Only the third applies. The validators run on a missing value because `@ValidateIf` lets the reject through | Low | **Fixed 2026-12-02** (decided by the ticket owner: stop at the first error for that field). The four rules are now one rule that checks them in order and reports only the first failure. Checked through the API on the throwaway database: no reason, empty and spaces give only "A reason is required to reject a request"; 1,001 characters, the NUL character and a number each give their own single message; the request unchanged. New unit test on the messages |
+| F-2 | Found 2026-12-02 by the ticket owner while testing the screen on the throwaway environment. After the trainer validates, the history row reads "Waiting for the Registrar", as if it were about the Registrar. The rows reused the status badge labels, which say what comes next, instead of what the person did. The data was right; only the label was wrong. The withdrawal history has the same wording | Low | **Fixed 2026-12-02 for the clearance only** (decided by the ticket owner, T-47): a history label for each row from its old and new status, used by the trainer panel and the trainee page. The withdrawal is left as it is. Test case TC-19 added, criterion CT-26 added |
