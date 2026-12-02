@@ -90,6 +90,13 @@ On 2026-12-01 the code was separated: MP-69 on `feature/MP-69` (PR #138), MP-71 
 
 Open questions for MP-69 and MP-71 are item 21 of `to-be-discussed.md`.
 
+## MP-67, Trainer Attendance (PR #151 into `dev`, added 2026-12-02)
+
+| ID | Type | Item | Detail |
+|----|------|------|--------|
+| O-55 | Done | The database did not protect `attendance_history` | Decided 2026-12-02 by the project leader (T-42): the database must block changes. Built in MP-67 as migration `20261204_attendance_history_kept` and checked on a throwaway database (`trainer/attendance/audit-dod.md` section 12). Not applied to Supabase |
+| O-56 | Tidy | Decision IDs T-28 and T-29 are used twice | On `feature/MP-67` they are attendance decisions. On `feature/MP61-trainer-clearance-validation` they are the clearance remark limit and the protected clearance history. Renumber the MP-61 ones when the second branch merges |
+
 ## Tracked elsewhere (existing)
 
 | ID | Type | Item | Detail |

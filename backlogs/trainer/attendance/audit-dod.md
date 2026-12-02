@@ -14,7 +14,7 @@
 
 ## Verdict
 
-**The three fixes work. No code blocker is left from this audit. Not ready to merge until a review and a user sign-off are done.**
+**The three fixes work. No code blocker is left from this audit. Not ready to merge until a review is done.** The UAT was accepted by the project leader on 2026-12-02 (T-41).
 
 Fixed and retested:
 
@@ -22,7 +22,7 @@ Fixed and retested:
 2. F-2: `schema.prisma` differs from `dev` only by the attendance additions. The extra drift line is gone.
 3. F-5: the page shows nothing from an earlier date while loading or after a failed load, ignores late answers, and loads the selected date after a save.
 
-Still open: no code review, no UAT sign-off, thin unit tests (F-3), one partial criterion (AT-27) and the low findings.
+Still open: no code review, thin unit tests (F-3), one partial criterion (AT-27) and the low findings.
 
 Acceptance Criteria: **49 PASS, 1 PARTIAL (AT-27), 0 NOT MET, 2 DEFERRED (AT-32, AT-33)** = 52. Test cases: **15 PASS, 2 PARTIAL** (17). UAT: **7 PASS** of 7 (audit run).
 
@@ -43,7 +43,7 @@ Acceptance Criteria: **49 PASS, 1 PARTIAL (AT-27), 0 NOT MET, 2 DEFERRED (AT-32,
 
 ## 2. Migration and database
 
-One migration: `20261123_trainer_attendance`.
+One migration at the time of this run: `20261123_trainer_attendance`. A second one, `20261204_attendance_history_kept`, was added on 2026-12-02 (T-42); see the follow-up below.
 
 | Check | Result |
 |---|---|
@@ -89,7 +89,7 @@ Neither `20261123_trainer_attendance` nor `20261202_grading` is applied. `traini
 | AT-21 | Reason for past sessions | PASS | API 400 without a reason; browser UAT-3 shows the message, then saves with a reason |
 | AT-22 | No-op save writes nothing | PASS | 200, history count unchanged, version unchanged |
 | AT-23 | History timeline | PASS | API newest first with the name; "View history" dialog on the page |
-| AT-24 | History cannot be changed | PASS | No update or delete route. Append-only by the application only, the database does not block it |
+| AT-24 | History cannot be changed | PASS | No update or delete route. Since 2026-12-02 (T-42) the database also refuses UPDATE, DELETE and TRUNCATE; see the T-42 follow-up below |
 | AT-25 | Delete empty session only | PASS | With rows 409, empty 200, again 404. The `SESSION_DELETED` row keeps batch and date |
 | AT-26 | Session list with last editor | PASS | "Last updated by Maria Santos" (API and browser) |
 | AT-27 | Missing days | PARTIAL | `ONGOING`: 40 missing weekdays, today excluded. A closed batch keeps listing days after its end date (282 extra), F-6 |
@@ -186,7 +186,7 @@ Page fix: each load has a number and answers to an earlier one are dropped; the 
 | Migration tested only on a throwaway database, drift checked | Done |
 | Nothing written to Supabase | Confirmed |
 | Reviewed and merged into `dev` | **NOT DONE** (PR #151 has no review) |
-| UAT accepted by a person | **NOT DONE** |
+| UAT accepted by a person | DONE: project leader, 2026-12-02 (T-41, `uat.md`) |
 
 ## 8. Product owner decisions
 
@@ -223,5 +223,30 @@ No new product decision. The ticket owner asked on 2026-12-01 for the three fixe
 ## 11. Release steps still open
 
 1. Review on PR #151.
-2. UAT by a person, recorded in `uat.md`.
-3. Apply the migration to Supabase only with the project leader's approval, after checking `training_session` is empty, and before the new code runs there. Then check row level security.
+2. ~~UAT by a person, recorded in `uat.md`.~~ Done 2026-12-02 by the project leader (T-41).
+3. Apply the two migrations (`20261123_trainer_attendance`, then `20261204_attendance_history_kept`) to Supabase only with the project leader's approval, after checking `training_session` is empty, and before the new code runs there. Then check row level security and the two `attendance_history` triggers.
+
+---
+
+## 12. Follow-up: database block on the attendance history (T-42), 2026-12-02
+
+The project leader decided after the UAT that the database must refuse changes to `attendance_history` (T-42). Added as migration `20261204_attendance_history_kept`. No application code changed.
+
+**Why a new migration and its own function.** `refuse_history_change` exists only from `20261201_competency_setup`, after `20261123_trainer_attendance`. And `attendance_history.session_id` is `ON DELETE SET NULL`: deleting an empty session (AT-25) makes the database update the history rows. Reusing `refuse_history_change` for UPDATE would have broken that delete. The new function `refuse_attendance_history_change` refuses every UPDATE and DELETE, except an update that comes from the foreign key action (nested trigger) and changes nothing but `session_id` to null. TRUNCATE uses `refuse_history_change`. The file is wrapped in `BEGIN` and `COMMIT`.
+
+How it was run: throwaway local PostgreSQL 17 cluster (port 55468), made-up rows, the backend built from the branch. Supabase was not used. The cluster was deleted afterwards.
+
+| Check | Result |
+|---|---|
+| 21 migrations on an empty database | PASS. Both triggers present. Drift against `schema.prisma`: TECH-03 lines only |
+| Upgrade: database before the migration, with a session, an attendance row and two history rows | PASS. Rows identical before and after (hash of every row) |
+| Direct `UPDATE` (a field, and `session_id` to null by hand), `DELETE`, `TRUNCATE`, `TRUNCATE ... CASCADE` | All refused: "The table attendance_history keeps its history". Rows unchanged |
+| Direct delete of an empty session | Allowed. Its history rows keep batch, date, hours, topics and reason; only `session_id` becomes null |
+| Migration fails part way (TRUNCATE trigger already there) | Rolled back: the new function and the first trigger are not left behind |
+| API, first save, status change, past correction with a reason | 200, history rows written (`RECORDED`, `HOURS_CHANGED`, `TOPICS_CHANGED`, `STATUS_CHANGED`, `REMARK_CHANGED`) |
+| API, delete a session with rows / an empty session / again (AT-25) | 409 / 200 / 404. The `SESSION_DELETED` row and the older rows are kept, readable through the history endpoint |
+| Backend `jest`, `prisma validate` | 308 of 308, 24 suites. Schema valid (no schema change) |
+
+Not run again: the browser UAT. The block does not change any screen; the screen path it touches (delete an empty session) was checked through the API.
+
+Known limit: a database role that can create triggers could still get round the block with a nested trigger of its own. The same is true of the other history tables.

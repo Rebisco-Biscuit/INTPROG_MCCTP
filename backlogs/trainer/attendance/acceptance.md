@@ -3,8 +3,8 @@
 | Field | Value |
 |-------|-------|
 | **Jira** | MP-67 |
-| **Type** | Feature (new Trainer page, new endpoints, one migration) |
-| **Status** | IN REVIEW (PR #151). Audit 2026-12-01 on `f3ea65d`: 49 PASS, 1 PARTIAL, 2 DEFERRED. Waiting for a review and a UAT sign-off. See `audit-dod.md` |
+| **Type** | Feature (new Trainer page, new endpoints, two migrations: `20261123_trainer_attendance` and `20261204_attendance_history_kept` (T-42)) |
+| **Status** | IN REVIEW (PR #151). Audit 2026-12-01 on `f3ea65d`: 49 PASS, 1 PARTIAL, 2 DEFERRED. UAT accepted by the project leader 2026-12-02. Waiting for a review. See `audit-dod.md` |
 | **Assignee** | Vince Jon Gonzalez (Jira default, reassign if needed) |
 | **Route** | `/trainer/attendance` (implemented and route-protected) |
 | **Backend** | `/api/trainer/attendance` (new) |
@@ -69,7 +69,7 @@ The page works on the trainer's own batches that are `ONGOING`.
 - **Deleting.** A session with attendance rows cannot be deleted. An empty session (saved by mistake with no rows) can.
 - **Stale save.** The save carries the version of the session the trainer loaded. If it changed, the API returns 409 and changes nothing. Two saves at the same moment give one winner.
 - **All or nothing.** The session, the attendance rows and the history rows are saved in one transaction.
-- **History.** Append-only. The application has no update or delete for it.
+- **History.** Append-only. The application has no update or delete for it, and the database refuses UPDATE, DELETE and TRUNCATE on `attendance_history` (T-42). The only change it allows is its own: setting `session_id` to null when an empty session is deleted.
 - **Print.** Done in the browser from the saved data on screen. Shows the saved session, not unsaved edits (a warning shows when there are unsaved changes).
 - **Export.** Only the trainer's own batches. Allowed for `ONGOING` and `CLOSED` batches (read-only data). Built on the server from the saved data and sent as a download, not stored. The file has names and system IDs, statuses, remarks and hours, **no contact number, address or other personal data**.
 - **Spreadsheet safety.** A remark or name that starts with `=`, `+`, `-` or `@` is written as plain text so it cannot run as a formula.
@@ -164,7 +164,7 @@ Time in and out, notifications to trainees about absences, an Admin or Registrar
 | AT-21 | Changing a session dated before today needs a reason of 5 to 500 characters. Without it the API returns 400. The same day needs no reason | PASS |  |
 | AT-22 | A save that changes nothing writes no history and no new `updated_at` | PASS |  |
 | AT-23 | The history timeline of a session shows each change newest first with who, when, old and new value and the reason | PASS | History timeline is available in the page; integration verified history contents |
-| AT-24 | History cannot be changed or deleted through the application. There is no update or delete route for it | PASS |  |
+| AT-24 | History cannot be changed or deleted through the application. There is no update or delete route for it. The database itself refuses UPDATE, DELETE and TRUNCATE on `attendance_history`; it only sets `session_id` to null when an empty session is deleted | PASS | Changed 2026-12-02 by T-42: was "by the application only". Migration `20261204_attendance_history_kept`, checked 2026-12-02 on a throwaway database (see `audit-dod.md`, T-42 follow-up) |
 | AT-25 | An empty session can be deleted and writes a `SESSION_DELETED` row. A session with attendance rows returns 409 on delete | PASS | Empty-session delete preserves batch/date in history; non-empty delete is rejected |
 
 ### Session list and summary
@@ -381,7 +381,7 @@ Full report: `audit-dod.md` (the 2026-11-27 run is in `audit-dod-2026-11-27.md`)
 
 - **Acceptance criteria: 46 PASS, 3 PARTIAL (AT-10, AT-27, AT-40), 3 DEFERRED (AT-32, AT-33, part of AT-34) = 52.** The earlier "49 PASS" counted AT-10, AT-27 and AT-40 as PASS.
 - **Test cases: 12 PASS, 5 PARTIAL (TC-03, TC-04, TC-06, TC-10, TC-11) = 17.** All were run on the audited commit.
-- **UAT: 7 PASS of 7**, audit run in a browser. No user sign-off yet.
+- **UAT: 7 PASS of 7**, audit run in a browser. Accepted by the project leader on 2026-12-02 (T-41).
 - **Not ready to merge:** PR #151 conflicts with `dev` in `schema.prisma` (F-1), the migration would leave `attendance_history` without row level security on Supabase (F-2), and `schema.prisma` carries unrelated changes (F-3).
 - **Migration:** not applied to Supabase. Nothing was written there.
 
