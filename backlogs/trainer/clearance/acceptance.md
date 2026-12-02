@@ -185,6 +185,7 @@ MP-67 AT-33 moved here. The "hours complete" check must be able to read hours co
 ### TC-02: Validate blocked when a check is missing
 - **Steps:** Open a request. Tick only three of the four. Try to validate (the button, then the API with one check false and with one check missing).
 - **Expected:** The button is disabled. The API returns 400 both times. Status unchanged. No history row.
+- **Result (API run 2026-12-02, `c9d065d`, throwaway database, made-up accounts):** PARTIAL. API part PASS: one check false and one check missing both 400 ("All four checks must be confirmed to validate…"); status unchanged, no history row. The disabled Validate button was not checked on the screen
 
 ### TC-03: Reject with a reason
 - **Steps:** Open a request. Click Reject. Try to confirm with no reason, then enter "Tools not returned" and confirm. Then, as the trainee, open the request.
@@ -193,20 +194,24 @@ MP-67 AT-33 moved here. The "hours complete" check must be able to read hours co
 ### TC-04: Reject by API without a reason
 - **Steps:** Send a reject with no remark, then with an empty remark.
 - **Expected:** 400 both times. Nothing changes.
+- **Result (API run 2026-12-02, `c9d065d`, throwaway database, made-up accounts):** PASS. No remark, an empty remark and spaces only: 400; a 1,001-character reason: 400 (T-43). Nothing changed. Finding F-1: the 400 lists four messages, of which only "A reason is required to reject a request" applies
 
 ### TC-05: Wrong status
 - **Precondition:** Requests in each of `TRAINER_VALIDATED`, `REGISTRAR_VALIDATED`, `PROCESSED`, `RELEASED`, `REJECTED`, `CANCELLED`.
 - **Steps:** Call validate and reject on each by API as the trainer.
 - **Expected:** 400 for every one. Nothing changes. No history row.
+- **Result (API run 2026-12-02, `c9d065d`, throwaway database, made-up accounts):** PASS. Validate and reject on `TRAINER_VALIDATED`, `REGISTRAR_VALIDATED`, `PROCESSED`, `RELEASED`, `REJECTED` and `CANCELLED`: 400 each ("Only a request that is waiting for the trainer can be validated or rejected"). Row and history count unchanged for all six
 
 ### TC-06: Batch scope
 - **Precondition:** Two trainers, each with a batch, and one request in each.
 - **Steps:** As trainer A, list the requests, search for the name of trainer B's trainee, and open trainer B's request by id.
 - **Expected:** Only A's request is listed. The search finds nothing of B's. Opening B's request by id returns 403.
+- **Result (API run 2026-12-02, `c9d065d`, throwaway database, made-up accounts):** PASS. As trainer A: a search for trainer B's trainee finds 0, the full list (19 rows) has none of B's, B's request returns 403 by id and 403 on validate (unchanged), a filter on B's batch returns 0 rows. Trainer B sees only their 1 request
 
 ### TC-07: Role access
 - **Steps:** Call every Trainer endpoint as Trainee, Registrar, Encoder and Admin, and with no token.
 - **Expected:** 403 for the four roles, 401 without a token. The four roles cannot open the page.
+- **Result (API run 2026-12-02, `c9d065d`, throwaway database, made-up accounts):** PARTIAL. API part PASS: 401 without a token on all 4 endpoints; 403 for Admin, Registrar, Encoder and Trainee on all 4 (16 calls); the request unchanged. Opening the page as the other roles was not checked
 
 ### TC-08: Request history and search
 - **Precondition:** A trainer with two requests waiting, one validated and one rejected.
@@ -217,6 +222,7 @@ MP-67 AT-33 moved here. The "hours complete" check must be able to read hours co
 - **Precondition:** A request in `PENDING_VALIDATION`.
 - **Steps:** Send the trainee's cancel and the trainer's validate for the same request at the same moment.
 - **Expected:** Exactly one wins. The loser gets 400. The status is either `CANCELLED` or `TRAINER_VALIDATED`, with exactly one matching history row. The same trainer validating twice from two tabs validates once.
+- **Result (API run 2026-12-02, `c9d065d`, throwaway database, made-up accounts):** PASS. Trainee cancel and trainer validate sent at the same moment: cancel 200, validate 400, final `CANCELLED` with exactly one matching history row. The same trainer validating twice at once: 200 and 400, validated once, one history row
 
 ### TC-10: Logs
 - **Note:** Needs the Registrar and Encoder steps (MP-62, MP-63). Until they are built, run it with the trainer's own validate and reject rows only.
@@ -233,6 +239,7 @@ The test cases below were added on 2026-12-01 for the criteria that had no test 
 - **Precondition:** A request from a trainee who has parents, a beneficiary and insurance on record.
 - **Steps:** As the trainer, call the list, the filter options and the detail of the request. Open the side panel.
 - **Expected:** No `password_hash` anywhere. The detail shows name, system ID, contact number, address, program, batch, certificate and purpose. No parents, beneficiary or insurance data in any response or on the screen.
+- **Result (API run 2026-12-02, `c9d065d`, throwaway database, made-up accounts):** PARTIAL. API part PASS: the detail, the list and the filter options have no password hash, parents, beneficiary (seeded with a recognisable ID number), insurance or birth date. The detail shows contact number, address, batch and purpose. Email is not shown. The seed had no insurance record, and the side panel was not checked on the screen
 
 ### TC-12: The list, its filters and the address
 - **AC:** CT-5, CT-6, CT-7
@@ -259,12 +266,14 @@ The test cases below were added on 2026-12-01 for the criteria that had no test 
   1. Validate with a remark of 1,001 characters, then of 1,000 (see open question 6).
   2. Validate with the four checks and also `status: RELEASED`, `trainerValidatedBy` set to another trainer, and Registrar and Encoder fields in the body.
 - **Expected:** 1,001 characters: 400, nothing changes. 1,000: saved. With the extra fields: status `TRAINER_VALIDATED`, `trainer_validated_by` is the logged-in trainer, the Registrar and Encoder fields stay empty.
+- **Result (API run 2026-12-02, `c9d065d`, throwaway database, made-up accounts):** PASS. 1,001-character remark: 400, nothing changed. 1,000 characters: saved. With `status: RELEASED`, another trainer as validator, and Registrar and Encoder fields in the body: saved as `TRAINER_VALIDATED` by the logged-in trainer; Registrar and Encoder fields stay empty, `finances_cleared` and `documents_submitted` false
 
 ### TC-15: All or nothing
 - **AC:** CT-19
 - **Precondition:** A throwaway database. A request in `PENDING_VALIDATION`.
 - **Steps:** Make the history insert fail (for example a temporary trigger on `clearance_status_history`), then validate. Remove the trigger and validate again.
 - **Expected:** The first validate fails and the request is still `PENDING_VALIDATION`, with no check saved and no history row. The second validate succeeds with exactly one history row.
+- **Result (API run 2026-12-02, `c9d065d`, throwaway database, made-up accounts):** PASS. A temporary trigger made the history insert fail for one request: 500 "Internal server error" (no SQL in the message), the request still `PENDING_VALIDATION`, no check and no history row saved. Trigger removed, validate again: saved with exactly one new history row
 
 ### TC-16: Quality and the withdrawal page
 - **AC:** CT-23, CT-24
@@ -276,3 +285,20 @@ The test cases below were added on 2026-12-01 for the criteria that had no test 
 - **Precondition:** A throwaway database with the MP-61 migration applied, and a request with at least one history row.
 - **Steps:** Directly in the database, try to UPDATE a history row, DELETE one and TRUNCATE the table. Then validate a request through the page.
 - **Expected:** All three are refused with "keeps its history". The validate still works and adds one history row. The migration applies cleanly to an empty database and to a copy of the Supabase structure, and if it fails part-way nothing is left behind (one transaction).
+- **Result (API run 2026-12-02, `c9d065d`, throwaway database, made-up accounts):** PARTIAL. The database refuses UPDATE, DELETE and TRUNCATE on `clearance_status_history` ("keeps its history: … is not allowed"). Validates after that still add one history row (API). All 22 migrations, with `20261205_clearance_history_kept`, apply to an empty database. Not run: a copy of the Supabase structure, a failure part-way, and the validate through the page
+
+---
+
+## Test Run 2026-12-02 (API)
+
+| Field | Value |
+|-------|-------|
+| **Commit** | `c9d065d` on `feature/MP61-trainer-clearance-validation` (after the merge of `dev`) |
+| **Where** | A throwaway local PostgreSQL 17 database with all 22 migrations, the branch's backend and frontend, made-up accounts. Supabase not touched |
+| **How** | Scripts calling the API, with database reads for the state before and after, and a temporary trigger for TC-15. Kept outside the repo |
+| **Result** | 41 checks, all PASS. TC-04, TC-05, TC-06, TC-09, TC-14, TC-15: PASS. TC-02, TC-07, TC-11, TC-17: PARTIAL (their screen or migration parts not run) |
+| **Not run** | TC-01, TC-03, TC-08, TC-10, TC-12, TC-13 (screen test cases), TC-16 (quality checks) |
+
+| ID | Finding | Severity | Suggested action |
+|----|---------|----------|------------------|
+| F-1 | A reject with no reason returns four messages: "remarks must be shorter than or equal to 1000 characters", "Remove the unsupported character", "A reason is required to reject a request", "remarks must be a string". Only the third applies. The validators run on a missing value because `@ValidateIf` lets the reject through | Low | Stop at the first failing rule for `remarks` (for example `stopAtFirstError` on that field, or check for a missing reason first) |
