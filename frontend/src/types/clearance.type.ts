@@ -128,6 +128,8 @@ export interface TrainerClearanceEvidence {
     percentage: number | null
   }
   assessments: {
+    /** Active outcomes with a result. 0 means nothing is graded yet. Missing from an older API. */
+    outcomesRecorded?: number
     outcomesCompetent: number
     outcomesTotal: number
     competenciesCompetent: number
