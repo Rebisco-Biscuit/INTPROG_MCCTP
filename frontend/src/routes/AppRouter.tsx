@@ -43,6 +43,7 @@ const RegistrarPaymentsPage = lazy(() => import('../pages/users/registrar/Regist
 const AdminRequirementsPage = lazy(() => import('../pages/users/admin/requirements/AdminRequirementsPage'))
 const RegistrarRequirementsPage = lazy(() => import('../pages/users/registrar/requirements/RegistrarRequirementsPage'))
 const RegistrarWithdrawalPage = lazy(() => import('../pages/users/registrar/withdrawal/RegistrarWithdrawalPage'))
+const RegistrarClearancePage = lazy(() => import('../pages/users/registrar/clearance/RegistrarClearancePage'))
 const AdminWithdrawalPage = lazy(() => import('../pages/users/admin/withdrawal/AdminWithdrawalPage'))
 const RegistrarUniformDistributionPage = lazy(() => import('../pages/users/registrar/uniform-distribution/RegistrarUniformDistributionPage'),)
 
@@ -287,6 +288,17 @@ return ( <Routes>
       <ProtectedRoute allowedRoles={['REGISTRAR']}>
         <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading withdrawal requests...</div>}>
           <RegistrarWithdrawalPage />
+        </Suspense>
+      </ProtectedRoute>
+    }
+  />
+
+  <Route
+    path="/registrar/clearance-requests"
+    element={
+      <ProtectedRoute allowedRoles={['REGISTRAR']}>
+        <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading clearance requests...</div>}>
+          <RegistrarClearancePage />
         </Suspense>
       </ProtectedRoute>
     }

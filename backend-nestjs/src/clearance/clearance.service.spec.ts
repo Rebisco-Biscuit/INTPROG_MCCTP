@@ -4,7 +4,10 @@ import {
   ForbiddenException,
   InternalServerErrorException,
 } from '@nestjs/common';
-import { clearance_request_status_enum as Status } from '../generated/prisma/client';
+import {
+  clearance_request_status_enum as Status,
+  Prisma,
+} from '../generated/prisma/client';
 import { ClearanceService } from './clearance.service';
 
 const USER_ID = '11111111-1111-4111-8111-111111111111';
@@ -290,6 +293,180 @@ describe('ClearanceService (trainee)', () => {
         InternalServerErrorException,
       );
       expect(prisma.request_form.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('ClearanceService (registrar)', () => {
+    const prisma = {
+      $transaction: jest.fn(),
+      request_form: {
+        findUnique: jest.fn(),
+        updateMany: jest.fn(),
+        findMany: jest.fn(),
+        count: jest.fn(),
+      },
+      clearance: { update: jest.fn() },
+      clearance_status_history: { create: jest.fn() },
+    };
+    const service = new ClearanceService(prisma as never);
+    const requestId = '55555555-5555-4555-8555-555555555555';
+    const registrarId = '66666666-6666-4666-8666-666666666666';
+    const validDecision = {
+      action: 'VALIDATE' as const,
+      surrenderedId: true,
+      financesCleared: true,
+      documentsSubmitted: true,
+    };
+
+    beforeEach(() => {
+      jest.resetAllMocks();
+      prisma.$transaction.mockImplementation((arg: unknown) =>
+        typeof arg === 'function'
+          ? (arg as (tx: unknown) => unknown)(prisma)
+          : Promise.all(arg as Promise<unknown>[]),
+      );
+      prisma.request_form.findUnique.mockResolvedValue({ id: requestId });
+      prisma.request_form.updateMany.mockResolvedValue({ count: 1 });
+      prisma.request_form.findMany.mockResolvedValue([]);
+      prisma.request_form.count.mockResolvedValue(0);
+      prisma.clearance.update.mockResolvedValue({});
+      prisma.clearance_status_history.create.mockResolvedValue({});
+      jest.spyOn(service, 'getForRegistrar').mockResolvedValue({} as never);
+    });
+
+    it('requires all three registrar checks before validating', async () => {
+      await expect(
+        service.registrarDecide(registrarId, requestId, {
+          ...validDecision,
+          financesCleared: false,
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(prisma.request_form.updateMany).not.toHaveBeenCalled();
+      expect(prisma.clearance_status_history.create).not.toHaveBeenCalled();
+    });
+
+    it('searches every word instead of ignoring terms beyond the fifth', async () => {
+      await service.listForRegistrar(registrarId, {
+        search: 'one two three four five six',
+      });
+
+      const [query] = prisma.request_form.findMany.mock.calls[0] as [
+        { where: Prisma.request_formWhereInput },
+      ];
+      expect(query.where.AND).toHaveLength(6);
+    });
+
+    it('validates to CLEARED and writes one history row in the same transaction', async () => {
+      await service.registrarDecide(registrarId, requestId, validDecision);
+
+      expect(prisma.request_form.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: requestId,
+          pipeline_status: Status.TRAINER_VALIDATED,
+        },
+        data: { pipeline_status: Status.REGISTRAR_VALIDATED },
+      });
+      expect(prisma.clearance.update).toHaveBeenCalledWith({
+        where: { request_form_id: requestId },
+        data: expect.objectContaining({
+          clearance_status: 'CLEARED',
+          surrendered_id: true,
+          finances_cleared: true,
+          documents_submitted: true,
+          registrar_validated_by: registrarId,
+          registrar_validated_at: expect.any(Date) as Date,
+          registrar_remarks: null,
+        }) as object,
+      });
+      expect(prisma.clearance_status_history.create).toHaveBeenCalledWith({
+        data: {
+          request_form_id: requestId,
+          old_status: Status.TRAINER_VALIDATED,
+          new_status: Status.REGISTRAR_VALIDATED,
+          changed_by: registrarId,
+          remarks: null,
+        },
+      });
+    });
+
+    it('rejects with NOT_CLEARED and stores the reason and unchecked items', async () => {
+      await service.registrarDecide(registrarId, requestId, {
+        action: 'REJECT',
+        surrenderedId: false,
+        financesCleared: false,
+        documentsSubmitted: true,
+        remarks: 'Fees are not settled',
+      });
+
+      expect(prisma.clearance.update).toHaveBeenCalledWith({
+        where: { request_form_id: requestId },
+        data: expect.objectContaining({
+          clearance_status: 'NOT_CLEARED',
+          surrendered_id: false,
+          finances_cleared: false,
+          documents_submitted: true,
+          registrar_remarks: 'Fees are not settled',
+        }) as object,
+      });
+      expect(prisma.clearance_status_history.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          new_status: Status.REJECTED,
+          remarks: 'Fees are not settled',
+        }) as object,
+      });
+    });
+
+    it.each([
+      'PENDING_VALIDATION',
+      'REGISTRAR_VALIDATED',
+      'PROCESSED',
+      'RELEASED',
+      'REJECTED',
+      'CANCELLED',
+    ])('does not decide a request in %s', async (currentStatus) => {
+      prisma.request_form.findUnique.mockResolvedValue({
+        id: requestId,
+        pipeline_status: currentStatus,
+      });
+      prisma.request_form.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(
+        service.registrarDecide(registrarId, requestId, validDecision),
+      ).rejects.toThrow(BadRequestException);
+      expect(prisma.request_form.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: requestId,
+            pipeline_status: Status.TRAINER_VALIDATED,
+          },
+        }) as object,
+      );
+      expect(prisma.clearance.update).not.toHaveBeenCalled();
+      expect(prisma.clearance_status_history.create).not.toHaveBeenCalled();
+    });
+
+    it('allows only one of two concurrent registrar decisions to win', async () => {
+      let waiting = true;
+      prisma.request_form.updateMany.mockImplementation(async ({ where }) => {
+        if (waiting && where.pipeline_status === Status.TRAINER_VALIDATED) {
+          waiting = false;
+          return { count: 1 };
+        }
+        return { count: 0 };
+      });
+
+      const results = await Promise.allSettled([
+        service.registrarDecide(registrarId, requestId, validDecision),
+        service.registrarDecide(registrarId, requestId, validDecision),
+      ]);
+
+      expect(
+        results.filter((result) => result.status === 'fulfilled'),
+      ).toHaveLength(1);
+      expect(
+        results.filter((result) => result.status === 'rejected'),
+      ).toHaveLength(1);
+      expect(prisma.clearance_status_history.create).toHaveBeenCalledTimes(1);
     });
   });
 

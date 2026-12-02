@@ -455,7 +455,7 @@ const sidebarConfig: Record<
           },
           {
             label: 'Clearance',
-            path: '/registrar/clearance',
+            path: '/registrar/clearance-requests',
             icon: 'fa-solid fa-clipboard-check',
           },
           {
