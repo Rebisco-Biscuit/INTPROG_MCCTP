@@ -21,19 +21,29 @@ import {
   ATTENDANCE_STATUSES,
 } from "./attendance.constants";
 
-const today = new Intl.DateTimeFormat("en-CA", {
+const manilaDate = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Manila",
   year: "numeric",
   month: "2-digit",
   day: "2-digit",
-}).format(new Date());
+});
+
+// Today in Manila, read at the moment it is needed. The page can stay open
+// past midnight, and the server decides what a past session is by this date.
+function manilaToday() {
+  return manilaDate.format(new Date());
+}
+
+// How often an open page checks whether the date has changed.
+const TODAY_CHECK_MS = 30_000;
 
 export default function TrainerAttendancePage() {
+  const [today, setToday] = useState(manilaToday);
   const [batches, setBatches] = useState<
     Awaited<ReturnType<typeof trainerApi.attendanceBatches>>
   >([]);
   const [batchId, setBatchId] = useState("");
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(manilaToday);
   const [detail, setDetail] = useState<AttendanceDetail | null>(null);
   const [entries, setEntries] = useState<AttendanceEntry[]>([]);
   const [hours, setHours] = useState(0);
@@ -58,7 +68,7 @@ export default function TrainerAttendancePage() {
   const [loadingHistory, setLoadingHistory] = useState(false);
   // The batch and date last asked for, and the number of that load. Answers to
   // an earlier load are ignored.
-  const selection = useRef({ batchId: "", date: today });
+  const selection = useRef({ batchId: "", date: manilaToday() });
   const latestLoad = useRef(0);
 
   const loadSession = useCallback(
@@ -137,6 +147,21 @@ export default function TrainerAttendancePage() {
   const reloadSelected = () =>
     loadSession(selection.current.batchId, selection.current.date);
 
+  // Keep today current while the page is open: on a timer, and as soon as the
+  // trainer comes back to the tab. The date picker limit and the reason box
+  // for a past session follow it.
+  useEffect(() => {
+    const refresh = () => setToday(manilaToday());
+    const timer = window.setInterval(refresh, TODAY_CHECK_MS);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const requestedBatch = params.get("batch");
@@ -151,7 +176,7 @@ export default function TrainerAttendancePage() {
           const selectedDate =
             requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate)
               ? requestedDate
-              : today;
+              : manilaToday();
           setBatchId(selected.id);
           setDate(selectedDate);
           void loadSession(
@@ -231,6 +256,16 @@ export default function TrainerAttendancePage() {
   const save = async () => {
     if (!detail || entries.some((entry) => !entry.status)) {
       setError("Every enrolled trainee must have a status before saving.");
+      return;
+    }
+    // The date may have changed since the timer last looked. A session that
+    // just became a past one needs a reason, so show the box first.
+    const now = manilaToday();
+    setToday(now);
+    if (date < now && reason.trim().length < ATTENDANCE_LIMITS.minCorrectionReasonLength) {
+      setError(
+        `This session is now in the past. Give a reason of at least ${ATTENDANCE_LIMITS.minCorrectionReasonLength} characters.`,
+      );
       return;
     }
     setSaving(true);

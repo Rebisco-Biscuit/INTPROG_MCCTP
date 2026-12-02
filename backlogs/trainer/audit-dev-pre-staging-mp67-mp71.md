@@ -129,7 +129,7 @@ Not rerun one by one in this audit; the end-to-end script covers their API paths
 ## 9. Release steps still open
 
 1. ~~Decide R-11~~: wrapped 2026-12-02 (section 10).
-2. Decide R-3 and R-4: fix before `main`, or accept.
+2. ~~Decide R-3 and R-4~~: fixed 2026-12-02 (section 12).
 3. ~~Apply the three migrations to Supabase~~: done 2026-12-02 (section 11).
 4. Promote `dev` to `staging` (trial merge clean).
 5. Jira: MP-67 comment still says 49 PASS (MP-67 F-12).
@@ -163,3 +163,16 @@ Approved by the project leader ("okay go apply the migration", 2026-12-02). Run 
 | 6 | Block in practice (each in a transaction rolled back) | TRUNCATE refused on `attendance_history` and `outcome_assessment_history` |
 
 O-61 is Done. Next: promote `dev` to `staging`.
+
+## 12. Follow-up: R-3 and R-4 fixed, 2026-12-02
+
+The project leader decided to fix both before `staging`. Branch `fix/attendance-hours-and-today`.
+
+| Finding | Fix | Checked |
+|---|---|---|
+| R-3 suggested hours refused | `suggestedSessionHours` in `attendance.constants.ts`: the schedule length rounded to the nearest 0.25 hour, at least 0.25 when the class has any time, at most 24. No scheduled time stays 0, so the trainer enters the hours (AT-12) | New unit test: 08:00 to 11:50 gives 3.75; every length from 1 minute to 24 hours gives an hour count the save accepts |
+| R-4 page keeps today | `TrainerAttendancePage.tsx` reads Manila today when it is needed: a state refreshed every 30 seconds and when the trainer comes back to the tab, used by the date picker limit and the reason box. Save reads the date again and, for a session that has just become a past one, asks for the reason before sending | Type check, lint and build. Not run in a browser over midnight |
+
+Engineering checks after the fix: backend lint 0 problems, type check, 309 of 309 tests (24 suites); frontend lint, type check, build. No migration, no package change.
+
+MP-67 is now **49 PASS, 1 PARTIAL (AT-27), 2 DEFERRED**. O-58 and O-59 are Done.
