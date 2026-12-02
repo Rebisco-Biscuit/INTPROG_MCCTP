@@ -26,3 +26,14 @@ export async function request<T>(path: string, method = 'GET', input?: object): 
   }
   return body as T
 }
+
+/** A file from the API, such as a CSV export. */
+export async function requestFile(path: string): Promise<Blob> {
+  const response = await apiFetch(`${API_URL}/trainer${path}`, { cache: 'no-store' })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    const message = Array.isArray(body?.message) ? body.message.join(', ') : body?.message
+    throw new TrainerApiError(message ?? 'The file could not be downloaded.', response.status)
+  }
+  return response.blob()
+}

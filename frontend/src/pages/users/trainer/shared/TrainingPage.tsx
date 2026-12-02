@@ -12,7 +12,7 @@ interface PageTools {
   showToast: (message: string) => void
 }
 
-/** The frame of a training page. */
+/** The frame shared by the Competencies and Grading pages. */
 export default function TrainingPage({
   title,
   description,
