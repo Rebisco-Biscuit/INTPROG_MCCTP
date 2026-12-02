@@ -49,6 +49,8 @@ export interface DashboardAttendanceRecord {
 export interface DashboardAttendance {
   counts: Record<attendance_status_enum, number>;
   totalSessions: number;
+  hoursCompleted: number;
+  totalTrainingHours: number | null;
   attendancePercentage: number | null;
   recent: DashboardAttendanceRecord[];
 }
