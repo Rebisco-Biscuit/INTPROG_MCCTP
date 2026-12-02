@@ -1,3 +1,6 @@
+-- All or nothing: if any statement fails, none of the changes stay.
+BEGIN;
+
 ALTER TABLE "training_session"
   ADD COLUMN "hours" DECIMAL(5,2) NOT NULL,
   ADD COLUMN "updated_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -76,3 +79,5 @@ CREATE INDEX "idx_attendance_history_batch_date"
 -- as the table owner. This migration can be applied after the one that enables it
 -- on the existing tables, so the new table turns it on itself.
 ALTER TABLE "attendance_history" ENABLE ROW LEVEL SECURITY;
+
+COMMIT;

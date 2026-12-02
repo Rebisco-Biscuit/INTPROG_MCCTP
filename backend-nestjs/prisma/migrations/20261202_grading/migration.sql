@@ -1,5 +1,8 @@
 -- Grading: the current results and the append-only attempt history.
 
+-- All or nothing: if any statement fails, none of the changes stay.
+BEGIN;
+
 -- CreateEnum
 CREATE TYPE "assessment_method_enum" AS ENUM ('WRITTEN', 'PRACTICAL', 'ORAL');
 
@@ -52,3 +55,5 @@ FOR EACH ROW EXECUTE FUNCTION "refuse_history_change"();
 CREATE TRIGGER "outcome_assessment_history_no_truncate"
 BEFORE TRUNCATE ON "outcome_assessment_history"
 FOR EACH STATEMENT EXECUTE FUNCTION "refuse_history_change"();
+
+COMMIT;
