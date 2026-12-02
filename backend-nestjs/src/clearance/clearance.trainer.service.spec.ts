@@ -106,10 +106,31 @@ function detailRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
-/** What assertTrainerOwns reads: the request's batch and that batch's trainer. */
-function ownedBy(userId: string) {
-  return { enrollments: { batch: { trainer: { user_id: userId } } } };
+/**
+ * What assertTrainerOwns reads: the request's batch, that batch's trainer, and
+ * whether the logged-in trainer decided the request.
+ */
+function ownedBy(userId: string, decidedByCaller = false) {
+  return {
+    enrollments: { batch: { trainer: { user_id: userId } } },
+    status_history: decidedByCaller ? [{ id: 'h-decision' }] : [],
+  };
 }
+
+/** The trainer's own decision row: out of PENDING_VALIDATION, by this trainer. */
+const OWN_DECISION = {
+  changed_by: TRAINER_USER,
+  old_status: Status.PENDING_VALIDATION,
+  new_status: { in: [Status.TRAINER_VALIDATED, Status.REJECTED] },
+};
+
+/** Requests from the trainer's current batches, or ones they decided (#4). */
+const READ_SCOPE = {
+  OR: [
+    { enrollments: { batch: { trainer: { user_id: TRAINER_USER } } } },
+    { status_history: { some: OWN_DECISION } },
+  ],
+};
 
 /** What trainerEvidence reads first: the program of the request's batch. */
 function programWithHours(hours: number | null) {
@@ -184,7 +205,8 @@ describe('ClearanceService (trainer)', () => {
 
       expect(findArgs().where).toEqual({
         pipeline_status: Status.PENDING_VALIDATION,
-        enrollments: { batch: { trainer: { user_id: TRAINER_USER } } },
+        AND: [READ_SCOPE],
+        enrollments: {},
       });
       expect(findArgs().orderBy).toEqual([
         { requested_at: 'asc' },
@@ -218,7 +240,8 @@ describe('ClearanceService (trainer)', () => {
 
       expect(findArgs().where).toEqual({
         pipeline_status: { not: null },
-        enrollments: { batch: { trainer: { user_id: TRAINER_USER } } },
+        AND: [READ_SCOPE],
+        enrollments: {},
       });
       expect(findArgs().orderBy[0]).toEqual({ requested_at: 'desc' });
     });
@@ -266,7 +289,28 @@ describe('ClearanceService (trainer)', () => {
       await service.listForTrainer(TRAINER_USER, { batchId: BATCH_ID });
 
       expect(findArgs().where.enrollments).toEqual({
-        batch: { trainer: { user_id: TRAINER_USER }, id: BATCH_ID },
+        batch: { id: BATCH_ID },
+      });
+      expect(findArgs().where.AND).toEqual([READ_SCOPE]);
+    });
+
+    it('keeps the requests a trainer decided after their batch moved to another trainer (#4)', async () => {
+      await service.listForTrainer(TRAINER_USER, { status: 'DECIDED' });
+
+      expect(findArgs().where.AND).toEqual([READ_SCOPE]);
+      expect(findArgs().where.status_history).toEqual({ some: OWN_DECISION });
+      // No condition on the current trainer outside the scope.
+      expect(findArgs().where.enrollments).toEqual({});
+    });
+
+    it("reads this trainer's own newest decision row for the list (#7)", async () => {
+      await service.listForTrainer(TRAINER_USER, {});
+
+      expect(findArgs().select.status_history).toEqual({
+        where: OWN_DECISION,
+        orderBy: [{ changed_at: 'desc' }, { id: 'desc' }],
+        select: { new_status: true, changed_at: true, changed_by: true },
+        take: 1,
       });
     });
 
@@ -276,12 +320,11 @@ describe('ClearanceService (trainer)', () => {
       });
 
       const enrollments = findArgs().where.enrollments as {
-        batch: unknown;
+        batch?: unknown;
         trainee: { users: { AND: { OR: unknown[] }[] } };
       };
-      expect(enrollments.batch).toEqual({
-        trainer: { user_id: TRAINER_USER },
-      });
+      expect(enrollments.batch).toBeUndefined();
+      expect(findArgs().where.AND).toEqual([READ_SCOPE]);
       const and = enrollments.trainee.users.AND;
       expect(and).toHaveLength(5);
       expect(and[0].OR).toEqual([
@@ -393,6 +436,7 @@ describe('ClearanceService (trainer)', () => {
           percentage: 0,
         },
         assessments: {
+          outcomesRecorded: 0,
           outcomesCompetent: 0,
           outcomesTotal: 0,
           competenciesCompetent: 0,
@@ -464,10 +508,36 @@ describe('ClearanceService (trainer)', () => {
       const { evidence } = await open();
 
       expect(evidence.assessments).toEqual({
+        // o1, o2 and o3 have a result; the retired outcome does not count.
+        outcomesRecorded: 3,
         outcomesCompetent: 2,
         outcomesTotal: 4,
         competenciesCompetent: 1,
         competenciesTotal: 2,
+      });
+    });
+
+    it('counts no outcome as recorded when the program has outcomes and nothing is graded yet (#5)', async () => {
+      prisma.competency.findMany.mockResolvedValue([
+        {
+          competency_id: 'c1',
+          competency_category: { category_name: 'CORE' },
+          learning_outcome: [
+            { learning_outcome_id: 'o1' },
+            { learning_outcome_id: 'o2' },
+          ],
+        },
+      ]);
+      prisma.trainee_outcome_status.findMany.mockResolvedValue([
+        { learning_outcome_id: 'o1', status: 'NOT_YET_ASSESSED' },
+      ]);
+
+      const { evidence } = await open();
+
+      expect(evidence.assessments).toMatchObject({
+        outcomesRecorded: 0,
+        outcomesCompetent: 0,
+        outcomesTotal: 2,
       });
     });
 
@@ -571,6 +641,17 @@ describe('ClearanceService (trainer)', () => {
         service.getForTrainer(TRAINER_USER, REQUEST_ID),
       ).rejects.toThrow(ForbiddenException);
       expect(prisma.request_form.findUniqueOrThrow).not.toHaveBeenCalled();
+    });
+
+    it('a trainer can still open a request they decided after the batch moved to another trainer (#4)', async () => {
+      prisma.request_form.findFirst.mockResolvedValue(
+        ownedBy(OTHER_TRAINER_USER, true),
+      );
+      prisma.request_form.findUniqueOrThrow.mockResolvedValue(detailRow());
+
+      await expect(
+        service.getForTrainer(TRAINER_USER, REQUEST_ID),
+      ).resolves.toMatchObject({ id: REQUEST_ID });
     });
   });
 
@@ -723,6 +804,20 @@ describe('ClearanceService (trainer)', () => {
       ).rejects.toThrow(ForbiddenException);
       expect(prisma.request_form.updateMany).not.toHaveBeenCalled();
       expect(prisma.clearance_status_history.create).not.toHaveBeenCalled();
+    });
+
+    it('a trainer who decided earlier cannot act once the batch moved to another trainer (#4)', async () => {
+      prisma.request_form.findFirst.mockResolvedValue(
+        ownedBy(OTHER_TRAINER_USER, true),
+      );
+
+      await expect(
+        service.decideByTrainer(TRAINER_USER, REQUEST_ID, {
+          decision: 'REJECT',
+          remarks: 'No',
+        }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(prisma.request_form.updateMany).not.toHaveBeenCalled();
     });
 
     it('404 for a request that does not exist', async () => {
