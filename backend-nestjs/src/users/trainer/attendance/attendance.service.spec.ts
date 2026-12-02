@@ -14,6 +14,12 @@ import {
   attendanceCountsTowardHours,
   completedAttendancePercentage,
 } from '../../../common/attendance/attendance-hours';
+import {
+  MAX_SESSION_HOURS,
+  MIN_SESSION_HOURS,
+  SESSION_HOURS_STEP,
+  suggestedSessionHours,
+} from './attendance.constants';
 import { AttendanceController } from './attendance.controller';
 import { AttendanceService } from './attendance.service';
 import { SaveAttendanceDto } from './dto/save-attendance.dto';
@@ -29,6 +35,24 @@ describe('trainer attendance', () => {
     expect(completedAttendancePercentage(400, 300)).toBe(100);
     expect(completedAttendancePercentage(12, null)).toBeNull();
     expect(completedAttendancePercentage(12, 0)).toBeNull();
+  });
+
+  it('suggests session hours that the save accepts', () => {
+    // 08:00 to 11:50 is 3.83 hours: suggested as 3.75, on the 0.25 step.
+    expect(suggestedSessionHours(230 / 60)).toBe(3.75);
+    expect(suggestedSessionHours(4)).toBe(4);
+    expect(suggestedSessionHours(4 + 8 / 60)).toBe(4.25);
+    // A very short class still suggests one step, never 0.
+    expect(suggestedSessionHours(5 / 60)).toBe(0.25);
+    // No scheduled time: 0, so the trainer enters the hours.
+    expect(suggestedSessionHours(0)).toBe(0);
+    expect(suggestedSessionHours(30)).toBe(24);
+    for (let minutes = 1; minutes <= 24 * 60; minutes++) {
+      const hours = suggestedSessionHours(minutes / 60);
+      expect((hours / SESSION_HOURS_STEP) % 1).toBe(0);
+      expect(hours).toBeGreaterThanOrEqual(MIN_SESSION_HOURS);
+      expect(hours).toBeLessThanOrEqual(MAX_SESSION_HOURS);
+    }
   });
 
   it('resolves batch ownership through the trainer user relation', async () => {

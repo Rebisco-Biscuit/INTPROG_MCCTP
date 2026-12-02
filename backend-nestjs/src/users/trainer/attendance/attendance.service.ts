@@ -14,7 +14,11 @@ import {
 import { completedAttendancePercentage } from '../../../common/attendance/attendance-hours';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { SaveAttendanceDto } from './dto/save-attendance.dto';
-import { isHoursCompleted, SESSION_HOURS_STEP } from './attendance.constants';
+import {
+  isHoursCompleted,
+  SESSION_HOURS_STEP,
+  suggestedSessionHours,
+} from './attendance.constants';
 
 const DAY_NAMES = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'] as const;
 
@@ -948,15 +952,17 @@ export class AttendanceService {
 
   private defaultHours(batch: TrainerBatch, date: Date) {
     const day = DAY_NAMES[date.getUTCDay()];
-    return batch.programs.program_schedule
-      .filter((schedule) => schedule.days.includes(day))
-      .reduce(
-        (hours, schedule) =>
-          hours +
-          (schedule.end_time.getTime() - schedule.start_time.getTime()) /
-            3600000,
-        0,
-      );
+    return suggestedSessionHours(
+      batch.programs.program_schedule
+        .filter((schedule) => schedule.days.includes(day))
+        .reduce(
+          (hours, schedule) =>
+            hours +
+            (schedule.end_time.getTime() - schedule.start_time.getTime()) /
+              3600000,
+          0,
+        ),
+    );
   }
 
   private batchSummary(batch: TrainerBatch) {
