@@ -30,3 +30,20 @@ export const MAX_OTHER_LENGTH = 100;
 
 /** Printed on the paper form: "Control No.: MCCTEST00____". */
 export const CONTROL_NUMBER_PREFIX = 'MCCTEST00';
+
+/** The trainer's remark on validate and reason on reject (decision T-43). */
+export const TRAINER_REMARKS_MAX = 1000;
+
+/**
+ * The views of the trainer's list. Left out, the list shows what waits for the
+ * trainer. `DECIDED` is the trainer's Request history: what this trainer
+ * already validated or rejected.
+ */
+export const TRAINER_CLEARANCE_VIEWS = [
+  'WAITING',
+  'ALL',
+  'VALIDATED_BY_ME',
+  'REJECTED_BY_ME',
+  'DECIDED',
+] as const;
+export type TrainerClearanceView = (typeof TRAINER_CLEARANCE_VIEWS)[number];

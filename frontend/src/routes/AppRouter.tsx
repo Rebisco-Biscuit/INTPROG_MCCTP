@@ -20,6 +20,7 @@ import AdminImportDataPage from '../pages/users/admin/import-data/AdminImportDat
 import TrainerDashboard from '../pages/users/trainer/TrainerDashboard'
 import TrainerAnnouncementsPage from '../pages/users/trainer/announcements/TrainerAnnouncementsPage'
 import TrainerWithdrawalPage from '../pages/users/trainer/withdrawal/TrainerWithdrawalPage'
+import TrainerClearancePage from '../pages/users/trainer/clearance/TrainerClearancePage'
 import TrainerAttendancePage from '../pages/users/trainer/attendance/TrainerAttendancePage'
 import TrainerClassesPage from '../pages/users/trainer/classes/TrainerClassesPage'
 import TrainerGradesPage from '../pages/users/trainer/grades/TrainerGradesPage'
@@ -43,6 +44,7 @@ const RegistrarPaymentsPage = lazy(() => import('../pages/users/registrar/Regist
 const AdminRequirementsPage = lazy(() => import('../pages/users/admin/requirements/AdminRequirementsPage'))
 const RegistrarRequirementsPage = lazy(() => import('../pages/users/registrar/requirements/RegistrarRequirementsPage'))
 const RegistrarWithdrawalPage = lazy(() => import('../pages/users/registrar/withdrawal/RegistrarWithdrawalPage'))
+const RegistrarClearancePage = lazy(() => import('../pages/users/registrar/clearance/RegistrarClearancePage'))
 const AdminWithdrawalPage = lazy(() => import('../pages/users/admin/withdrawal/AdminWithdrawalPage'))
 const RegistrarUniformDistributionPage = lazy(() => import('../pages/users/registrar/uniform-distribution/RegistrarUniformDistributionPage'),)
 
@@ -293,6 +295,17 @@ return ( <Routes>
   />
 
   <Route
+    path="/registrar/clearance-requests"
+    element={
+      <ProtectedRoute allowedRoles={['REGISTRAR']}>
+        <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading clearance requests...</div>}>
+          <RegistrarClearancePage />
+        </Suspense>
+      </ProtectedRoute>
+    }
+  />
+
+  <Route
     path="/registrar/uniform-distribution"
     element={
       <ProtectedRoute allowedRoles={['REGISTRAR']}>
@@ -424,6 +437,14 @@ return ( <Routes>
     element={
       <ProtectedRoute allowedRoles={['TRAINER']}>
         <TrainerWithdrawalPage />
+      </ProtectedRoute>
+    }
+  />
+  <Route
+    path="/trainer/clearance-requests"
+    element={
+      <ProtectedRoute allowedRoles={['TRAINER']}>
+        <TrainerClearancePage />
       </ProtectedRoute>
     }
   />
